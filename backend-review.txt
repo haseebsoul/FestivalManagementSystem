@@ -1,0 +1,2443 @@
+﻿
+
+============================================================
+FILE: backend/src/models/User.js
+============================================================
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, "Name is required."],
+      trim: true,
+      minlength: 2,
+      maxlength: 100
+    },
+
+    email: {
+      type: String,
+      required: [true, "Email is required."],
+      trim: true,
+      lowercase: true,
+      maxlength: 254
+    },
+
+    normalizedEmail: {
+      type: String,
+      required: true,
+      unique: true,
+      select: false
+    },
+
+    passwordHash: {
+      type: String,
+      required: [true, "Password hash is required."],
+      select: false
+    },
+
+    role: {
+      type: String,
+      required: true,
+      enum: ["participant", "organizer", "admin", "judge"],
+      default: "participant"
+    },
+
+    university: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+      default: null
+    },
+
+    academicDivision: {
+      type: String,
+      enum: ["A", "B", "C", null],
+      default: null
+    },
+
+    // Incremented whenever this organizer's event schedule changes.
+    // Used to serialize concurrent workshop schedule operations.
+    scheduleRevision: {
+      type: Number,
+      default: 0,
+      min: 0
+    }
+  },
+  {
+    timestamps: true,
+    versionKey: "__v"
+  }
+);
+
+// Normalize email before validation and persistence.
+userSchema.pre("validate", function () {
+  if (this.email) {
+    const normalized = this.email.trim().toLowerCase();
+
+    this.email = normalized;
+    this.normalizedEmail = normalized;
+  }
+
+  if (this.role === "participant") {
+    if (!this.university || !this.university.trim()) {
+      this.invalidate(
+        "university",
+        "University is required for participants."
+      );
+    }
+
+    if (!this.academicDivision) {
+      this.invalidate(
+        "academicDivision",
+        "Academic division is required for participants."
+      );
+    }
+  } else {
+    this.academicDivision = null;
+  }
+});
+
+// Unique index ensures case-insensitive email uniqueness because
+// normalizedEmail is always stored in lowercase.
+userSchema.index(
+  { normalizedEmail: 1 },
+  { unique: true, name: "unique_normalized_email" }
+);
+
+userSchema.index(
+  { role: 1, name: 1 },
+  { name: "users_role_name" }
+);
+
+userSchema.index(
+  { name: 1, email: 1 },
+  { name: "users_search" }
+);
+
+const User = mongoose.model("User", userSchema);
+
+export default User;
+
+
+============================================================
+FILE: backend/src/models/Event.js
+============================================================
+import mongoose from "mongoose";
+
+const eventSchema = new mongoose.Schema(
+  {
+    code: {
+      type: String,
+      required: [true, "Event code is required."],
+      trim: true,
+      uppercase: true,
+      immutable: true,
+      match: [
+        /^[A-Z0-9]+$/,
+        "Event code must contain uppercase English letters and digits only."
+      ],
+      maxlength: 30
+    },
+
+    title: {
+      type: String,
+      required: [true, "Event title is required."],
+      trim: true,
+      minlength: 1,
+      maxlength: 150
+    },
+
+    description: {
+      type: String,
+      required: [true, "Event description is required."],
+      trim: true,
+      minlength: 1,
+      maxlength: 5000
+    },
+
+    format: {
+      type: String,
+      required: [true, "Event format is required."],
+      enum: ["Workshop", "Competition"]
+    },
+
+    capacity: {
+      type: Number,
+      required: [true, "Event capacity is required."],
+      min: [1, "Capacity must be at least 1."],
+      max: [24, "Capacity cannot exceed 24."],
+      validate: {
+        validator: Number.isInteger,
+        message: "Capacity must be a whole number."
+      }
+    },
+
+    fee: {
+      type: Number,
+      required: [true, "Event fee is required."],
+      min: [0, "Fee cannot be negative."],
+      max: [6000, "Fee cannot exceed PKR 6,000."],
+      validate: {
+        validator: Number.isInteger,
+        message: "Fee must be a whole number."
+      }
+    },
+
+    openingAt: {
+      type: Date,
+      required: [true, "Opening time is required."]
+    },
+
+    closingAt: {
+      type: Date,
+      required: [true, "Closing time is required."]
+    },
+  registrationCount: { type: Number, default: 0, min: 0, required: true },
+
+
+    organizerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Organizer ownership is required."],
+      immutable: true
+    },
+
+    publicationStatus: {
+      type: String,
+      enum: ["Draft", "Published"],
+      default: "Draft",
+      required: true
+    },
+
+    publishedAt: {
+      type: Date,
+      default: null
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+// Basic interval validation.
+// Festival-date validation is performed by the event service.
+eventSchema.pre("validate", function () {
+  if (
+    this.openingAt instanceof Date &&
+    this.closingAt instanceof Date &&
+    !Number.isNaN(this.openingAt.getTime()) &&
+    !Number.isNaN(this.closingAt.getTime()) &&
+    this.openingAt >= this.closingAt
+  ) {
+    this.invalidate(
+      "closingAt",
+      "Event closing time must be later than opening time."
+    );
+  }
+
+  if (
+    this.publicationStatus === "Published" &&
+    !this.publishedAt
+  ) {
+    this.publishedAt = new Date();
+  }
+});
+
+// Event codes must be unique.
+eventSchema.index(
+  { code: 1 },
+  { unique: true, name: "unique_event_code" }
+);
+
+// Efficient organizer-owned event queries.
+eventSchema.index(
+  { organizerId: 1, title: 1 },
+  { name: "organizer_event_title" }
+);
+
+eventSchema.index(
+  { organizerId: 1, code: 1 },
+  { name: "organizer_event_code" }
+);
+
+// Public discovery queries.
+eventSchema.index(
+  { publicationStatus: 1, openingAt: 1, closingAt: 1 },
+  { name: "published_event_schedule" }
+);
+
+const Event = mongoose.model("Event", eventSchema);
+
+export default Event;
+
+
+============================================================
+FILE: backend/src/models/Festival.js
+============================================================
+import mongoose from "mongoose";
+
+const festivalSchema = new mongoose.Schema(
+  {
+    profileId: {
+      type: String,
+      required: true,
+      immutable: true,
+      default: "P27"
+    },
+
+    title: {
+      type: String,
+      required: [true, "Festival title is required."],
+      trim: true,
+      minlength: 1,
+      maxlength: 200
+    },
+
+    // Pakistan-local midnight stored as a UTC instant.
+    firstFestivalDate: {
+      type: Date,
+      required: [true, "First festival date is required."]
+    },
+
+    // Authoritative festival clock.
+    festivalClockAt: {
+      type: Date,
+      required: [true, "Festival clock is required."]
+    },
+
+    timezone: {
+      type: String,
+      required: true,
+      enum: ["Asia/Karachi"],
+      default: "Asia/Karachi"
+    },
+
+    // Permanently set when the first event is published.
+    datesLockedAt: {
+      type: Date,
+      default: null
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+festivalSchema.index(
+  { profileId: 1 },
+  { unique: true, name: "unique_festival_profile" }
+);
+
+const Festival = mongoose.model("Festival", festivalSchema);
+
+export default Festival;
+
+
+============================================================
+FILE: backend/src/models/Registration.js
+============================================================
+import mongoose from "mongoose";
+
+const registrationSchema = new mongoose.Schema(
+  {
+    participantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true
+    },
+    eventId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Event",
+      required: true,
+      immutable: true
+    },
+    registeredAt: {
+      type: Date,
+      default: Date.now,
+      immutable: true
+    }
+  },
+  { timestamps: true }
+);
+
+registrationSchema.index(
+  { participantId: 1, eventId: 1 },
+  { unique: true, name: "unique_participant_event_registration" }
+);
+
+registrationSchema.index({ eventId: 1, registeredAt: 1 });
+
+export default mongoose.model("Registration", registrationSchema);
+
+
+============================================================
+FILE: backend/src/services/authService.js
+============================================================
+import bcrypt from "bcryptjs";
+import User from "../models/User.js";
+
+const SALT_ROUNDS = 12;
+
+export function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+export async function registerParticipant(data) {
+  const email = normalizeEmail(data.email);
+
+  const existingUser = await User.findOne({ normalizedEmail: email });
+
+  if (existingUser) {
+    const error = new Error("An account with this email already exists.");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  const passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
+
+  const user = await User.create({
+    name: data.name.trim(),
+    email,
+    passwordHash,
+    role: "participant",
+    university: data.university.trim(),
+    academicDivision: data.academicDivision
+  });
+
+  return user;
+}
+
+export async function authenticateUser(email, password) {
+  const normalizedEmail = normalizeEmail(email);
+
+  const user = await User.findOne({
+    normalizedEmail
+  }).select("+passwordHash +normalizedEmail");
+
+  if (!user) {
+    return null;
+  }
+
+  const passwordMatches = await bcrypt.compare(
+    password,
+    user.passwordHash
+  );
+
+  if (!passwordMatches) {
+    return null;
+  }
+
+  return user;
+}
+
+export function publicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    university: user.university,
+    academicDivision: user.academicDivision
+  };
+}
+
+
+============================================================
+FILE: backend/src/services/festivalService.js
+============================================================
+import mongoose from "mongoose";
+import Festival from "../models/Festival.js";
+import Event from "../models/Event.js";
+import {
+  parsePakistanDate,
+  parsePakistanDateTime
+} from "../utils/pakistanTime.js";
+
+const PROFILE_ID = "P27";
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function httpError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function serializeFestival(festival) {
+  if (!festival) return null;
+
+  return {
+    id: festival._id,
+    profileId: festival.profileId,
+    title: festival.title,
+    firstFestivalDate: festival.firstFestivalDate.toISOString(),
+    festivalClockAt: festival.festivalClockAt.toISOString(),
+    timezone: festival.timezone,
+    datesLocked: Boolean(festival.datesLockedAt),
+    datesLockedAt: festival.datesLockedAt
+      ? festival.datesLockedAt.toISOString()
+      : null,
+    updatedAt: festival.updatedAt
+  };
+}
+
+export async function getFestivalConfiguration() {
+  const festival = await Festival.findOne({ profileId: PROFILE_ID });
+
+  if (!festival) {
+    throw httpError("Festival has not been configured yet.", 404);
+  }
+
+  return serializeFestival(festival);
+}
+
+export async function configureFestival(data) {
+  const title = String(data.title || "").trim();
+
+  if (!title || title.length > 200) {
+    throw httpError("Festival title must contain 1 to 200 characters.", 422);
+  }
+
+  const firstFestivalDate = parsePakistanDate(data.firstFestivalDate);
+
+  const session = await mongoose.startSession();
+  let savedFestival;
+
+  try {
+    await session.withTransaction(async () => {
+      let festival = await Festival.findOne({
+        profileId: PROFILE_ID
+      }).session(session);
+
+      // Initial configuration.
+      if (!festival) {
+        if (!data.initialClock) {
+          throw httpError(
+            "Initial festival clock is required for first configuration.",
+            422
+          );
+        }
+
+        const initialClock = parsePakistanDateTime(data.initialClock);
+
+        if (
+          initialClock.getTime() >
+          firstFestivalDate.getTime() - SEVEN_DAYS_MS
+        ) {
+          throw httpError(
+            "The initial festival clock must be at least seven days before the festival begins.",
+            422
+          );
+        }
+
+        const created = await Festival.create(
+          [{
+            profileId: PROFILE_ID,
+            title,
+            firstFestivalDate,
+            festivalClockAt: initialClock,
+            timezone: "Asia/Karachi"
+          }],
+          { session }
+        );
+
+        festival = created[0];
+        savedFestival = festival;
+        return;
+      }
+
+      if (data.initialClock) {
+        throw httpError(
+          "The initial clock can only be configured once. Use Advance Clock instead.",
+          409
+        );
+      }
+
+      const dateChanged =
+        festival.firstFestivalDate.getTime() !==
+        firstFestivalDate.getTime();
+
+      if (dateChanged && festival.datesLockedAt) {
+        throw httpError(
+          "Festival dates are permanently locked after the first event publication.",
+          409
+        );
+      }
+
+      if (dateChanged) {
+        const invalidEvents = await Event.find({
+          closingAt: { $gte: firstFestivalDate }
+        })
+          .select("code")
+          .session(session)
+          .lean();
+
+        if (invalidEvents.length > 0) {
+          throw httpError(
+            `Date change rejected. These events would become invalid: ${invalidEvents.map((event) => event.code).join(", ")}`,
+            409
+          );
+        }
+      }
+
+      festival.title = title;
+      festival.firstFestivalDate = firstFestivalDate;
+
+      await festival.save({ session });
+      savedFestival = festival;
+    });
+
+    return serializeFestival(savedFestival);
+  } catch (error) {
+    if (error.code === 11000) {
+      throw httpError("Festival configuration already exists.", 409);
+    }
+
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function advanceFestivalClock(value) {
+  const newClock = parsePakistanDateTime(value);
+
+  const updated = await Festival.findOneAndUpdate(
+    {
+      profileId: PROFILE_ID,
+      festivalClockAt: { $lt: newClock }
+    },
+    {
+      $set: { festivalClockAt: newClock }
+    },
+    {
+      new: true,
+      runValidators: true
+    }
+  );
+
+  if (updated) {
+    return serializeFestival(updated);
+  }
+
+  const existing = await Festival.findOne({ profileId: PROFILE_ID });
+
+  if (!existing) {
+    throw httpError("Festival has not been configured yet.", 404);
+  }
+
+  throw httpError(
+    "Festival clock must move strictly forward. Earlier or identical times are rejected.",
+    409
+  );
+}
+
+
+============================================================
+FILE: backend/src/services/eventService.js
+============================================================
+import mongoose from "mongoose";
+import Event from "../models/Event.js";
+import User from "../models/User.js";
+import Festival from "../models/Festival.js";
+import { parsePakistanDateTime } from "../utils/pakistanTime.js";
+
+function httpError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+const EDITABLE_FIELDS = [
+  "title",
+  "description",
+  "format",
+  "capacity",
+  "fee",
+  "openingAt",
+  "closingAt"
+];
+
+function normalizeEventInput(data, partial = false) {
+  const result = {};
+
+  if (!partial || Object.hasOwn(data, "title")) {
+    result.title = String(data.title || "").trim();
+    if (!result.title || result.title.length > 150) {
+      throw httpError("Event title must contain 1 to 150 characters.", 422);
+    }
+  }
+
+  if (!partial || Object.hasOwn(data, "description")) {
+    result.description = String(data.description || "").trim();
+    if (!result.description || result.description.length > 5000) {
+      throw httpError("Description must contain 1 to 5000 characters.", 422);
+    }
+  }
+
+  if (!partial || Object.hasOwn(data, "format")) {
+    result.format = data.format;
+    if (!["Workshop", "Competition"].includes(result.format)) {
+      throw httpError("Format must be Workshop or Competition.", 422);
+    }
+  }
+
+  if (!partial || Object.hasOwn(data, "capacity")) {
+    result.capacity = Number(data.capacity);
+    if (
+      !Number.isInteger(result.capacity) ||
+      result.capacity < 1 ||
+      result.capacity > 24
+    ) {
+      throw httpError("Capacity must be a whole number from 1 to 24.", 422);
+    }
+  }
+
+  if (!partial || Object.hasOwn(data, "fee")) {
+    result.fee = Number(data.fee);
+    if (
+      !Number.isInteger(result.fee) ||
+      result.fee < 0 ||
+      result.fee > 6000
+    ) {
+      throw httpError("Fee must be a whole number from PKR 0 to PKR 6,000.", 422);
+    }
+  }
+
+  if (!partial || Object.hasOwn(data, "openingAt")) {
+    result.openingAt = parsePakistanDateTime(data.openingAt);
+  }
+
+  if (!partial || Object.hasOwn(data, "closingAt")) {
+    result.closingAt = parsePakistanDateTime(data.closingAt);
+  }
+
+  return result;
+}
+
+function validateEventWindow(data, festival) {
+  if (data.openingAt >= data.closingAt) {
+    throw httpError("Closing time must be later than opening time.", 422);
+  }
+
+  if (data.closingAt >= festival.firstFestivalDate) {
+    throw httpError(
+      "Event registration must close strictly before midnight on the first festival date.",
+      422
+    );
+  }
+}
+
+function getEventState(event, festivalClock) {
+  if (festivalClock < event.openingAt) return "Upcoming";
+  if (festivalClock < event.closingAt) return "Open";
+  return "Closed";
+}
+
+function serializeEvent(event, festivalClock) {
+  return {
+    id: event._id,
+    code: event.code,
+    title: event.title,
+    description: event.description,
+    format: event.format,
+    capacity: event.capacity,
+    fee: event.fee,
+    openingAt: event.openingAt,
+    closingAt: event.closingAt,
+    organizerId: event.organizerId,
+    publicationStatus: event.publicationStatus,
+    state:
+      event.publicationStatus === "Published"
+        ? getEventState(event, festivalClock)
+        : "Draft",
+    publishedAt: event.publishedAt,
+    createdAt: event.createdAt,
+    updatedAt: event.updatedAt
+  };
+}
+
+async function getConfiguredFestival(session) {
+  const festival = await Festival.findOne({ profileId: "P27" }).session(session);
+
+  if (!festival) {
+    throw httpError("Configure the festival before managing events.", 409);
+  }
+
+  return festival;
+}
+
+async function acquireOrganizerScheduleLock(organizerId, session) {
+  const result = await User.updateOne(
+    { _id: organizerId, role: "organizer" },
+    { $inc: { scheduleRevision: 1 } },
+    { session }
+  );
+
+  if (result.matchedCount !== 1) {
+    throw httpError("Organizer account was not found.", 404);
+  }
+}
+
+async function assertWorkshopAvailability({
+  organizerId,
+  openingAt,
+  closingAt,
+  excludeEventId,
+  session
+}) {
+  const query = {
+    organizerId,
+    format: "Workshop",
+    publicationStatus: "Published",
+    openingAt: { $lt: closingAt },
+    closingAt: { $gt: openingAt }
+  };
+
+  if (excludeEventId) {
+    query._id = { $ne: excludeEventId };
+  }
+
+  const overlaps = await Event.countDocuments(query).session(session);
+
+  if (overlaps >= 2) {
+    throw httpError(
+      "This publication would exceed the limit of two overlapping published Workshops for this organizer.",
+      409
+    );
+  }
+}
+
+function assertAllowedFields(data, allowedFields) {
+  const invalid = Object.keys(data).filter(
+    (key) => !allowedFields.includes(key)
+  );
+
+  if (invalid.length) {
+    throw httpError(
+      `These fields cannot be changed: ${invalid.join(", ")}.`,
+      422
+    );
+  }
+}
+
+export async function createEvent(organizerId, data) {
+  assertAllowedFields(data, ["code", ...EDITABLE_FIELDS]);
+
+  const code = String(data.code || "").trim().toUpperCase();
+
+  if (!/^[A-Z0-9]{1,30}$/.test(code)) {
+    throw httpError(
+      "Event code must contain 1 to 30 uppercase English letters or digits only.",
+      422
+    );
+  }
+
+  const normalized = normalizeEventInput(data);
+  const festival = await Festival.findOne({ profileId: "P27" });
+
+  if (!festival) {
+    throw httpError("Configure the festival before creating events.", 409);
+  }
+
+  validateEventWindow(normalized, festival);
+
+  try {
+    const event = await Event.create({
+      code,
+      ...normalized,
+      organizerId,
+      publicationStatus: "Draft",
+      publishedAt: null
+    });
+
+    return serializeEvent(event, festival.festivalClockAt);
+  } catch (error) {
+    if (error.code === 11000) {
+      throw httpError("This event code is already in use.", 409);
+    }
+    throw error;
+  }
+}
+
+export async function getOrganizerEvents(organizerId, search = "") {
+  const festival = await Festival.findOne({ profileId: "P27" });
+
+  if (!festival) {
+    throw httpError("Festival has not been configured.", 409);
+  }
+
+  const query = { organizerId };
+
+  const trimmed = String(search || "").trim();
+
+  if (trimmed) {
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(escaped, "i");
+
+    query.$or = [
+      { title: pattern },
+      { code: pattern }
+    ];
+  }
+
+  const events = await Event.find(query)
+    .sort({ createdAt: -1, code: 1 })
+    .lean();
+
+  return events.map((event) =>
+    serializeEvent(event, festival.festivalClockAt)
+  );
+}
+
+export async function getEventForUser(eventId, user) {
+  if (!mongoose.isValidObjectId(eventId)) {
+    throw httpError("Invalid event identifier.", 400);
+  }
+
+  const event = await Event.findById(eventId);
+
+  if (!event) {
+    throw httpError("Event not found.", 404);
+  }
+
+  const isOwner = event.organizerId.toString() === user._id.toString();
+  const isAdmin = user.role === "admin";
+
+  if (!isOwner && !isAdmin) {
+    throw httpError("You cannot access this event.", 403);
+  }
+
+  const festival = await Festival.findOne({ profileId: "P27" });
+
+  if (!festival) {
+    throw httpError("Festival has not been configured.", 409);
+  }
+
+  return serializeEvent(event, festival.festivalClockAt);
+}
+
+export async function updateEvent(eventId, organizerId, data) {
+  assertAllowedFields(data, EDITABLE_FIELDS);
+
+  if (!mongoose.isValidObjectId(eventId)) {
+    throw httpError("Invalid event identifier.", 400);
+  }
+
+  const session = await mongoose.startSession();
+  let savedEvent;
+
+  try {
+    await session.withTransaction(async () => {
+      const event = await Event.findOne({
+        _id: eventId,
+        organizerId
+      }).session(session);
+
+      if (!event) {
+        throw httpError("Event not found or you do not own it.", 404);
+      }
+
+      const festival = await getConfiguredFestival(session);
+      const now = festival.festivalClockAt;
+
+      if (
+        event.publicationStatus === "Published" &&
+        now >= event.openingAt
+      ) {
+        assertAllowedFields(data, ["title", "description"]);
+
+        if (Object.hasOwn(data, "title")) {
+          event.title = String(data.title || "").trim();
+        }
+
+        if (Object.hasOwn(data, "description")) {
+          event.description = String(data.description || "").trim();
+        }
+
+        if (!event.title || event.title.length > 150) {
+          throw httpError("Event title must contain 1 to 150 characters.", 422);
+        }
+
+        if (!event.description || event.description.length > 5000) {
+          throw httpError("Description must contain 1 to 5000 characters.", 422);
+        }
+      } else {
+        const normalized = normalizeEventInput(data, true);
+
+        Object.assign(event, normalized);
+
+        validateEventWindow(
+          {
+            openingAt: event.openingAt,
+            closingAt: event.closingAt
+          },
+          festival
+        );
+
+        if (event.publicationStatus === "Published") {
+          await acquireOrganizerScheduleLock(organizerId, session);
+
+          if (event.format === "Workshop") {
+            await assertWorkshopAvailability({
+              organizerId,
+              openingAt: event.openingAt,
+              closingAt: event.closingAt,
+              excludeEventId: event._id,
+              session
+            });
+          }
+        }
+      }
+
+      await event.save({ session });
+      savedEvent = event;
+    });
+
+    const festival = await Festival.findOne({ profileId: "P27" });
+    return serializeEvent(savedEvent, festival.festivalClockAt);
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function publishEvent(eventId, organizerId) {
+  if (!mongoose.isValidObjectId(eventId)) {
+    throw httpError("Invalid event identifier.", 400);
+  }
+
+  const session = await mongoose.startSession();
+  let publishedEvent;
+
+  try {
+    await session.withTransaction(async () => {
+      const event = await Event.findOne({
+        _id: eventId,
+        organizerId
+      }).session(session);
+
+      if (!event) {
+        throw httpError("Event not found or you do not own it.", 404);
+      }
+
+      if (event.publicationStatus === "Published") {
+        throw httpError("This event is already published.", 409);
+      }
+
+      const festival = await getConfiguredFestival(session);
+
+      if (festival.festivalClockAt >= event.openingAt) {
+        throw httpError(
+          "An event can only be published before its registration opening time.",
+          409
+        );
+      }
+
+      validateEventWindow(event, festival);
+
+      await acquireOrganizerScheduleLock(organizerId, session);
+
+      if (event.format === "Workshop") {
+        await assertWorkshopAvailability({
+          organizerId,
+          openingAt: event.openingAt,
+          closingAt: event.closingAt,
+          session
+        });
+      }
+
+      event.publicationStatus = "Published";
+      event.publishedAt = new Date();
+
+      await event.save({ session });
+
+      if (!festival.datesLockedAt) {
+        festival.datesLockedAt = new Date();
+        await festival.save({ session });
+      }
+
+      publishedEvent = event;
+    });
+
+    const festival = await Festival.findOne({ profileId: "P27" });
+    return serializeEvent(publishedEvent, festival.festivalClockAt);
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function unpublishEvent(eventId, organizerId) {
+  if (!mongoose.isValidObjectId(eventId)) {
+    throw httpError("Invalid event identifier.", 400);
+  }
+
+  const session = await mongoose.startSession();
+  let savedEvent;
+
+  try {
+    await session.withTransaction(async () => {
+      const event = await Event.findOne({
+        _id: eventId,
+        organizerId
+      }).session(session);
+
+      if (!event) {
+        throw httpError("Event not found or you do not own it.", 404);
+      }
+
+      if (event.publicationStatus !== "Published") {
+        throw httpError("This event is not currently published.", 409);
+      }
+
+      const festival = await getConfiguredFestival(session);
+
+      if (festival.festivalClockAt >= event.openingAt) {
+        throw httpError(
+          "An event cannot be unpublished at or after its opening time.",
+          409
+        );
+      }
+
+      await acquireOrganizerScheduleLock(organizerId, session);
+
+      event.publicationStatus = "Draft";
+      await event.save({ session });
+
+      savedEvent = event;
+    });
+
+    const festival = await Festival.findOne({ profileId: "P27" });
+    return serializeEvent(savedEvent, festival.festivalClockAt);
+  } finally {
+    await session.endSession();
+  }
+}
+
+
+============================================================
+FILE: backend/src/services/publicEventService.js
+============================================================
+import Event from "../models/Event.js";
+import Festival from "../models/Festival.js";
+import User from "../models/User.js";
+
+const PAGE_SIZE = 6;
+
+const STATE_ORDER = {
+  Upcoming: 1,
+  Open: 2,
+  Closed: 3
+};
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function getEventState(event, festivalClockAt) {
+  const clock = new Date(festivalClockAt).getTime();
+  const opening = new Date(event.openingAt).getTime();
+  const closing = new Date(event.closingAt).getTime();
+
+  if (clock < opening) return "Upcoming";
+  if (clock < closing) return "Open";
+  return "Closed";
+}
+
+function formatPakistanDateTime(value) {
+  if (!value) return null;
+
+  const date = new Date(value);
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value])
+  );
+
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+}
+
+function serializePublicEvent(event, festivalClockAt) {
+  return {
+    id: event._id,
+    code: event.code,
+    title: event.title,
+    description: event.description,
+    format: event.format,
+    capacity: event.capacity,
+    fee: event.fee,
+    openingAt: formatPakistanDateTime(event.openingAt),
+    closingAt: formatPakistanDateTime(event.closingAt),
+    state: getEventState(event, festivalClockAt)
+  };
+}
+
+async function getFestival() {
+  const festival = await Festival.findOne({ profileId: "P27" }).lean();
+
+  if (!festival) {
+    const error = new Error("Festival configuration has not been created.");
+    error.statusCode = 503;
+    throw error;
+  }
+
+  return festival;
+}
+
+export async function getHomeData() {
+  const festival = await getFestival();
+  const clock = festival.festivalClockAt;
+
+  const publishedEvents = await Event.find({
+    publicationStatus: "Published"
+  })
+    .select("code title format fee openingAt closingAt")
+    .sort({ closingAt: 1, code: 1 })
+    .lean();
+
+  const upcomingDeadlines = publishedEvents
+    .filter((event) => new Date(event.closingAt) > new Date(clock))
+    .slice(0, 3)
+    .map((event) => ({
+      code: event.code,
+      title: event.title,
+      closingAt: formatPakistanDateTime(event.closingAt)
+    }));
+
+  const firstDate = new Date(festival.firstFestivalDate);
+  const festivalEndDate = new Date(firstDate);
+  festivalEndDate.setUTCDate(festivalEndDate.getUTCDate() + 2);
+
+  return {
+    profileId: festival.profileId,
+    title: festival.title,
+    firstFestivalDate: formatPakistanDateTime(firstDate).slice(0, 10),
+    lastFestivalDate: formatPakistanDateTime(festivalEndDate).slice(0, 10),
+    festivalClockAt: formatPakistanDateTime(clock),
+    timezone: "Asia/Karachi",
+    publishedEventsCount: publishedEvents.length,
+    upcomingDeadlines
+  };
+}
+
+export async function getPublicEvents(query) {
+  const festival = await getFestival();
+  const clock = festival.festivalClockAt;
+
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const search = String(query.search || "").trim();
+  const format = String(query.format || "").trim();
+  const requestedState = String(query.state || "").trim();
+  const sort = String(query.sort || "default").trim();
+
+  if (format && !["Workshop", "Competition"].includes(format)) {
+    const error = new Error("Format must be Workshop or Competition.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (
+    requestedState &&
+    !["Upcoming", "Open", "Closed"].includes(requestedState)
+  ) {
+    const error = new Error("Invalid event state filter.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (sort && !["default", "fee", "closing"].includes(sort)) {
+    const error = new Error("Sort must be default, fee, or closing.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const filter = {
+    publicationStatus: "Published"
+  };
+
+  if (format) filter.format = format;
+
+  if (search) {
+    const expression = new RegExp(escapeRegex(search), "i");
+    filter.title = expression;
+  }
+
+  const events = await Event.find(filter)
+    .select("code title format fee openingAt closingAt")
+    .lean();
+
+  let results = events.map((event) => ({
+    ...event,
+    state: getEventState(event, clock)
+  }));
+
+  if (requestedState) {
+    results = results.filter((event) => event.state === requestedState);
+  }
+
+  if (sort === "fee") {
+    results.sort((a, b) =>
+      a.fee - b.fee || a.code.localeCompare(b.code, "en")
+    );
+  } else if (sort === "closing") {
+    results.sort((a, b) =>
+      new Date(a.closingAt) - new Date(b.closingAt) ||
+      a.code.localeCompare(b.code, "en")
+    );
+  } else {
+    results.sort((a, b) =>
+      STATE_ORDER[a.state] - STATE_ORDER[b.state] ||
+      new Date(a.closingAt) - new Date(b.closingAt) ||
+      a.code.localeCompare(b.code, "en")
+    );
+  }
+
+  const totalResults = results.length;
+  const totalPages = Math.ceil(totalResults / PAGE_SIZE);
+  const startIndex = (page - 1) * PAGE_SIZE;
+
+  const paginatedEvents = results
+    .slice(startIndex, startIndex + PAGE_SIZE)
+    .map((event) => serializePublicEvent(event, clock));
+
+  return {
+    events: paginatedEvents,
+    pagination: {
+      page,
+      pageSize: PAGE_SIZE,
+      totalResults,
+      totalPages
+    },
+    filters: {
+      search,
+      format: format || null,
+      state: requestedState || null,
+      sort
+    },
+    festivalClockAt: formatPakistanDateTime(clock)
+  };
+}
+
+export async function getPublicEventDetails(code) {
+  const festival = await getFestival();
+
+  const event = await Event.findOne({
+    code: String(code).trim().toUpperCase(),
+    publicationStatus: "Published"
+  }).lean();
+
+  if (!event) {
+    const error = new Error("Published event not found.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const organizer = await User.findById(event.organizerId)
+    .select("name")
+    .lean();
+
+  return {
+    ...serializePublicEvent(event, festival.festivalClockAt),
+    organizerName: organizer?.name || "Organizer"
+  };
+}
+
+
+============================================================
+FILE: backend/src/services/participantService.js
+============================================================
+import mongoose from "mongoose";
+import User from "../models/User.js";
+import Event from "../models/Event.js";
+import Festival from "../models/Festival.js";
+import Registration from "../models/Registration.js";
+
+function httpError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function getState(event, clock) {
+  if (clock < new Date(event.openingAt)) return "Upcoming";
+  if (clock < new Date(event.closingAt)) return "Open";
+  return "Closed";
+}
+
+function serializeProfile(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    university: user.university,
+    academicDivision: user.academicDivision
+  };
+}
+
+export async function getParticipantProfile(userId) {
+  const user = await User.findById(userId)
+    .select("name email role university academicDivision")
+    .lean();
+
+  if (!user) throw httpError("Participant account not found.", 404);
+
+  return serializeProfile(user);
+}
+
+export async function updateParticipantProfile(userId, data) {
+  const updates = {};
+
+  if (Object.hasOwn(data, "name")) {
+    const name = String(data.name || "").trim();
+
+    if (!name || name.length > 100) {
+      throw httpError("Name must contain 1 to 100 characters.", 422);
+    }
+
+    updates.name = name;
+  }
+
+  if (Object.hasOwn(data, "university")) {
+    const university = String(data.university || "").trim();
+
+    if (!university || university.length > 150) {
+      throw httpError("University must contain 1 to 150 characters.", 422);
+    }
+
+    updates.university = university;
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw httpError("Provide a name or university to update.", 422);
+  }
+
+  const user = await User.findOneAndUpdate(
+    { _id: userId, role: "participant" },
+    { $set: updates },
+    { new: true, runValidators: true }
+  ).select("name email role university academicDivision");
+
+  if (!user) throw httpError("Participant account not found.", 404);
+
+  return serializeProfile(user);
+}
+
+export async function registerForEvent(participantId, eventCode) {
+  const code = String(eventCode || "").trim().toUpperCase();
+
+  if (!/^[A-Z0-9]{1,30}$/.test(code)) {
+    throw httpError("Invalid event code.", 400);
+  }
+
+  const session = await mongoose.startSession();
+  let registration;
+
+  try {
+    await session.withTransaction(async () => {
+      const festival = await Festival.findOne({ profileId: "P27" })
+        .session(session)
+        .lean();
+
+      if (!festival) {
+        throw httpError("Festival has not been configured.", 503);
+      }
+
+      const event = await Event.findOne({
+        code,
+        publicationStatus: "Published"
+      }).session(session);
+
+      if (!event) throw httpError("Published event not found.", 404);
+
+      const clock = new Date(festival.festivalClockAt);
+
+      if (getState(event, clock) !== "Open") {
+        throw httpError("Registration is not currently open for this event.", 409);
+      }
+
+      const updatedEvent = await Event.findOneAndUpdate(
+        {
+          _id: event._id,
+          publicationStatus: "Published",
+          openingAt: { $lte: clock },
+          closingAt: { $gt: clock },
+          $or: [
+            { registrationCount: { $lt: event.capacity } },
+            { registrationCount: { $exists: false } }
+          ]
+        },
+        { $inc: { registrationCount: 1 } },
+        { new: true, session }
+      );
+
+      if (!updatedEvent) {
+        throw httpError("This event has reached its maximum capacity.", 409);
+      }
+
+      const created = await Registration.create(
+        [{
+          participantId,
+          eventId: event._id
+        }],
+        { session }
+      );
+
+      registration = created[0];
+    });
+
+    return {
+      id: registration._id,
+      eventCode: code,
+      registeredAt: registration.registeredAt
+    };
+  } catch (error) {
+    if (error.code === 11000) {
+      throw httpError("You are already registered for this event.", 409);
+    }
+
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function getParticipantDashboard(participantId) {
+  const festival = await Festival.findOne({ profileId: "P27" }).lean();
+
+  if (!festival) throw httpError("Festival has not been configured.", 503);
+
+  const registrations = await Registration.find({ participantId })
+    .populate({
+      path: "eventId",
+      select: "code title format fee openingAt closingAt publicationStatus"
+    })
+    .sort({ registeredAt: -1 })
+    .lean();
+
+  const clock = new Date(festival.festivalClockAt);
+
+  const events = registrations
+    .filter((item) => item.eventId)
+    .map((item) => ({
+      registrationId: item._id,
+      registeredAt: item.registeredAt,
+      code: item.eventId.code,
+      title: item.eventId.title,
+      format: item.eventId.format,
+      fee: item.eventId.fee,
+      openingAt: item.eventId.openingAt,
+      closingAt: item.eventId.closingAt,
+      state: getState(item.eventId, clock)
+    }));
+
+  return {
+    festivalClockAt: festival.festivalClockAt,
+    totalRegistrations: events.length,
+    events
+  };
+}
+
+
+============================================================
+FILE: backend/src/services/organizerDashboardService.js
+============================================================
+import Event from "../models/Event.js";
+import Festival from "../models/Festival.js";
+
+function httpError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function getEventState(event, clock) {
+  if (clock < new Date(event.openingAt)) return "Upcoming";
+  if (clock < new Date(event.closingAt)) return "Open";
+  return "Closed";
+}
+
+export async function getOrganizerDashboard(organizerId) {
+  const festival = await Festival.findOne({ profileId: "P27" }).lean();
+
+  if (!festival) {
+    throw httpError("Festival configuration has not been created.", 503);
+  }
+
+  const events = await Event.find({ organizerId })
+    .select("code title format fee capacity registrationCount openingAt closingAt publicationStatus")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const summary = {
+    total: events.length,
+    draft: 0,
+    published: 0,
+    upcoming: 0,
+    open: 0,
+    closed: 0
+  };
+
+  const clock = new Date(festival.festivalClockAt);
+
+  const formattedEvents = events.map((event) => {
+    const state = event.publicationStatus === "Published"
+      ? getEventState(event, clock)
+      : "Draft";
+
+    if (event.publicationStatus === "Draft") {
+      summary.draft += 1;
+    } else {
+      summary.published += 1;
+      summary[state.toLowerCase()] += 1;
+    }
+
+    return {
+      id: event._id,
+      code: event.code,
+      title: event.title,
+      format: event.format,
+      fee: event.fee,
+      capacity: event.capacity,
+      registrationCount: event.registrationCount || 0,
+      openingAt: event.openingAt,
+      closingAt: event.closingAt,
+      publicationStatus: event.publicationStatus,
+      state
+    };
+  });
+
+  return {
+    festival: {
+      title: festival.title,
+      festivalClockAt: festival.festivalClockAt,
+      timezone: festival.timezone
+    },
+    summary,
+    events: formattedEvents
+  };
+}
+
+
+============================================================
+FILE: backend/src/services/adminService.js
+============================================================
+import bcrypt from "bcryptjs";
+import User from "../models/User.js";
+import Event from "../models/Event.js";
+import Festival from "../models/Festival.js";
+
+const ROLES = ["participant", "organizer", "admin", "judge"];
+
+function httpError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+function getEventState(event, clock) {
+  if (clock < new Date(event.openingAt)) return "Upcoming";
+  if (clock < new Date(event.closingAt)) return "Open";
+  return "Closed";
+}
+
+function serializeUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    university: user.university || null,
+    academicDivision: user.academicDivision || null,
+    createdAt: user.createdAt
+  };
+}
+
+export async function createManagedUser(data) {
+  const name = String(data.name || "").trim();
+  const email = normalizeEmail(data.email);
+  const password = String(data.password || "");
+  const role = String(data.role || "").trim();
+
+  if (!name || name.length > 100) {
+    throw httpError("Name must contain 1 to 100 characters.", 422);
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw httpError("Enter a valid email address.", 422);
+  }
+
+  if (!["organizer", "judge"].includes(role)) {
+    throw httpError("Admin can create Organizer or Judge accounts only.", 422);
+  }
+
+  if (
+    password.length < 10 ||
+    password.length > 128 ||
+    !/[A-Za-z]/.test(password) ||
+    !/[0-9]/.test(password)
+  ) {
+    throw httpError(
+      "Password must be 10 to 128 characters and contain letters and numbers.",
+      422
+    );
+  }
+
+  const existing = await User.findOne({ normalizedEmail: email })
+    .select("_id")
+    .lean();
+
+  if (existing) {
+    throw httpError("An account with this email already exists.", 409);
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  try {
+    const user = await User.create({
+      name,
+      email,
+      normalizedEmail: email,
+      passwordHash,
+      role
+    });
+
+    return serializeUser(user);
+  } catch (error) {
+    if (error.code === 11000) {
+      throw httpError("An account with this email already exists.", 409);
+    }
+
+    throw error;
+  }
+}
+
+export async function listManagedUsers(query) {
+  const search = String(query.search || "").trim();
+  const role = String(query.role || "").trim();
+
+  if (role && !ROLES.includes(role)) {
+    throw httpError("Invalid user role filter.", 400);
+  }
+
+  const filter = {};
+
+  if (role) filter.role = role;
+
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const expression = new RegExp(escaped, "i");
+
+    filter.$or = [
+      { name: expression },
+      { email: expression }
+    ];
+  }
+
+  const users = await User.find(filter)
+    .select("name email role university academicDivision createdAt")
+    .sort({ name: 1, email: 1 })
+    .lean();
+
+  return {
+    users: users.map(serializeUser),
+    totalResults: users.length,
+    filters: {
+      search,
+      role: role || null
+    }
+  };
+}
+
+export async function getAdminDashboard() {
+  const festival = await Festival.findOne({ profileId: "P27" }).lean();
+
+  if (!festival) {
+    throw httpError("Festival configuration has not been created.", 503);
+  }
+
+  const [userCounts, events] = await Promise.all([
+    User.aggregate([
+      {
+        $group: {
+          _id: "$role",
+          count: { $sum: 1 }
+        }
+      }
+    ]),
+    Event.find({})
+      .select("publicationStatus openingAt closingAt")
+      .lean()
+  ]);
+
+  const usersByRole = Object.fromEntries(
+    ROLES.map((role) => [role, 0])
+  );
+
+  for (const item of userCounts) {
+    usersByRole[item._id] = item.count;
+  }
+
+  const eventsByStatus = {
+    Draft: 0,
+    Published: 0
+  };
+
+  const eventsByState = {
+    Upcoming: 0,
+    Open: 0,
+    Closed: 0
+  };
+
+  const clock = new Date(festival.festivalClockAt);
+
+  for (const event of events) {
+    eventsByStatus[event.publicationStatus] =
+      (eventsByStatus[event.publicationStatus] || 0) + 1;
+
+    if (event.publicationStatus === "Published") {
+      const state = getEventState(event, clock);
+      eventsByState[state] += 1;
+    }
+  }
+
+  return {
+    festival: {
+      profileId: festival.profileId,
+      title: festival.title,
+      firstFestivalDate: festival.firstFestivalDate,
+      festivalClockAt: festival.festivalClockAt,
+      timezone: festival.timezone,
+      datesLocked: Boolean(festival.datesLockedAt)
+    },
+    users: {
+      total: Object.values(usersByRole).reduce((sum, count) => sum + count, 0),
+      byRole: usersByRole
+    },
+    events: {
+      total: events.length,
+      byPublicationStatus: eventsByStatus,
+      byRegistrationState: eventsByState
+    }
+  };
+}
+
+
+============================================================
+FILE: backend/src/utils/pakistanTime.js
+============================================================
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DATETIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+function validParts(year, month, day) {
+  if (year < 2000 || year > 2100) return false;
+
+  const check = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === day
+  );
+}
+
+export function parsePakistanDate(value) {
+  const match = DATE_PATTERN.exec(String(value || ""));
+
+  if (!match) {
+    const error = new Error("Date must use YYYY-MM-DD format.");
+    error.statusCode = 422;
+    throw error;
+  }
+
+  const [, y, m, d] = match;
+  const year = Number(y);
+  const month = Number(m);
+  const day = Number(d);
+
+  if (!validParts(year, month, day)) {
+    const error = new Error("Invalid festival date.");
+    error.statusCode = 422;
+    throw error;
+  }
+
+  // Pakistan midnight is 19:00 UTC on the previous calendar day.
+  return new Date(Date.UTC(year, month - 1, day, -5, 0, 0, 0));
+}
+
+export function parsePakistanDateTime(value) {
+  const match = DATETIME_PATTERN.exec(String(value || ""));
+
+  if (!match) {
+    const error = new Error(
+      "Date and time must use YYYY-MM-DDTHH:mm format."
+    );
+    error.statusCode = 422;
+    throw error;
+  }
+
+  const [, y, m, d, h, min] = match;
+
+  const year = Number(y);
+  const month = Number(m);
+  const day = Number(d);
+  const hour = Number(h);
+  const minute = Number(min);
+
+  if (
+    !validParts(year, month, day) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    const error = new Error("Invalid Pakistan-local date or time.");
+    error.statusCode = 422;
+    throw error;
+  }
+
+  // Pakistan is UTC+05:00.
+  return new Date(
+    Date.UTC(year, month - 1, day, hour - 5, minute, 0, 0)
+  );
+}
+
+export function formatPakistanDateTime(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).format(date);
+}
+
+
+============================================================
+FILE: backend/src/validators/authValidators.js
+============================================================
+import { body, validationResult } from "express-validator";
+
+export const registrationRules = [
+  body("name")
+    .trim()
+    .isLength({ min: 2, max: 100 })
+    .withMessage("Name must contain between 2 and 100 characters."),
+
+  body("email")
+    .trim()
+    .isEmail()
+    .withMessage("Enter a valid email address.")
+    .isLength({ max: 254 })
+    .withMessage("Email address is too long."),
+
+  body("password")
+    .isString()
+    .isLength({ min: 10, max: 128 })
+    .withMessage("Password must contain between 10 and 128 characters.")
+    .matches(/[A-Za-z]/)
+    .withMessage("Password must contain at least one letter.")
+    .matches(/[0-9]/)
+    .withMessage("Password must contain at least one number."),
+
+  body("university")
+    .trim()
+    .isLength({ min: 2, max: 150 })
+    .withMessage("University is required."),
+
+  body("academicDivision")
+    .isIn(["A", "B", "C"])
+    .withMessage("Academic division must be A, B or C.")
+];
+
+export const loginRules = [
+  body("email")
+    .trim()
+    .isEmail()
+    .withMessage("Enter a valid email address."),
+
+  body("password")
+    .isString()
+    .notEmpty()
+    .withMessage("Password is required.")
+];
+
+export function validateRequest(req, res, next) {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(422).json({
+      success: false,
+      message: "Please correct the submitted information.",
+      errors: errors.array().map((error) => ({
+        field: error.path,
+        message: error.msg
+      }))
+    });
+  }
+
+  next();
+}
+
+
+============================================================
+FILE: backend/src/validators/festivalValidators.js
+============================================================
+import { body, validationResult } from "express-validator";
+
+export const festivalConfigurationRules = [
+  body("title")
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 200 })
+    .withMessage("Festival title is required."),
+
+  body("firstFestivalDate")
+    .isString()
+    .matches(/^\d{4}-\d{2}-\d{2}$/)
+    .withMessage("First festival date must use YYYY-MM-DD."),
+
+  body("initialClock")
+    .optional()
+    .isString()
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .withMessage("Initial clock must use YYYY-MM-DDTHH:mm.")
+];
+
+export const clockAdvanceRules = [
+  body("newClock")
+    .isString()
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .withMessage("New clock must use YYYY-MM-DDTHH:mm.")
+];
+
+export function validateFestivalRequest(req, res, next) {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(422).json({
+      success: false,
+      message: "Invalid festival information.",
+      errors: errors.array().map((error) => ({
+        field: error.path,
+        message: error.msg
+      }))
+    });
+  }
+
+  next();
+}
+
+
+============================================================
+FILE: backend/src/validators/eventValidators.js
+============================================================
+import { body, validationResult } from "express-validator";
+
+export const createEventRules = [
+  body("code")
+    .isString()
+    .trim()
+    .matches(/^[A-Za-z0-9]{1,30}$/)
+    .withMessage("Event code must contain only English letters and digits."),
+
+  body("title")
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 150 })
+    .withMessage("Title must contain 1 to 150 characters."),
+
+  body("description")
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 5000 })
+    .withMessage("Description must contain 1 to 5000 characters."),
+
+  body("format")
+    .isIn(["Workshop", "Competition"])
+    .withMessage("Format must be Workshop or Competition."),
+
+  body("capacity")
+    .isInt({ min: 1, max: 24 })
+    .withMessage("Capacity must be an integer from 1 to 24."),
+
+  body("fee")
+    .isInt({ min: 0, max: 6000 })
+    .withMessage("Fee must be an integer from 0 to 6000."),
+
+  body("openingAt")
+    .isString()
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .withMessage("Opening time must use YYYY-MM-DDTHH:mm."),
+
+  body("closingAt")
+    .isString()
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .withMessage("Closing time must use YYYY-MM-DDTHH:mm.")
+];
+
+export const updateEventRules = [
+  body("title")
+    .optional()
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 150 }),
+
+  body("description")
+    .optional()
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 5000 }),
+
+  body("format")
+    .optional()
+    .isIn(["Workshop", "Competition"]),
+
+  body("capacity")
+    .optional()
+    .isInt({ min: 1, max: 24 }),
+
+  body("fee")
+    .optional()
+    .isInt({ min: 0, max: 6000 }),
+
+  body("openingAt")
+    .optional()
+    .isString()
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
+
+  body("closingAt")
+    .optional()
+    .isString()
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+];
+
+export function validateEventRequest(req, res, next) {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(422).json({
+      success: false,
+      message: "Invalid event information.",
+      errors: errors.array().map((error) => ({
+        field: error.path,
+        message: error.msg
+      }))
+    });
+  }
+
+  next();
+}
+
+
+============================================================
+FILE: backend/src/validators/participantValidators.js
+============================================================
+import { body, validationResult } from "express-validator";
+
+export const profileUpdateRules = [
+  body("name")
+    .optional()
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 100 }),
+
+  body("university")
+    .optional()
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 150 })
+];
+
+export function validateParticipantRequest(req, res, next) {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(422).json({
+      success: false,
+      message: "Invalid profile information.",
+      errors: errors.array().map((error) => ({
+        field: error.path,
+        message: error.msg
+      }))
+    });
+  }
+
+  next();
+}
+
+
+============================================================
+FILE: backend/src/validators/adminValidators.js
+============================================================
+import { body, validationResult } from "express-validator";
+
+export const createManagedUserRules = [
+  body("name")
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage("Name must contain 1 to 100 characters."),
+
+  body("email")
+    .isEmail()
+    .normalizeEmail()
+    .withMessage("Enter a valid email address."),
+
+  body("password")
+    .isString()
+    .isLength({ min: 10, max: 128 })
+    .matches(/[A-Za-z]/)
+    .matches(/[0-9]/)
+    .withMessage("Password must be 10 to 128 characters and contain letters and numbers."),
+
+  body("role")
+    .isIn(["organizer", "judge"])
+    .withMessage("Role must be organizer or judge.")
+];
+
+export function validateAdminRequest(req, res, next) {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(422).json({
+      success: false,
+      message: "Invalid user information.",
+      errors: errors.array().map((error) => ({
+        field: error.path,
+        message: error.msg
+      }))
+    });
+  }
+
+  next();
+}
+
+
+============================================================
+FILE: backend/src/middleware/authenticate.js
+============================================================
+import User from "../models/User.js";
+
+export async function authenticate(req, res, next) {
+  try {
+    const userId = req.session?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required."
+      });
+    }
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      req.session.destroy(() => {});
+
+      return res.status(401).json({
+        success: false,
+        message: "Your session is no longer valid. Please sign in again."
+      });
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+============================================================
+FILE: backend/src/middleware/authorize.js
+============================================================
+export function authorize(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required."
+      });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not permitted to perform this action."
+      });
+    }
+
+    next();
+  };
+}
+
+
+============================================================
+FILE: backend/src/middleware/rateLimiter.js
+============================================================
+import rateLimit from "express-rate-limit";
+
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many sign-in attempts. Please try again later."
+  }
+});
+
+export const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many registration attempts. Please try again later."
+  }
+});
+
+
+============================================================
+FILE: backend/src/config/db.js
+============================================================
+import mongoose from "mongoose";
+import { env } from "./env.js";
+
+// Establish the application's MongoDB Atlas connection.
+export async function connectDatabase() {
+  try {
+    await mongoose.connect(env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 10000,
+      maxPoolSize: 10
+    });
+
+    console.log("MongoDB Connected Successfully");
+
+    return mongoose.connection;
+  } catch (error) {
+    console.error("MongoDB Connection Failed:", error.message);
+    throw error;
+  }
+}
+
+// Close the database connection during server shutdown.
+export async function disconnectDatabase() {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+    console.log("MongoDB Disconnected Successfully");
+  }
+}
+
+
+============================================================
+FILE: backend/src/server.js
+============================================================
+import { env, validateEnv } from "./config/env.js";
+import {
+  connectDatabase,
+  disconnectDatabase
+} from "./config/db.js";
+import { createApp } from "./app.js";
+
+async function startServer() {
+  // Validate environment variables before starting.
+  validateEnv();
+
+  // Database must connect before the application starts.
+  await connectDatabase();
+
+  const app = createApp();
+
+  const server = app.listen(env.PORT, "0.0.0.0", () => {
+    console.log("----------------------------------------");
+    console.log("University Technology Festival API");
+    console.log(`Server running on port ${env.PORT}`);
+    console.log(`Environment: ${env.NODE_ENV}`);
+    console.log(`API health: http://localhost:${env.PORT}/api/health`);
+    console.log("----------------------------------------");
+  });
+
+  let shuttingDown = false;
+
+  // Gracefully stop accepting requests and close MongoDB.
+  async function shutdown(signal) {
+    if (shuttingDown) {
+      return;
+    }
+
+    shuttingDown = true;
+
+    console.log(`\n${signal} received. Shutting down server...`);
+
+    server.close(async (error) => {
+      if (error) {
+        console.error("HTTP server shutdown error:", error.message);
+      }
+
+      try {
+        await disconnectDatabase();
+      } catch (databaseError) {
+        console.error(
+          "Database shutdown error:",
+          databaseError.message
+        );
+        process.exitCode = 1;
+      }
+
+      if (error) {
+        process.exitCode = 1;
+      }
+
+      console.log("Server shutdown complete.");
+    });
+  }
+
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+
+  server.on("error", async (error) => {
+    console.error("HTTP Server Error:", error.message);
+
+    try {
+      await disconnectDatabase();
+    } finally {
+      process.exitCode = 1;
+    }
+  });
+}
+
+startServer().catch(async (error) => {
+  console.error("\nSERVER STARTUP FAILED:");
+  console.error(error.message);
+
+  try {
+    await disconnectDatabase();
+  } catch {
+    // Preserve the original startup error.
+  }
+
+  process.exitCode = 1;
+});

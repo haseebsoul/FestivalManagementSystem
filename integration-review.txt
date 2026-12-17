@@ -1,0 +1,3192 @@
+﻿
+
+============================================================
+FILE: frontend/src/App.jsx
+============================================================
+import { Route, Routes } from "react-router";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./routes/ProtectedRoute";
+import {
+  HomePage,
+  EventsPage,
+  EventDetailsPage,
+  LoginPage,
+  RegisterPage
+} from "./pages/PublicPages";
+import {
+  ParticipantDashboard,
+  ParticipantProfile
+} from "./pages/ParticipantPages";
+
+import { OrganizerDashboard, ManageEventsPage } from "./pages/OrganizerPages";
+import { AdminDashboard, AdminUsersPage, JudgePage } from "./pages/AdminPages";
+function PlaceholderPage({ title }) {
+  return <main className="placeholder-page"><h1>{title}</h1></main>;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/welcome" element={<HomePage />} />
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/events/:code" element={<EventDetailsPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        <Route element={<ProtectedRoute allowedRoles={["participant"]} />}>
+          <Route path="/participant/dashboard" element={<ParticipantDashboard />} />
+          <Route path="/participant/profile" element={<ParticipantProfile />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={["organizer"]} />}>
+          <Route path="/organizer/dashboard" element={<OrganizerDashboard />} />
+          <Route path="/organizer/events" element={<ManageEventsPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={["judge"]} />}>
+          <Route path="/judge" element={<JudgePage />} />
+        </Route>
+
+        <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
+      </Routes>
+    </AuthProvider>
+  );
+}
+
+
+
+
+
+============================================================
+FILE: frontend/src/services/api.js
+============================================================
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+let csrfToken = null;
+
+function findToken(value) {
+  if (!value || typeof value !== "object") return null;
+
+  for (const [key, item] of Object.entries(value)) {
+    if (
+      ["csrfToken", "csrf", "token"].includes(key.toLowerCase()) &&
+      typeof item === "string"
+    ) {
+      return item;
+    }
+  }
+
+  for (const item of Object.values(value)) {
+    const found = findToken(item);
+    if (found) return found;
+  }
+
+  return null;
+}
+
+async function readResponse(response) {
+  const contentType = response.headers.get("content-type") || "";
+
+  const payload = contentType.includes("application/json")
+    ? await response.json()
+    : { message: await response.text() };
+
+  if (!response.ok) {
+    const error = new Error(
+      payload.message || payload.error || `Request failed (${response.status})`
+    );
+
+    error.status = response.status;
+    error.payload = payload;
+    throw error;
+  }
+
+  return payload;
+}
+
+export async function refreshCsrfToken() {
+  const response = await fetch(`${API_BASE_URL}/auth/csrf-token`, {
+    method: "GET",
+    credentials: "include",
+    headers: { Accept: "application/json" }
+  });
+
+  const payload = await readResponse(response);
+  csrfToken = findToken(payload);
+
+  if (!csrfToken) {
+    throw new Error("The server did not return a CSRF token.");
+  }
+
+  return csrfToken;
+}
+
+export async function apiRequest(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const headers = {
+    Accept: "application/json",
+    ...(options.headers || {})
+  };
+
+  const safeMethods = ["GET", "HEAD", "OPTIONS"];
+
+  if (!safeMethods.includes(method)) {
+    if (!csrfToken) await refreshCsrfToken();
+    headers["X-CSRF-Token"] = csrfToken;
+  }
+
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    method,
+    headers,
+    credentials: "include",
+    body:
+      options.body !== undefined
+        ? JSON.stringify(options.body)
+        : undefined
+  });
+
+  const payload = await readResponse(response);
+
+  const rotatedToken = findToken(payload);
+  if (rotatedToken) csrfToken = rotatedToken;
+
+  return payload;
+}
+
+export function resetCsrfToken() {
+  csrfToken = null;
+}
+
+
+============================================================
+FILE: frontend/src/context/AuthContext.jsx
+============================================================
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState
+} from "react";
+
+import {
+  apiRequest,
+  refreshCsrfToken,
+  resetCsrfToken
+} from "../services/api";
+
+const AuthContext = createContext(null);
+
+function extractUser(payload) {
+  return (
+    payload?.user ||
+    payload?.data?.user ||
+    payload?.data ||
+    payload?.userData ||
+    null
+  );
+}
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadUser = useCallback(async () => {
+    try {
+      const payload = await apiRequest("/auth/me");
+      setUser(extractUser(payload));
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUser();
+  }, [loadUser]);
+
+  const login = useCallback(async (credentials) => {
+    await refreshCsrfToken();
+
+    const payload = await apiRequest("/auth/login", {
+      method: "POST",
+      body: credentials
+    });
+
+    const currentUser = extractUser(payload);
+
+    if (!currentUser) {
+      throw new Error("Login response did not contain user information.");
+    }
+
+    setUser(currentUser);
+    return currentUser;
+  }, []);
+
+  const register = useCallback(async (details) => {
+    await refreshCsrfToken();
+
+    return apiRequest("/auth/register", {
+      method: "POST",
+      body: details
+    });
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiRequest("/auth/logout", { method: "POST" });
+    } finally {
+      resetCsrfToken();
+      setUser(null);
+    }
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      login,
+      register,
+      logout,
+      refreshUser: loadUser
+    }),
+    [user, loading, login, register, logout, loadUser]
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error("useAuth must be used inside AuthProvider.");
+  }
+
+  return context;
+}
+
+
+============================================================
+FILE: frontend/src/routes/ProtectedRoute.jsx
+============================================================
+import { Navigate, Outlet, useLocation } from "react-router";
+import { useAuth } from "../context/AuthContext";
+
+export default function ProtectedRoute({ allowedRoles = [] }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <main className="route-loading">
+        <div className="loading-mark" />
+        <p>Preparing your festival workspace...</p>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (allowedRoles.length && !allowedRoles.includes(user.role)) {
+    const destinations = {
+      participant: "/participant/dashboard",
+      organizer: "/organizer/dashboard",
+      admin: "/admin/dashboard",
+      judge: "/judge"
+    };
+
+    return <Navigate to={destinations[user.role] || "/"} replace />;
+  }
+
+  return <Outlet />;
+}
+
+
+============================================================
+FILE: frontend/src/pages/PublicPages.jsx
+============================================================
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { apiRequest } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+
+function unwrap(payload) {
+  return payload?.data ?? payload;
+}
+
+function formatDate(value) {
+  if (!value) return "Not configured";
+  return new Date(value).toLocaleString("en-PK", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Karachi"
+  });
+}
+
+function destination(role) {
+  return {
+    participant: "/participant/dashboard",
+    organizer: "/organizer/dashboard",
+    admin: "/admin/dashboard",
+    judge: "/judge"
+  }[role] || "/";
+}
+
+export function PublicLayout({ children }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/");
+  }
+
+  return (
+    <div className="site-shell">
+      <header className="site-header">
+        <Link className="brand" to="/">
+          <span className="brand-symbol">F</span>
+          <span>TECHFEST<span className="brand-dot">.</span></span>
+        </Link>
+
+        <nav className="site-nav">
+          <Link to="/">Home</Link>
+          <Link to="/events">Events</Link>
+        </nav>
+
+        <div className="header-account">
+          {user ? (
+            <>
+              <Link className="nav-link" to={destination(user.role)}>
+                Dashboard
+              </Link>
+              <button className="button button-secondary" onClick={handleLogout}>
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link className="nav-link" to="/login">Sign In</Link>
+              <Link className="button button-primary" to="/register">Register</Link>
+            </>
+          )}
+        </div>
+      </header>
+
+      {children}
+
+      <footer className="site-footer">
+        <Link className="brand" to="/">TECHFEST<span className="brand-dot">.</span></Link>
+        <span>University Technology Festival · Profile P27</span>
+      </footer>
+    </div>
+  );
+}
+
+export function HomePage() {
+  const [home, setHome] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiRequest("/home")
+      .then((payload) => setHome(unwrap(payload)))
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const deadlines = home?.upcomingDeadlines || home?.deadlines || [];
+
+  return (
+    <PublicLayout>
+      <main>
+        <section className="hero-section public-hero">
+          <div className="hero-copy">
+            <span className="eyebrow">THREE DAYS · ONE TECHNOLOGY COMMUNITY · P27</span>
+            <h1>Ideas become<br /><span>innovation.</span></h1>
+            <p>
+              Discover workshops, compete with brilliant minds, and experience
+              a university festival built around technology and creativity.
+            </p>
+            <div className="hero-actions">
+              <Link to="/events" className="button button-primary">
+                Browse Events <span>↗</span>
+              </Link>
+              <Link to="/register" className="button button-secondary">
+                Register
+              </Link>
+            </div>
+          </div>
+
+          <div className="hero-art">
+            <div className="art-orbit orbit-one" />
+            <div className="art-orbit orbit-two" />
+            <div className="art-core"><span>F</span></div>
+            <span className="art-label label-top">CREATE</span>
+            <span className="art-label label-bottom">COMPETE · CONNECT</span>
+          </div>
+        </section>
+
+        <section className="home-stats">
+          <div className="home-stat">
+            <span>FESTIVAL</span>
+            <strong>{home?.title || "University Technology Festival"}</strong>
+          </div>
+          <div className="home-stat">
+            <span>PROFILE ID</span>
+            <strong>{home?.profileId || "P27"}</strong>
+          </div>
+          <div className="home-stat">
+            <span>PUBLISHED EVENTS</span>
+            <strong>{home?.publishedEventsCount ?? home?.publishedEventCount ?? "—"}</strong>
+          </div>
+          <div className="home-stat">
+            <span>FESTIVAL DATES</span>
+            <strong>
+              {home?.firstFestivalDate
+                ? `${home.firstFestivalDate} — ${home.lastFestivalDate}`
+                : "Awaiting configuration"}
+            </strong>
+          </div>
+        </section>
+
+        <section className="content-section">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">THE FESTIVAL CLOCK</span>
+              <h2>Festival information</h2>
+            </div>
+            <span className="live-clock">
+              {home?.festivalClockAt ? formatDate(home.festivalClockAt) : "Not configured"}
+              <small>Pakistan time</small>
+            </span>
+          </div>
+
+          {error && <div className="notice notice-error">{error}</div>}
+
+          <div className="deadline-panel">
+            <div>
+              <span className="eyebrow">DON'T MISS OUT</span>
+              <h3>Upcoming registration deadlines</h3>
+              <p>Published events with the earliest closing times.</p>
+            </div>
+
+            <div className="deadline-list">
+              {deadlines.length ? deadlines.map((event) => (
+                <Link
+                  to={`/events/${event.code}`}
+                  className="deadline-row"
+                  key={event.code}
+                >
+                  <span className="event-code">{event.code}</span>
+                  <span className="deadline-name">{event.title}</span>
+                  <span className="deadline-time">{formatDate(event.closingAt)}</span>
+                  <span>↗</span>
+                </Link>
+              )) : (
+                <p className="muted-text">
+                  {error ? "Festival information is currently unavailable." : "No upcoming registration deadlines."}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="intro-strip">
+          <div>
+            <span className="strip-index">01 / EXPLORE</span>
+            <h2>Your next challenge starts here.</h2>
+          </div>
+          <Link to="/events" className="button button-primary">Explore all events ↗</Link>
+        </section>
+      </main>
+    </PublicLayout>
+  );
+}
+
+export function EventsPage() {
+  const [filters, setFilters] = useState({
+    search: "",
+    format: "",
+    state: "",
+    sort: "",
+    page: 1
+  });
+  const [events, setEvents] = useState([]);
+  const [pagination, setPagination] = useState({});
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadEvents(currentFilters = filters) {
+    setLoading(true);
+    setError("");
+
+    const params = new URLSearchParams();
+    Object.entries(currentFilters).forEach(([key, value]) => {
+      if (value !== "" && value !== null && value !== undefined) {
+        params.set(key, String(value));
+      }
+    });
+
+    try {
+      const payload = unwrap(await apiRequest(`/events?${params.toString()}`));
+      const list = Array.isArray(payload) ? payload : (
+        payload?.events || payload?.results || payload?.items || []
+      );
+
+      setEvents(list);
+      setPagination(payload?.pagination || {});
+      setTotal(
+        payload?.total ??
+        payload?.totalResults ??
+        payload?.resultCount ??
+        payload?.pagination?.total ??
+        list.length
+      );
+    } catch (err) {
+      setError(err.message);
+      setEvents([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadEvents(filters);
+  }, [filters]);
+
+  function updateFilter(key, value) {
+    setFilters((current) => ({ ...current, [key]: value, page: 1 }));
+  }
+
+  function clearFilters() {
+    setFilters({ search: "", format: "", state: "", sort: "", page: 1 });
+  }
+
+  const currentPage = pagination?.page || filters.page;
+  const totalPages = pagination?.totalPages || 1;
+
+  return (
+    <PublicLayout>
+      <main className="page-container">
+        <div className="page-heading">
+          <span className="eyebrow">DISCOVER · PARTICIPATE · COMPETE</span>
+          <h1>Events</h1>
+          <p>Find the right workshop or competition and secure your place.</p>
+        </div>
+
+        <section className="filter-panel">
+          <div className="filter-search">
+            <label htmlFor="event-search">Search events</label>
+            <input
+              id="event-search"
+              value={filters.search}
+              onChange={(e) => updateFilter("search", e.target.value)}
+              placeholder="Search by event title..."
+            />
+          </div>
+
+          <div className="filter-field">
+            <label htmlFor="event-format">Format</label>
+            <select
+              id="event-format"
+              value={filters.format}
+              onChange={(e) => updateFilter("format", e.target.value)}
+            >
+              <option value="">All formats</option>
+              <option value="Workshop">Workshop</option>
+              <option value="Competition">Competition</option>
+            </select>
+          </div>
+
+          <div className="filter-field">
+            <label htmlFor="event-state">Registration state</label>
+            <select
+              id="event-state"
+              value={filters.state}
+              onChange={(e) => updateFilter("state", e.target.value)}
+            >
+              <option value="">All states</option>
+              <option value="Upcoming">Upcoming</option>
+              <option value="Open">Open</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+
+          <div className="filter-field">
+            <label htmlFor="event-sort">Sort by</label>
+            <select
+              id="event-sort"
+              value={filters.sort}
+              onChange={(e) => updateFilter("sort", e.target.value)}
+            >
+              <option value="">Default order</option>
+              <option value="fee">Fee</option>
+              <option value="closing">Closing time</option>
+            </select>
+          </div>
+
+          <button className="button button-secondary clear-button" onClick={clearFilters}>
+            Clear Filters
+          </button>
+        </section>
+
+        <div className="results-heading">
+          <span>{total} results</span>
+          {loading && <span className="muted-text">Loading events...</span>}
+        </div>
+
+        {error && <div className="notice notice-error">{error}</div>}
+
+        {!loading && !error && events.length === 0 && (
+          <div className="empty-state">
+            <span className="empty-icon">⌕</span>
+            <h2>No events found</h2>
+            <p>Try changing your search or filters.</p>
+            <button className="button button-secondary" onClick={clearFilters}>
+              Clear Filters
+            </button>
+          </div>
+        )}
+
+        <div className="event-grid">
+          {events.map((event) => (
+            <article className="event-card" key={event.code}>
+              <div className="event-card-top">
+                <span className="event-code">{event.code}</span>
+                <span className={`state-pill state-${String(event.state || "").toLowerCase()}`}>
+                  {event.state || "Unknown"}
+                </span>
+              </div>
+              <span className="event-format">{event.format}</span>
+              <h2>{event.title}</h2>
+              <div className="event-card-meta">
+                <span>Registration closes</span>
+                <strong>{formatDate(event.closingAt)}</strong>
+              </div>
+              <div className="event-card-bottom">
+                <strong>{Number(event.fee) === 0 ? "Free" : `PKR ${event.fee}`}</strong>
+                <Link to={`/events/${event.code}`}>View Details ↗</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {events.length > 0 && (
+          <div className="pagination">
+            <button
+              className="button button-secondary"
+              disabled={currentPage <= 1}
+              onClick={() => updateFilter("page", currentPage - 1)}
+            >
+              Previous
+            </button>
+            <span>Page {currentPage} of {totalPages}</span>
+            <button
+              className="button button-secondary"
+              disabled={currentPage >= totalPages}
+              onClick={() => updateFilter("page", currentPage + 1)}
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </main>
+    </PublicLayout>
+  );
+}
+
+export function EventDetailsPage() {
+  const { code } = useParams();
+  const { user } = useAuth();
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [registering, setRegistering] = useState(false);
+
+  useEffect(() => {
+    apiRequest(`/events/${encodeURIComponent(code)}`)
+      .then((payload) => setEvent(unwrap(payload)?.event || unwrap(payload)))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [code]);
+
+  async function register() {
+    setRegistering(true);
+    setMessage("");
+    try {
+      const payload = await apiRequest(`/participant/events/${encodeURIComponent(code)}/register`, {
+        method: "POST",
+        body: {}
+      });
+      setMessage(payload?.message || "Registration completed successfully.");
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setRegistering(false);
+    }
+  }
+
+  if (loading) {
+    return <PublicLayout><main className="page-container"><p>Loading event...</p></main></PublicLayout>;
+  }
+
+  if (error || !event) {
+    return (
+      <PublicLayout>
+        <main className="page-container">
+          <div className="notice notice-error">{error || "Event not found."}</div>
+          <Link to="/events" className="button button-secondary">Back to Events</Link>
+        </main>
+      </PublicLayout>
+    );
+  }
+
+  return (
+    <PublicLayout>
+      <main className="page-container detail-container">
+        <Link to="/events" className="back-link">← Back to Events</Link>
+        <div className="detail-header">
+          <div>
+            <span className="eyebrow">{event.code} · {event.format}</span>
+            <h1>{event.title}</h1>
+          </div>
+          <span className={`state-pill state-${String(event.state || "").toLowerCase()}`}>
+            {event.state}
+          </span>
+        </div>
+
+        <div className="detail-layout">
+          <section className="detail-main">
+            <span className="eyebrow">ABOUT THIS EVENT</span>
+            <h2>Event overview</h2>
+            <p className="detail-description">{event.description}</p>
+            <div className="detail-organizer">
+              <span>Organized by</span>
+              <strong>
+                {event.organizer?.name || event.organizerName || "Festival Organizer"}
+              </strong>
+            </div>
+          </section>
+
+          <aside className="detail-aside">
+            <div className="detail-fact">
+              <span>Registration fee</span>
+              <strong>{Number(event.fee) === 0 ? "Free" : `PKR ${event.fee}`}</strong>
+            </div>
+            <div className="detail-fact">
+              <span>Capacity</span>
+              <strong>{event.capacity} entries</strong>
+            </div>
+            <div className="detail-fact">
+              <span>Registration opens</span>
+              <strong>{formatDate(event.openingAt)}</strong>
+            </div>
+            <div className="detail-fact">
+              <span>Registration closes</span>
+              <strong>{formatDate(event.closingAt)}</strong>
+            </div>
+
+            {user?.role === "participant" && event.state === "Open" && (
+              <button
+                className="button button-primary full-button"
+                disabled={registering}
+                onClick={register}
+              >
+                {registering ? "Registering..." : "Register for Event"}
+              </button>
+            )}
+
+            {!user && (
+              <Link to="/login" className="button button-primary full-button">
+                Sign In to Register
+              </Link>
+            )}
+
+            {user && user.role !== "participant" && (
+              <p className="muted-text">Participant accounts are required to register.</p>
+            )}
+
+            {message && <div className="notice">{message}</div>}
+          </aside>
+        </div>
+      </main>
+    </PublicLayout>
+  );
+}
+
+export function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const user = await login({ email, password });
+      navigate(destination(user.role), { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <PublicLayout>
+      <main className="auth-page">
+        <form className="auth-panel" onSubmit={submit}>
+          <span className="eyebrow">WELCOME BACK</span>
+          <h1>Sign In</h1>
+          <p>Access your festival workspace.</p>
+
+          {error && <div className="notice notice-error">{error}</div>}
+
+          <label htmlFor="login-email">Email address</label>
+          <input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@university.edu"
+          />
+
+          <label htmlFor="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+          />
+
+          <button className="button button-primary full-button" disabled={submitting}>
+            {submitting ? "Signing In..." : "Sign In"}
+          </button>
+
+          <p className="auth-footnote">
+            New to the festival? <Link to="/register">Create a participant account</Link>
+          </p>
+        </form>
+      </main>
+    </PublicLayout>
+  );
+}
+
+export function RegisterPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    university: "",
+    academicDivision: "A"
+  });
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  function update(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    try {
+      await register(form);
+      navigate("/login", {
+        replace: true,
+        state: { message: "Your participant account has been created. Sign in to continue." }
+      });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <PublicLayout>
+      <main className="auth-page">
+        <form className="auth-panel register-panel" onSubmit={submit}>
+          <span className="eyebrow">JOIN THE FESTIVAL</span>
+          <h1>Register</h1>
+          <p>Create your participant account.</p>
+
+          {error && <div className="notice notice-error">{error}</div>}
+
+          <label htmlFor="register-name">Full name</label>
+          <input id="register-name" required value={form.name}
+            onChange={(e) => update("name", e.target.value)} />
+
+          <label htmlFor="register-email">Email address</label>
+          <input id="register-email" type="email" required value={form.email}
+            onChange={(e) => update("email", e.target.value)} />
+
+          <label htmlFor="register-password">Password</label>
+          <input id="register-password" type="password" required minLength={10}
+            autoComplete="new-password" value={form.password}
+            onChange={(e) => update("password", e.target.value)} />
+
+          <label htmlFor="register-university">University</label>
+          <input id="register-university" required value={form.university}
+            onChange={(e) => update("university", e.target.value)} />
+
+          <label htmlFor="register-division">Academic division</label>
+          <select id="register-division" value={form.academicDivision}
+            onChange={(e) => update("academicDivision", e.target.value)}>
+            <option value="A">Division A</option>
+            <option value="B">Division B</option>
+            <option value="C">Division C</option>
+          </select>
+
+          <button className="button button-primary full-button" disabled={submitting}>
+            {submitting ? "Creating Account..." : "Register"}
+          </button>
+
+          <p className="auth-footnote">
+            Already registered? <Link to="/login">Sign In</Link>
+          </p>
+        </form>
+      </main>
+    </PublicLayout>
+  );
+}
+
+
+============================================================
+FILE: frontend/src/pages/ParticipantPages.jsx
+============================================================
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { apiRequest } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { PublicLayout } from "./PublicPages";
+
+function unwrap(payload) {
+  return payload?.data ?? payload;
+}
+
+function dateLabel(value) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("en-PK", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Karachi"
+  });
+}
+
+function ParticipantNavigation() {
+  const { user } = useAuth();
+
+  return (
+    <div className="participant-nav">
+      <div>
+        <span className="eyebrow">PARTICIPANT WORKSPACE</span>
+        <h2>Hello, {user?.name || "Participant"}</h2>
+      </div>
+      <nav>
+        <Link to="/participant/dashboard">Dashboard</Link>
+        <Link to="/participant/profile">My Profile</Link>
+        <Link to="/events">Browse Events</Link>
+      </nav>
+    </div>
+  );
+}
+
+export function ParticipantDashboard() {
+  const { user } = useAuth();
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiRequest("/participant/dashboard")
+      .then((payload) => setDashboard(unwrap(payload)))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const registrations =
+    dashboard?.registrations ||
+    dashboard?.events ||
+    dashboard?.myRegistrations ||
+    [];
+
+  const total = dashboard?.totalRegistrations ?? registrations.length;
+
+  return (
+    <PublicLayout>
+      <main className="page-container workspace-container">
+        <ParticipantNavigation />
+
+        <div className="page-heading workspace-heading">
+          <span className="eyebrow">YOUR FESTIVAL ACTIVITY</span>
+          <h1>Participant Dashboard</h1>
+          <p>Track your registrations and explore upcoming opportunities.</p>
+        </div>
+
+        {error && <div className="notice notice-error">{error}</div>}
+
+        <div className="dashboard-stats">
+          <div className="dashboard-stat">
+            <span>REGISTERED EVENTS</span>
+            <strong>{loading ? "—" : total}</strong>
+          </div>
+          <div className="dashboard-stat">
+            <span>ACCOUNT ROLE</span>
+            <strong>Participant</strong>
+          </div>
+          <div className="dashboard-stat">
+            <span>ACADEMIC DIVISION</span>
+            <strong>{user?.academicDivision || user?.division || "—"}</strong>
+          </div>
+        </div>
+
+        <section className="workspace-section">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">YOUR ACTIVITY</span>
+              <h2>My registrations</h2>
+            </div>
+            <Link to="/events" className="button button-primary">Browse Events</Link>
+          </div>
+
+          {loading && <p className="muted-text">Loading your registrations...</p>}
+
+          {!loading && registrations.length === 0 && (
+            <div className="empty-state">
+              <span className="empty-icon">＋</span>
+              <h2>No registrations yet</h2>
+              <p>Explore the event catalogue and find your first challenge.</p>
+              <Link to="/events" className="button button-primary">Browse Events</Link>
+            </div>
+          )}
+
+          <div className="registration-list">
+            {registrations.map((item, index) => {
+              const event = item.event || item.eventId || item;
+              const code = event.code || item.code;
+              return (
+                <article className="registration-card" key={item._id || code || index}>
+                  <div>
+                    <span className="event-code">{code || "EVENT"}</span>
+                    <h3>{event.title || item.title || "Registered event"}</h3>
+                    <span className="muted-text">
+                      {event.format || item.format || "Event"}
+                    </span>
+                  </div>
+                  <div className="registration-meta">
+                    <span>Registration state</span>
+                    <strong>{event.state || item.state || "Registered"}</strong>
+                  </div>
+                  <div className="registration-meta">
+                    <span>Registration date</span>
+                    <strong>{dateLabel(item.registeredAt || item.createdAt)}</strong>
+                  </div>
+                  {code && <Link to={`/events/${code}`}>View event ↗</Link>}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+    </PublicLayout>
+  );
+}
+
+export function ParticipantProfile() {
+  const [profile, setProfile] = useState(null);
+  const [form, setForm] = useState({ name: "", university: "" });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    apiRequest("/participant/profile")
+      .then((payload) => {
+        const data = unwrap(payload)?.user || unwrap(payload)?.profile || unwrap(payload);
+        setProfile(data);
+        setForm({
+          name: data?.name || "",
+          university: data?.university || ""
+        });
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function submit(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const payload = await apiRequest("/participant/profile", {
+        method: "PATCH",
+        body: form
+      });
+
+      const updated = unwrap(payload)?.user || unwrap(payload)?.profile || unwrap(payload);
+      setProfile(updated);
+      setForm({
+        name: updated?.name || form.name,
+        university: updated?.university || form.university
+      });
+      setMessage(payload?.message || "Profile updated successfully.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <PublicLayout>
+      <main className="page-container workspace-container">
+        <ParticipantNavigation />
+
+        <div className="page-heading workspace-heading">
+          <span className="eyebrow">ACCOUNT SETTINGS</span>
+          <h1>My Profile</h1>
+          <p>View your participant information and update permitted details.</p>
+        </div>
+
+        {loading && <p className="muted-text">Loading profile...</p>}
+        {error && <div className="notice notice-error">{error}</div>}
+        {message && <div className="notice notice-success">{message}</div>}
+
+        {!loading && profile && (
+          <form className="profile-panel" onSubmit={submit}>
+            <div className="profile-avatar">
+              {(profile.name || "P").trim().charAt(0).toUpperCase()}
+            </div>
+
+            <div className="profile-readonly">
+              <span>EMAIL ADDRESS</span>
+              <strong>{profile.email}</strong>
+              <small>Email address cannot be changed.</small>
+            </div>
+
+            <div className="profile-readonly">
+              <span>ACADEMIC DIVISION</span>
+              <strong>{profile.academicDivision || profile.division || "—"}</strong>
+              <small>Academic division cannot be changed.</small>
+            </div>
+
+            <label htmlFor="profile-name">Full name</label>
+            <input
+              id="profile-name"
+              required
+              value={form.name}
+              onChange={(e) => setForm((current) => ({ ...current, name: e.target.value }))}
+            />
+
+            <label htmlFor="profile-university">University</label>
+            <input
+              id="profile-university"
+              required
+              value={form.university}
+              onChange={(e) => setForm((current) => ({ ...current, university: e.target.value }))}
+            />
+
+            <button className="button button-primary" disabled={saving}>
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </form>
+        )}
+      </main>
+    </PublicLayout>
+  );
+}
+
+
+============================================================
+FILE: frontend/src/pages/OrganizerPages.jsx
+============================================================
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { apiRequest } from "../services/api";
+import { PublicLayout } from "./PublicPages";
+
+const unwrap = (payload) => payload?.data ?? payload;
+
+function dateTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+function OrganizerNav() {
+  return (
+    <div className="participant-nav">
+      <div>
+        <span className="eyebrow">ORGANIZER WORKSPACE</span>
+        <h2>Event operations</h2>
+      </div>
+      <nav>
+        <Link to="/organizer/dashboard">Dashboard</Link>
+        <Link to="/organizer/events">Manage Events</Link>
+        <Link to="/events">Public Catalogue</Link>
+      </nav>
+    </div>
+  );
+}
+
+function OrganizerStats({ summary = {} }) {
+  const stats = [
+    ["TOTAL EVENTS", summary.totalEvents ?? summary.total ?? 0],
+    ["DRAFTS", summary.draft ?? summary.drafts ?? 0],
+    ["PUBLISHED", summary.published ?? 0],
+    ["UPCOMING", summary.upcoming ?? 0],
+    ["OPEN", summary.open ?? 0],
+    ["CLOSED", summary.closed ?? 0]
+  ];
+
+  return (
+    <div className="organizer-stats">
+      {stats.map(([label, value]) => (
+        <div className="dashboard-stat" key={label}>
+          <span>{label}</span>
+          <strong>{value}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function OrganizerDashboard() {
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiRequest("/organizer/dashboard")
+      .then((payload) => setDashboard(unwrap(payload)))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const summary = dashboard?.summary || dashboard?.stats || dashboard || {};
+  const events = dashboard?.events || dashboard?.recentEvents || [];
+
+  return (
+    <PublicLayout>
+      <main className="page-container workspace-container">
+        <OrganizerNav />
+
+        <div className="page-heading workspace-heading">
+          <span className="eyebrow">ORGANIZER OVERVIEW</span>
+          <h1>Organizer Dashboard</h1>
+          <p>Manage your festival events, monitor registrations, and control publication.</p>
+        </div>
+
+        {error && <div className="notice notice-error">{error}</div>}
+        {loading ? <p className="muted-text">Loading organizer workspace...</p> : (
+          <>
+            <OrganizerStats summary={summary} />
+
+            <section className="workspace-section">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">YOUR EVENT PORTFOLIO</span>
+                  <h2>Recent events</h2>
+                </div>
+                <Link to="/organizer/events" className="button button-primary">
+                  Manage Events
+                </Link>
+              </div>
+
+              {events.length === 0 ? (
+                <div className="empty-state">
+                  <span className="empty-icon">＋</span>
+                  <h2>No events created</h2>
+                  <p>Create your first event draft to begin.</p>
+                  <Link to="/organizer/events" className="button button-primary">
+                    Create Event
+                  </Link>
+                </div>
+              ) : (
+                <div className="management-list">
+                  {events.slice(0, 5).map((event) => (
+                    <div className="management-row" key={event._id || event.code}>
+                      <div>
+                        <span className="event-code">{event.code}</span>
+                        <h3>{event.title}</h3>
+                        <span className="muted-text">{event.format}</span>
+                      </div>
+                      <span className={`state-pill state-${String(event.state || event.publicationStatus || "").toLowerCase()}`}>
+                        {event.state || event.publicationStatus}
+                      </span>
+                      <Link to="/organizer/events">Manage ↗</Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+    </PublicLayout>
+  );
+}
+
+const emptyEvent = {
+  code: "",
+  title: "",
+  description: "",
+  format: "Workshop",
+  capacity: 24,
+  fee: 0,
+  openingAt: "",
+  closingAt: ""
+};
+
+function EventEditor({ event, onSaved, onCancel }) {
+  const [form, setForm] = useState(event ? {
+    code: event.code || "",
+    title: event.title || "",
+    description: event.description || "",
+    format: event.format || "Workshop",
+    capacity: event.capacity ?? 24,
+    fee: event.fee ?? 0,
+    openingAt: dateTime(event.openingAt),
+    closingAt: dateTime(event.closingAt)
+  } : emptyEvent);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  function update(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+
+    const body = {
+      ...form,
+      capacity: Number(form.capacity),
+      fee: Number(form.fee),
+      openingAt: form.openingAt,
+      closingAt: form.closingAt
+    };
+
+    try {
+      if (event?._id) {
+        await apiRequest(`/organizer/events/${event._id}`, {
+          method: "PUT",
+          body
+        });
+      } else {
+        await apiRequest("/organizer/events", {
+          method: "POST",
+          body
+        });
+      }
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="event-editor" onSubmit={submit}>
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">{event ? "UPDATE EVENT DETAILS" : "NEW EVENT DRAFT"}</span>
+          <h2>{event ? "Edit Event" : "Create Event"}</h2>
+        </div>
+        <button type="button" className="button button-secondary" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+
+      {error && <div className="notice notice-error">{error}</div>}
+
+      <div className="editor-grid">
+        <div>
+          <label htmlFor="event-code">Event code</label>
+          <input
+            id="event-code"
+            required
+            maxLength={30}
+            disabled={Boolean(event)}
+            pattern="[A-Za-z0-9]+"
+            value={form.code}
+            onChange={(e) => update("code", e.target.value.toUpperCase())}
+            placeholder="E.G. AIWORKSHOP01"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="event-title">Event title</label>
+          <input id="event-title" required value={form.title}
+            onChange={(e) => update("title", e.target.value)} />
+        </div>
+
+        <div className="editor-wide">
+          <label htmlFor="event-description">Description</label>
+          <textarea id="event-description" required rows={5} value={form.description}
+            onChange={(e) => update("description", e.target.value)} />
+        </div>
+
+        <div>
+          <label htmlFor="event-format">Format</label>
+          <select id="event-format" value={form.format}
+            onChange={(e) => update("format", e.target.value)}>
+            <option value="Workshop">Workshop</option>
+            <option value="Competition">Competition</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="event-capacity">Capacity (maximum 24)</label>
+          <input id="event-capacity" type="number" min="1" max="24" required
+            value={form.capacity} onChange={(e) => update("capacity", e.target.value)} />
+        </div>
+
+        <div>
+          <label htmlFor="event-fee">Registration fee (PKR)</label>
+          <input id="event-fee" type="number" min="0" max="6000" required
+            value={form.fee} onChange={(e) => update("fee", e.target.value)} />
+        </div>
+
+        <div>
+          <label htmlFor="event-opening">Registration opens (Pakistan local time)</label>
+          <input id="event-opening" type="datetime-local" required
+            value={form.openingAt} onChange={(e) => update("openingAt", e.target.value)} />
+        </div>
+
+        <div>
+          <label htmlFor="event-closing">Registration closes (Pakistan local time)</label>
+          <input id="event-closing" type="datetime-local" required
+            value={form.closingAt} onChange={(e) => update("closingAt", e.target.value)} />
+        </div>
+      </div>
+
+      <p className="editor-hint">
+        New events are saved as Draft. The server validates dates, ownership,
+        workshop overlap limits, and publication rules.
+      </p>
+
+      <button className="button button-primary" disabled={saving}>
+        {saving ? "Saving..." : "Save"}
+      </button>
+    </form>
+  );
+}
+
+export function ManageEventsPage() {
+  const [events, setEvents] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [editorEvent, setEditorEvent] = useState(null);
+  const [showEditor, setShowEditor] = useState(false);
+  const [busyId, setBusyId] = useState("");
+
+  async function loadEvents() {
+    setLoading(true);
+    setError("");
+
+    try {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("search", search.trim());
+      const payload = unwrap(await apiRequest(`/organizer/events?${params.toString()}`));
+      setEvents(Array.isArray(payload) ? payload : (
+        payload?.events || payload?.items || payload?.results || []
+      ));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(loadEvents, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  async function changePublication(event, action) {
+    setBusyId(event._id);
+    setError("");
+    setNotice("");
+
+    try {
+      await apiRequest(`/organizer/events/${event._id}/${action}`, {
+        method: "PATCH",
+        body: {}
+      });
+      setNotice(action === "publish" ? "Event published successfully." : "Event unpublished successfully.");
+      await loadEvents();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  async function editEvent(event) {
+    setError("");
+    try {
+      const payload = unwrap(await apiRequest(`/organizer/events/${event._id}`));
+      setEditorEvent(payload?.event || payload);
+      setShowEditor(true);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function saved() {
+    setShowEditor(false);
+    setEditorEvent(null);
+    setNotice("Event saved as a draft.");
+    await loadEvents();
+  }
+
+  return (
+    <PublicLayout>
+      <main className="page-container workspace-container">
+        <OrganizerNav />
+
+        <div className="page-heading workspace-heading">
+          <span className="eyebrow">EVENT OPERATIONS</span>
+          <h1>Manage Events</h1>
+          <p>Create event drafts, update details, and control publication status.</p>
+        </div>
+
+        {error && <div className="notice notice-error">{error}</div>}
+        {notice && <div className="notice notice-success">{notice}</div>}
+
+        {showEditor ? (
+          <EventEditor
+            event={editorEvent}
+            onSaved={saved}
+            onCancel={() => {
+              setShowEditor(false);
+              setEditorEvent(null);
+            }}
+          />
+        ) : (
+          <>
+            <div className="management-toolbar">
+              <div className="management-search">
+                <label htmlFor="manage-search">Search by title or event code</label>
+                <input id="manage-search" value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search your events..." />
+              </div>
+              <button className="button button-primary" onClick={() => {
+                setEditorEvent(null);
+                setShowEditor(true);
+              }}>
+                + Create Event
+              </button>
+            </div>
+
+            {loading ? <p className="muted-text">Loading your events...</p> : (
+              events.length === 0 ? (
+                <div className="empty-state">
+                  <h2>No events match your search</h2>
+                  <p>Create a new draft or change your search.</p>
+                </div>
+              ) : (
+                <div className="management-list">
+                  {events.map((event) => {
+                    const published = event.publicationStatus === "Published";
+                    const state = event.state || event.registrationState || "—";
+                    return (
+                      <article className="management-row event-management-row" key={event._id}>
+                        <div className="management-event-info">
+                          <span className="event-code">{event.code}</span>
+                          <h3>{event.title}</h3>
+                          <span className="muted-text">
+                            {event.format} · Capacity {event.capacity} · PKR {event.fee}
+                          </span>
+                        </div>
+                        <div className="management-status">
+                          <span className={`state-pill state-${String(event.publicationStatus || "").toLowerCase()}`}>
+                            {event.publicationStatus || "Draft"}
+                          </span>
+                          <span className="muted-text">{published ? state : "Not public"}</span>
+                        </div>
+                        <div className="management-actions">
+                          <button className="button button-secondary" onClick={() => editEvent(event)}>
+                            Edit
+                          </button>
+                          {published ? (
+                            <button className="button button-secondary"
+                              disabled={busyId === event._id}
+                              onClick={() => changePublication(event, "unpublish")}>
+                              {busyId === event._id ? "Working..." : "Unpublish"}
+                            </button>
+                          ) : (
+                            <button className="button button-primary"
+                              disabled={busyId === event._id}
+                              onClick={() => changePublication(event, "publish")}>
+                              {busyId === event._id ? "Working..." : "Publish"}
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )
+            )}
+          </>
+        )}
+      </main>
+    </PublicLayout>
+  );
+}
+
+
+
+
+============================================================
+FILE: frontend/src/pages/AdminPages.jsx
+============================================================
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { apiRequest } from "../services/api";
+import { PublicLayout } from "./PublicPages";
+
+const unwrap = (payload) => payload?.data ?? payload;
+
+function AdminNav() {
+  return (
+    <div className="participant-nav">
+      <div>
+        <span className="eyebrow">ADMINISTRATION</span>
+        <h2>Festival control centre</h2>
+      </div>
+      <nav>
+        <Link to="/admin/dashboard">Dashboard</Link>
+        <Link to="/admin/users">Users</Link>
+        <Link to="/events">Public Catalogue</Link>
+      </nav>
+    </div>
+  );
+}
+
+function Metric({ label, value }) {
+  return (
+    <div className="dashboard-stat">
+      <span>{label}</span>
+      <strong>{value ?? 0}</strong>
+    </div>
+  );
+}
+
+export function AdminDashboard() {
+  const [dashboard, setDashboard] = useState(null);
+  const [festival, setFestival] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    Promise.all([
+      apiRequest("/admin/dashboard"),
+      apiRequest("/admin/festival")
+    ])
+      .then(([dashboardData, festivalData]) => {
+        setDashboard(unwrap(dashboardData));
+        setFestival(unwrap(festivalData)?.festival || unwrap(festivalData));
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const data = dashboard?.summary || dashboard?.stats || dashboard || {};
+  const users = data.users || dashboard?.users || {};
+  const events = data.events || dashboard?.events || {};
+
+  return (
+    <PublicLayout>
+      <main className="page-container workspace-container">
+        <AdminNav />
+
+        <div className="page-heading workspace-heading">
+          <span className="eyebrow">SYSTEM OVERVIEW</span>
+          <h1>Admin Dashboard</h1>
+          <p>Monitor festival activity, manage accounts, and control the festival clock.</p>
+        </div>
+
+        {error && <div className="notice notice-error">{error}</div>}
+
+        {loading ? <p className="muted-text">Loading administration data...</p> : (
+          <>
+            <section className="admin-metric-section">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">ACCOUNT DIRECTORY</span>
+                  <h2>Users</h2>
+                </div>
+                <Link to="/admin/users" className="button button-secondary">Manage Users ↗</Link>
+              </div>
+              <div className="dashboard-stats">
+                <Metric label="TOTAL USERS" value={users.total ?? data.totalUsers} />
+                <Metric label="PARTICIPANTS" value={users.participant ?? data.participants} />
+                <Metric label="ORGANIZERS" value={users.organizer ?? data.organizers} />
+                <Metric label="JUDGES" value={users.judge ?? data.judges} />
+                <Metric label="ADMINS" value={users.admin ?? data.admins} />
+              </div>
+            </section>
+
+            <section className="admin-metric-section">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">EVENT DIRECTORY</span>
+                  <h2>Events</h2>
+                </div>
+                <Link to="/events" className="button button-secondary">View Catalogue ↗</Link>
+              </div>
+              <div className="dashboard-stats">
+                <Metric label="TOTAL EVENTS" value={events.total ?? data.totalEvents} />
+                <Metric label="DRAFTS" value={events.draft ?? data.drafts} />
+                <Metric label="PUBLISHED" value={events.published ?? data.publishedEvents} />
+                <Metric label="UPCOMING" value={events.upcoming ?? data.upcomingEvents} />
+                <Metric label="OPEN" value={events.open ?? data.openEvents} />
+                <Metric label="CLOSED" value={events.closed ?? data.closedEvents} />
+              </div>
+            </section>
+
+            <section className="admin-festival-summary">
+              <div>
+                <span className="eyebrow">FESTIVAL CONFIGURATION</span>
+                <h2>{festival?.title || "Festival not configured"}</h2>
+                <p>
+                  {festival?.firstFestivalDate || "First date not set"}
+                  {festival?.festivalClockAt
+                    ? ` · Clock: ${new Date(festival.festivalClockAt).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}`
+                    : ""}
+                </p>
+              </div>
+              <Link to="/admin/users#festival-controls" className="button button-primary">
+                Manage Festival
+              </Link>
+            </section>
+          </>
+        )}
+      </main>
+    </PublicLayout>
+  );
+}
+
+function UserCreationForm({ onCreated }) {
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "organizer"
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  function update(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await apiRequest("/admin/users", {
+        method: "POST",
+        body: form
+      });
+      setMessage(`${form.role === "judge" ? "Judge" : "Organizer"} account created.`);
+      setForm({ name: "", email: "", password: "", role: "organizer" });
+      onCreated();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="admin-form-panel" onSubmit={submit}>
+      <div>
+        <span className="eyebrow">NEW ACCOUNT</span>
+        <h2>Create User</h2>
+        <p>Only organizer and judge accounts can be created here.</p>
+      </div>
+
+      {error && <div className="notice notice-error">{error}</div>}
+      {message && <div className="notice notice-success">{message}</div>}
+
+      <label htmlFor="new-user-name">Full name</label>
+      <input id="new-user-name" required value={form.name}
+        onChange={(e) => update("name", e.target.value)} />
+
+      <label htmlFor="new-user-email">Email address</label>
+      <input id="new-user-email" type="email" required value={form.email}
+        onChange={(e) => update("email", e.target.value)} />
+
+      <label htmlFor="new-user-password">Temporary password</label>
+      <input id="new-user-password" type="password" minLength={10} required
+        autoComplete="new-password" value={form.password}
+        onChange={(e) => update("password", e.target.value)} />
+
+      <label htmlFor="new-user-role">Account role</label>
+      <select id="new-user-role" value={form.role}
+        onChange={(e) => update("role", e.target.value)}>
+        <option value="organizer">Organizer</option>
+        <option value="judge">Judge</option>
+      </select>
+
+      <button className="button button-primary" disabled={saving}>
+        {saving ? "Creating..." : "Create User"}
+      </button>
+    </form>
+  );
+}
+
+function FestivalControls({ onUpdated }) {
+  const [festival, setFestival] = useState(null);
+  const [config, setConfig] = useState({ title: "", firstFestivalDate: "" });
+  const [clock, setClock] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function loadFestival() {
+    setLoading(true);
+    try {
+      const payload = unwrap(await apiRequest("/admin/festival"));
+      const data = payload?.festival || payload;
+      setFestival(data);
+      setConfig({
+        title: data?.title || "",
+        firstFestivalDate: data?.firstFestivalDate
+          ? String(data.firstFestivalDate).slice(0, 10)
+          : ""
+      });
+      setClock(data?.festivalClockAt ? dateTimeInput(data.festivalClockAt) : "");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadFestival();
+  }, []);
+
+  async function saveConfiguration(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await apiRequest("/admin/festival", {
+        method: "PUT",
+        body: config
+      });
+      setMessage("Festival configuration saved.");
+      await loadFestival();
+      onUpdated();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function advanceClock(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await apiRequest("/admin/festival/clock", {
+        method: "PATCH",
+        body: { festivalClockAt: clock }
+      });
+      setMessage("Festival clock advanced successfully.");
+      await loadFestival();
+      onUpdated();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function dateTimeInput(value) {
+    const date = new Date(value);
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Karachi",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(date);
+    const part = (type) => parts.find((item) => item.type === type)?.value || "";
+    return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+  }
+
+  return (
+    <section className="festival-controls" id="festival-controls">
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">P27 · ASIA/KARACHI</span>
+          <h2>Festival Configuration</h2>
+        </div>
+        <span className="state-pill">
+          {festival?.datesLockedAt ? "Dates locked" : "Configuration"}
+        </span>
+      </div>
+
+      {error && <div className="notice notice-error">{error}</div>}
+      {message && <div className="notice notice-success">{message}</div>}
+      {loading ? <p className="muted-text">Loading festival configuration...</p> : (
+        <>
+          <form className="admin-form-panel" onSubmit={saveConfiguration}>
+            <h3>Festival details</h3>
+
+            <label htmlFor="festival-title">Festival title</label>
+            <input id="festival-title" required value={config.title}
+              onChange={(e) => setConfig((current) => ({ ...current, title: e.target.value }))} />
+
+            <label htmlFor="festival-first-date">First festival date</label>
+            <input id="festival-first-date" type="date" required
+              disabled={Boolean(festival?.datesLockedAt)}
+              value={config.firstFestivalDate}
+              onChange={(e) => setConfig((current) => ({ ...current, firstFestivalDate: e.target.value }))} />
+
+            <p className="editor-hint">
+              The festival spans three consecutive calendar days. Dates become
+              locked after the first event is published.
+            </p>
+
+            <button className="button button-primary" disabled={saving}>
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </form>
+
+          <form className="admin-form-panel clock-panel" onSubmit={advanceClock}>
+            <div>
+              <span className="eyebrow">OFFICIAL FESTIVAL TIME</span>
+              <h3>Advance Clock</h3>
+              <p>Current stored clock: <strong>
+                {festival?.festivalClockAt
+                  ? new Date(festival.festivalClockAt).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })
+                  : "Not configured"}
+              </strong></p>
+            </div>
+
+            <label htmlFor="festival-clock">New festival date and time (Pakistan)</label>
+            <input id="festival-clock" type="datetime-local" required
+              value={clock} onChange={(e) => setClock(e.target.value)} />
+
+            <p className="editor-hint">
+              The clock can only move forward. All registration states are
+              calculated using this stored value.
+            </p>
+
+            <button className="button button-primary" disabled={saving || !clock}>
+              {saving ? "Updating..." : "Advance Clock"}
+            </button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function AdminUsersPage() {
+  const [users, setUsers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadUsers() {
+    setLoading(true);
+    setError("");
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (role) params.set("role", role);
+
+    try {
+      const payload = unwrap(await apiRequest(`/admin/users?${params.toString()}`));
+      setUsers(Array.isArray(payload) ? payload : (
+        payload?.users || payload?.items || payload?.results || []
+      ));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(loadUsers, 250);
+    return () => clearTimeout(timer);
+  }, [search, role]);
+
+  return (
+    <PublicLayout>
+      <main className="page-container workspace-container">
+        <AdminNav />
+
+        <div className="page-heading workspace-heading">
+          <span className="eyebrow">ACCOUNT MANAGEMENT</span>
+          <h1>Users</h1>
+          <p>Review accounts and provision festival organizers and judges.</p>
+        </div>
+
+        {error && <div className="notice notice-error">{error}</div>}
+
+        <div className="admin-users-layout">
+          <section className="admin-directory">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">DIRECTORY</span>
+                <h2>Account directory</h2>
+              </div>
+            </div>
+
+            <div className="user-filters">
+              <div>
+                <label htmlFor="user-search">Search users</label>
+                <input id="user-search" value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Name or email..." />
+              </div>
+              <div>
+                <label htmlFor="user-role">Filter by role</label>
+                <select id="user-role" value={role}
+                  onChange={(e) => setRole(e.target.value)}>
+                  <option value="">All roles</option>
+                  <option value="participant">Participant</option>
+                  <option value="organizer">Organizer</option>
+                  <option value="judge">Judge</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+            </div>
+
+            {loading ? <p className="muted-text">Loading users...</p> : (
+              users.length === 0 ? (
+                <div className="empty-state"><h2>No users found</h2></div>
+              ) : (
+                <div className="user-table-wrap">
+                  <table className="user-table">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>University</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {users.map((user) => (
+                        <tr key={user._id}>
+                          <td>{user.name}</td>
+                          <td>{user.email}</td>
+                          <td><span className={`role-pill role-${user.role}`}>{user.role}</span></td>
+                          <td>{user.university || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+          </section>
+
+          <UserCreationForm onCreated={loadUsers} />
+        </div>
+
+        <FestivalControls onUpdated={loadUsers} />
+      </main>
+    </PublicLayout>
+  );
+}
+
+export function JudgePage() {
+  const [identity, setIdentity] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiRequest("/judge/me")
+      .then((payload) => setIdentity(unwrap(payload)?.user || unwrap(payload)))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <PublicLayout>
+      <main className="page-container workspace-container">
+        <div className="page-heading">
+          <span className="eyebrow">FESTIVAL ACCESS</span>
+          <h1>Judge Identity</h1>
+          <p>Your account identity and assigned role.</p>
+        </div>
+
+        {error && <div className="notice notice-error">{error}</div>}
+        {loading ? <p className="muted-text">Loading judge identity...</p> : identity && (
+          <section className="judge-identity-panel">
+            <div className="profile-avatar">
+              {(identity.name || "J").charAt(0).toUpperCase()}
+            </div>
+            <span className="eyebrow">SIGNED-IN ACCOUNT</span>
+            <h2>{identity.name}</h2>
+            <p>{identity.email}</p>
+            <span className="role-pill role-judge">Judge</span>
+            <div className="judge-notice">
+              Judge access is limited to account identity. Event and user
+              management permissions are not available to this role.
+            </div>
+          </section>
+        )}
+      </main>
+    </PublicLayout>
+  );
+}
+
+
+============================================================
+FILE: backend/src/app.js
+============================================================
+import judgeRoutes from "./routes/judgeRoutes.js";
+import participantRoutes from "./routes/participantRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
+import publicEventRoutes from "./routes/publicEventRoutes.js";
+import organizerRoutes from "./routes/organizerRoutes.js";
+import festivalRoutes from "./routes/festivalRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import { csrfProtection } from "./middleware/csrf.js";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import session from "express-session";
+import MongoStore from "connect-mongo";
+import mongoose from "mongoose";
+
+import { env } from "./config/env.js";
+import healthRoutes from "./routes/healthRoutes.js";
+
+// Create the Express application after MongoDB has connected.
+export function createApp() {
+  const app = express();
+
+  // Do not disclose the Express framework through response headers.
+  app.disable("x-powered-by");
+
+  // Trust one reverse proxy only when explicitly configured.
+  if (env.TRUST_PROXY) {
+    app.set("trust proxy", 1);
+  }
+
+  // Apply standard HTTP security headers.
+  app.use(helmet());
+
+  // Allow requests only from the configured frontend origin.
+  app.use(
+    cors({
+      origin: env.CLIENT_ORIGIN,
+      credentials: true,
+      methods: [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+      ],
+      allowedHeaders: [
+        "Content-Type",
+        "X-CSRF-Token"
+      ]
+    })
+  );
+
+  // Parse incoming JSON request bodies.
+  app.use(
+    express.json({
+      limit: "20kb"
+    })
+  );
+
+  // Parse URL-encoded request bodies.
+  app.use(
+    express.urlencoded({
+      extended: false,
+      limit: "20kb"
+    })
+  );
+
+  // Reuse the MongoDB connection already established by Mongoose.
+  const sessionStore = MongoStore.create({
+    client: mongoose.connection.getClient(),
+    collectionName: "sessions",
+    ttl: Math.floor(env.SESSION_MAX_AGE_MS / 1000)
+  });
+
+  // Configure server-side sessions.
+  app.use(
+    session({
+      name: env.SESSION_NAME,
+      secret: env.SESSION_SECRET,
+      store: sessionStore,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        httpOnly: true,
+        secure:
+          env.NODE_ENV === "production" ||
+          env.SESSION_COOKIE_SECURE,
+        sameSite: env.SESSION_COOKIE_SAME_SITE,
+        maxAge: env.SESSION_MAX_AGE_MS
+      }
+    })
+  );
+
+  // API routes.
+  app.use("/api", csrfProtection);
+app.use("/api", healthRoutes);
+app.use("/api", publicEventRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/participant", participantRoutes);
+app.use("/api/judge", judgeRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/admin/festival", festivalRoutes);
+app.use("/api/organizer", organizerRoutes);
+
+  // Handle unknown API or application routes.
+  app.use((req, res) => {
+    return res.status(404).json({
+      success: false,
+      message: `Route not found: ${req.method} ${req.originalUrl}`
+    });
+  });
+
+  // Centralized error handling.
+  app.use((error, req, res, next) => {
+    if (res.headersSent) {
+      return next(error);
+    }
+
+    const statusCode =
+      Number.isInteger(error.statusCode) &&
+      error.statusCode >= 400 &&
+      error.statusCode <= 599
+        ? error.statusCode
+        : 500;
+
+    if (env.NODE_ENV !== "test") {
+      console.error(error);
+    }
+
+    const message =
+      statusCode === 500 && env.NODE_ENV === "production"
+        ? "Internal server error."
+        : error.message || "Something went wrong.";
+
+    return res.status(statusCode).json({
+      success: false,
+      message
+    });
+  });
+
+  return app;
+}
+
+
+
+
+
+============================================================
+FILE: backend/src/config/env.js
+============================================================
+import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+
+// Load the environment file from the backend directory.
+const envFilePath = fileURLToPath(
+  new URL("../../.env", import.meta.url)
+);
+
+dotenv.config({ path: envFilePath });
+
+// Convert environment strings into validated boolean values.
+function parseBoolean(value, key, defaultValue = false) {
+  if (value === undefined || value === "") {
+    return defaultValue;
+  }
+
+  const normalized = value.toLowerCase();
+
+  if (["true", "1", "yes"].includes(normalized)) {
+    return true;
+  }
+
+  if (["false", "0", "no"].includes(normalized)) {
+    return false;
+  }
+
+  throw new Error(`${key} must be true or false.`);
+}
+
+const port = Number(process.env.PORT || 5000);
+
+const sameSite = (
+  process.env.SESSION_COOKIE_SAME_SITE || "lax"
+).toLowerCase();
+
+if (!["lax", "strict", "none"].includes(sameSite)) {
+  throw new Error(
+    "SESSION_COOKIE_SAME_SITE must be lax, strict, or none."
+  );
+}
+
+export const env = Object.freeze({
+  NODE_ENV: process.env.NODE_ENV || "development",
+
+  PORT: port,
+
+  MONGODB_URI: (process.env.MONGODB_URI || "").trim(),
+
+  CLIENT_ORIGIN:
+    process.env.CLIENT_ORIGIN || "http://localhost:5173",
+
+  SESSION_NAME:
+    process.env.SESSION_NAME || "festival.sid",
+
+  SESSION_SECRET:
+    process.env.SESSION_SECRET || "",
+
+  SESSION_MAX_AGE_MS: Number(
+    process.env.SESSION_MAX_AGE_MS || 86400000
+  ),
+
+  SESSION_COOKIE_SECURE: parseBoolean(
+    process.env.SESSION_COOKIE_SECURE,
+    "SESSION_COOKIE_SECURE",
+    false
+  ),
+
+  SESSION_COOKIE_SAME_SITE: sameSite,
+
+  TRUST_PROXY: parseBoolean(
+    process.env.TRUST_PROXY,
+    "TRUST_PROXY",
+    false
+  ),
+
+  FESTIVAL_TIMEZONE:
+    process.env.FESTIVAL_TIMEZONE || "Asia/Karachi"
+});
+
+// Validate required configuration before starting the server.
+export function validateEnv() {
+  const errors = [];
+
+  if (!Number.isInteger(env.PORT) || env.PORT < 1 || env.PORT > 65535) {
+    errors.push("PORT must be a valid port number.");
+  }
+
+  if (!env.MONGODB_URI) {
+    errors.push(
+      "MONGODB_URI is missing. Add your MongoDB Atlas URI to backend/.env."
+    );
+  } else if (!/^mongodb(\+srv)?:\/\//i.test(env.MONGODB_URI)) {
+    errors.push(
+      "MONGODB_URI must start with mongodb:// or mongodb+srv://."
+    );
+  }
+
+  if (env.SESSION_SECRET.length < 32) {
+    errors.push(
+      "SESSION_SECRET must contain at least 32 characters."
+    );
+  }
+
+  if (
+    !Number.isSafeInteger(env.SESSION_MAX_AGE_MS) ||
+    env.SESSION_MAX_AGE_MS <= 0
+  ) {
+    errors.push("SESSION_MAX_AGE_MS must be a positive integer.");
+  }
+
+  if (
+    env.NODE_ENV === "production" &&
+    !env.SESSION_COOKIE_SECURE
+  ) {
+    errors.push(
+      "SESSION_COOKIE_SECURE must be true in production."
+    );
+  }
+
+  if (
+    env.SESSION_COOKIE_SAME_SITE === "none" &&
+    !env.SESSION_COOKIE_SECURE
+  ) {
+    errors.push(
+      "SameSite=None requires SESSION_COOKIE_SECURE=true."
+    );
+  }
+
+  if (errors.length > 0) {
+    throw new Error(
+      `Environment configuration is invalid:\n- ${errors.join("\n- ")}`
+    );
+  }
+}
+
+
+============================================================
+FILE: backend/src/controllers/authController.js
+============================================================
+import { env } from "../config/env.js";
+import { createCsrfToken } from "../middleware/csrf.js";
+import {
+  authenticateUser,
+  publicUser,
+  registerParticipant
+} from "../services/authService.js";
+
+function regenerateSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+}
+
+function saveSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+}
+
+function destroySession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.destroy((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+}
+
+export async function getCsrfToken(req, res) {
+  req.session.csrfToken = createCsrfToken();
+  await saveSession(req);
+
+  res.json({
+    success: true,
+    csrfToken: req.session.csrfToken
+  });
+}
+
+export async function register(req, res) {
+  try {
+    const user = await registerParticipant(req.body);
+
+    res.status(201).json({
+      success: true,
+      message: "Participant account created successfully.",
+      user: publicUser(user)
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "An account with this email already exists."
+      });
+    }
+
+    throw error;
+  }
+}
+
+export async function login(req, res) {
+  const user = await authenticateUser(
+    req.body.email,
+    req.body.password
+  );
+
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid email or password."
+    });
+  }
+
+  await regenerateSession(req);
+
+  req.session.userId = user._id.toString();
+  req.session.csrfToken = createCsrfToken();
+
+  await saveSession(req);
+
+  res.json({
+    success: true,
+    message: "Signed in successfully.",
+    csrfToken: req.session.csrfToken,
+    user: publicUser(user)
+  });
+}
+
+export async function logout(req, res) {
+  await destroySession(req);
+
+  res.clearCookie(env.SESSION_NAME, {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production" || env.SESSION_COOKIE_SECURE,
+    sameSite: env.SESSION_COOKIE_SAME_SITE,
+    path: "/"
+  });
+
+  res.json({
+    success: true,
+    message: "Signed out successfully."
+  });
+}
+
+export function getCurrentUser(req, res) {
+  res.json({
+    success: true,
+    user: publicUser(req.user)
+  });
+}
+
+
+============================================================
+FILE: backend/src/controllers/publicEventController.js
+============================================================
+import {
+  getHomeData,
+  getPublicEvents,
+  getPublicEventDetails
+} from "../services/publicEventService.js";
+
+export async function home(req, res, next) {
+  try {
+    const data = await getHomeData();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listEvents(req, res, next) {
+  try {
+    const data = await getPublicEvents(req.query);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function eventDetails(req, res, next) {
+  try {
+    const data = await getPublicEventDetails(req.params.code);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+============================================================
+FILE: backend/src/controllers/eventController.js
+============================================================
+import {
+  createEvent,
+  getEventForUser,
+  getOrganizerEvents,
+  publishEvent,
+  unpublishEvent,
+  updateEvent
+} from "../services/eventService.js";
+
+export async function createOrganizerEvent(req, res) {
+  const event = await createEvent(req.user._id, req.body);
+
+  res.status(201).json({
+    success: true,
+    message: "Draft event created successfully.",
+    event
+  });
+}
+
+export async function listOrganizerEvents(req, res) {
+  const events = await getOrganizerEvents(
+    req.user._id,
+    req.query.search
+  );
+
+  res.json({
+    success: true,
+    count: events.length,
+    events
+  });
+}
+
+export async function getEvent(req, res) {
+  const event = await getEventForUser(req.params.id, req.user);
+
+  res.json({
+    success: true,
+    event
+  });
+}
+
+export async function saveEvent(req, res) {
+  const event = await updateEvent(
+    req.params.id,
+    req.user._id,
+    req.body
+  );
+
+  res.json({
+    success: true,
+    message: "Event saved successfully.",
+    event
+  });
+}
+
+export async function publish(req, res) {
+  const event = await publishEvent(
+    req.params.id,
+    req.user._id
+  );
+
+  res.json({
+    success: true,
+    message: "Event published successfully.",
+    event
+  });
+}
+
+export async function unpublish(req, res) {
+  const event = await unpublishEvent(
+    req.params.id,
+    req.user._id
+  );
+
+  res.json({
+    success: true,
+    message: "Event unpublished successfully.",
+    event
+  });
+}
+
+
+============================================================
+FILE: backend/src/controllers/participantController.js
+============================================================
+import {
+  getParticipantDashboard,
+  getParticipantProfile,
+  registerForEvent,
+  updateParticipantProfile
+} from "../services/participantService.js";
+
+export async function dashboard(req, res, next) {
+  try {
+    const data = await getParticipantDashboard(req.user._id);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getProfile(req, res, next) {
+  try {
+    const data = await getParticipantProfile(req.user._id);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateProfile(req, res, next) {
+  try {
+    const data = await updateParticipantProfile(req.user._id, req.body);
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      data
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function registerEvent(req, res, next) {
+  try {
+    const data = await registerForEvent(req.user._id, req.params.code);
+    res.status(201).json({
+      success: true,
+      message: "Event registration completed successfully.",
+      data
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+============================================================
+FILE: backend/src/controllers/organizerDashboardController.js
+============================================================
+import { getOrganizerDashboard } from "../services/organizerDashboardService.js";
+
+export async function organizerDashboard(req, res, next) {
+  try {
+    const data = await getOrganizerDashboard(req.user._id);
+
+    res.status(200).json({
+      success: true,
+      data
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+============================================================
+FILE: backend/src/controllers/adminController.js
+============================================================
+import {
+  createManagedUser,
+  getAdminDashboard,
+  listManagedUsers
+} from "../services/adminService.js";
+
+export async function dashboard(req, res, next) {
+  try {
+    const data = await getAdminDashboard();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listUsers(req, res, next) {
+  try {
+    const data = await listManagedUsers(req.query);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createUser(req, res, next) {
+  try {
+    const user = await createManagedUser(req.body);
+
+    res.status(201).json({
+      success: true,
+      message: `${user.role} account created successfully.`,
+      data: user
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+============================================================
+FILE: backend/src/controllers/judgeController.js
+============================================================
+export async function getJudgeIdentity(req, res, next) {
+  try {
+    const user = req.user;
+
+    if (!user || user.role !== "judge") {
+      const error = new Error("Judge account not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+============================================================
+FILE: backend/src/routes/authRoutes.js
+============================================================
+import { Router } from "express";
+
+import {
+  getCsrfToken,
+  getCurrentUser,
+  login,
+  logout,
+  register
+} from "../controllers/authController.js";
+
+import { authenticate } from "../middleware/authenticate.js";
+import {
+  loginLimiter,
+  registrationLimiter
+} from "../middleware/rateLimiter.js";
+
+import {
+  loginRules,
+  registrationRules,
+  validateRequest
+} from "../validators/authValidators.js";
+
+const router = Router();
+
+router.get("/csrf-token", getCsrfToken);
+
+router.post(
+  "/register",
+  registrationLimiter,
+  registrationRules,
+  validateRequest,
+  register
+);
+
+router.post(
+  "/login",
+  loginLimiter,
+  loginRules,
+  validateRequest,
+  login
+);
+
+router.post("/logout", authenticate, logout);
+
+router.get("/me", authenticate, getCurrentUser);
+
+export default router;
+
+
+============================================================
+FILE: backend/src/routes/organizerRoutes.js
+============================================================
+import { organizerDashboard } from "../controllers/organizerDashboardController.js";
+import { Router } from "express";
+
+import {
+  createOrganizerEvent,
+  getEvent,
+  listOrganizerEvents,
+  publish,
+  saveEvent,
+  unpublish
+} from "../controllers/eventController.js";
+
+import { authenticate } from "../middleware/authenticate.js";
+import { authorize } from "../middleware/authorize.js";
+
+import {
+  createEventRules,
+  updateEventRules,
+  validateEventRequest
+} from "../validators/eventValidators.js";
+
+const router = Router();
+
+router.use(authenticate, authorize("organizer"));
+
+router.get("/dashboard", organizerDashboard);
+
+router.get("/events", listOrganizerEvents);
+
+router.post(
+  "/events",
+  createEventRules,
+  validateEventRequest,
+  createOrganizerEvent
+);
+
+router.get("/events/:id", getEvent);
+
+router.put(
+  "/events/:id",
+  updateEventRules,
+  validateEventRequest,
+  saveEvent
+);
+
+router.patch("/events/:id/publish", publish);
+
+router.patch("/events/:id/unpublish", unpublish);
+
+export default router;
+
+
+
+============================================================
+FILE: backend/src/routes/adminRoutes.js
+============================================================
+import { Router } from "express";
+
+import {
+  dashboard,
+  listUsers,
+  createUser
+} from "../controllers/adminController.js";
+
+import { authenticate } from "../middleware/authenticate.js";
+import { authorize } from "../middleware/authorize.js";
+
+import {
+  createManagedUserRules,
+  validateAdminRequest
+} from "../validators/adminValidators.js";
+
+const router = Router();
+
+router.use(authenticate, authorize("admin"));
+
+router.get("/dashboard", dashboard);
+router.get("/users", listUsers);
+
+router.post(
+  "/users",
+  createManagedUserRules,
+  validateAdminRequest,
+  createUser
+);
+
+export default router;
+
+
+============================================================
+FILE: backend/src/routes/participantRoutes.js
+============================================================
+import { Router } from "express";
+
+import {
+  dashboard,
+  getProfile,
+  updateProfile,
+  registerEvent
+} from "../controllers/participantController.js";
+
+import { authenticate } from "../middleware/authenticate.js";
+import { authorize } from "../middleware/authorize.js";
+
+import {
+  profileUpdateRules,
+  validateParticipantRequest
+} from "../validators/participantValidators.js";
+
+const router = Router();
+
+router.use(authenticate, authorize("participant"));
+
+router.get("/dashboard", dashboard);
+router.get("/profile", getProfile);
+
+router.patch(
+  "/profile",
+  profileUpdateRules,
+  validateParticipantRequest,
+  updateProfile
+);
+
+router.post("/events/:code/register", registerEvent);
+
+export default router;
+
+
+============================================================
+FILE: backend/src/routes/publicEventRoutes.js
+============================================================
+import { Router } from "express";
+import {
+  home,
+  listEvents,
+  eventDetails
+} from "../controllers/publicEventController.js";
+
+const router = Router();
+
+router.get("/home", home);
+router.get("/events", listEvents);
+router.get("/events/:code", eventDetails);
+
+export default router;
+
+
+============================================================
+FILE: backend/src/routes/judgeRoutes.js
+============================================================
+import { Router } from "express";
+import { getJudgeIdentity } from "../controllers/judgeController.js";
+import { authenticate } from "../middleware/authenticate.js";
+import { authorize } from "../middleware/authorize.js";
+
+const router = Router();
+
+router.use(authenticate, authorize("judge"));
+
+router.get("/me", getJudgeIdentity);
+
+export default router;
+
+
+============================================================
+FILE: backend/src/routes/festivalRoutes.js
+============================================================
+import { Router } from "express";
+
+import {
+  advanceClock,
+  getFestival,
+  updateFestival
+} from "../controllers/festivalController.js";
+
+import { authenticate } from "../middleware/authenticate.js";
+import { authorize } from "../middleware/authorize.js";
+
+import {
+  clockAdvanceRules,
+  festivalConfigurationRules,
+  validateFestivalRequest
+} from "../validators/festivalValidators.js";
+
+const router = Router();
+
+router.use(authenticate, authorize("admin"));
+
+router.get("/", getFestival);
+
+router.put(
+  "/",
+  festivalConfigurationRules,
+  validateFestivalRequest,
+  updateFestival
+);
+
+router.patch(
+  "/clock",
+  clockAdvanceRules,
+  validateFestivalRequest,
+  advanceClock
+);
+
+export default router;
+
+
+============================================================
+FILE: backend/src/middleware/csrf.js
+============================================================
+import crypto from "node:crypto";
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+export function csrfProtection(req, res, next) {
+  if (SAFE_METHODS.has(req.method)) {
+    return next();
+  }
+
+  const suppliedToken = req.get("X-CSRF-Token");
+  const storedToken = req.session?.csrfToken;
+
+  if (
+    typeof suppliedToken !== "string" ||
+    typeof storedToken !== "string"
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "CSRF token missing or invalid. Refresh your security token."
+    });
+  }
+
+  const supplied = Buffer.from(suppliedToken);
+  const stored = Buffer.from(storedToken);
+
+  if (
+    supplied.length !== stored.length ||
+    !crypto.timingSafeEqual(supplied, stored)
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "CSRF token invalid. Refresh your security token."
+    });
+  }
+
+  next();
+}
+
+export function createCsrfToken() {
+  return crypto.randomBytes(32).toString("hex");
+}

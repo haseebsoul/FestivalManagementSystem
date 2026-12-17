@@ -1,0 +1,33 @@
+﻿{
+    "dependencies":  {
+                         "bcryptjs":  "^3.0.3",
+                         "connect-mongo":  "^6.0.0",
+                         "cors":  "^2.8.6",
+                         "dotenv":  "^18.0.10",
+                         "express":  "^5.3.0",
+                         "express-rate-limit":  "^8.7.6",
+                         "express-session":  "^1.19.0",
+                         "express-validator":  "^7.3.2",
+                         "helmet":  "^9.0.0",
+                         "mongodb":  "^7.10.1",
+                         "mongoose":  "^9.13.6"
+                     },
+    "devDependencies":  {
+                            "supertest":  "^7.3.2"
+                        },
+    "name":  "festival-backend",
+    "version":  "1.0.0",
+    "private":  true,
+    "type":  "module",
+    "main":  "src/server.js",
+    "scripts":  {
+                    "dev":  "node --watch src/server.js",
+                    "start":  "node src/server.js",
+                    "test":  "node --test",
+                    "test:watch":  "node --test --watch",
+                    "check":  "node --check src/server.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=22.12.0"
+                }
+}

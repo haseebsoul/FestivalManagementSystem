@@ -1,0 +1,17 @@
+{
+  "name": "university-technology-festival",
+  "version": "1.0.0",
+  "private": true,
+  "description": "University Technology Festival Management System - MERN Stack",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test:backend": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test",
+    "build:frontend": "npm --prefix frontend run build"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
