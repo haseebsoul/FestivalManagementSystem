@@ -59,7 +59,10 @@ export default function AdminDashboard() {
 
   const data = dashboard?.summary || dashboard?.stats || dashboard || {};
   const users = data.users || dashboard?.users || {};
+  const userRoles = users.byRole || users;
   const events = data.events || dashboard?.events || {};
+  const publicationStates = events.byPublicationStatus || events;
+  const registrationStates = events.byRegistrationState || events;
 
   return (
     <DashboardLayout>
@@ -81,10 +84,10 @@ export default function AdminDashboard() {
             link={{ to: "/admin/users", label: "Manage users" }}
             metrics={[
               ["TOTAL USERS", users.total ?? data.totalUsers],
-              ["PARTICIPANTS", users.participant ?? data.participants],
-              ["ORGANIZERS", users.organizer ?? data.organizers],
-              ["JUDGES", users.judge ?? data.judges],
-              ["ADMINS", users.admin ?? data.admins]
+              ["PARTICIPANTS", userRoles.participant ?? data.participants],
+              ["ORGANIZERS", userRoles.organizer ?? data.organizers],
+              ["JUDGES", userRoles.judge ?? data.judges],
+              ["ADMINS", userRoles.admin ?? data.admins]
             ]}
           />
 
@@ -94,11 +97,11 @@ export default function AdminDashboard() {
             link={{ to: "/events", label: "Public directory" }}
             metrics={[
               ["TOTAL EVENTS", events.total ?? data.totalEvents],
-              ["DRAFTS", events.draft ?? data.drafts],
-              ["PUBLISHED", events.published ?? data.publishedEvents],
-              ["UPCOMING", events.upcoming ?? data.upcomingEvents],
-              ["OPEN", events.open ?? data.openEvents],
-              ["CLOSED", events.closed ?? data.closedEvents]
+              ["DRAFTS", publicationStates.Draft ?? data.drafts],
+              ["PUBLISHED", publicationStates.Published ?? data.publishedEvents],
+              ["UPCOMING", registrationStates.Upcoming ?? data.upcomingEvents],
+              ["OPEN", registrationStates.Open ?? data.openEvents],
+              ["CLOSED", registrationStates.Closed ?? data.closedEvents]
             ]}
           />
 

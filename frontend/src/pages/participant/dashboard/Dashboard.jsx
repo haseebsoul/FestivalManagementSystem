@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiRequest } from "../../../services/api";
+import { useAuth } from "../../../context/AuthContext";
 import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
 import { formatDate, unwrap } from "../../../utils/publicPageUtils";
 import "./Dashboard.css";
@@ -14,6 +15,7 @@ function hasScheduleConflict(registration) {
 }
 
 export default function ParticipantDashboard() {
+  const { user } = useAuth();
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -34,11 +36,24 @@ export default function ParticipantDashboard() {
     return () => { active = false; };
   }, []);
 
-  const registrations =
+  const registrationData =
     dashboard?.registrations ||
     dashboard?.events ||
     dashboard?.myRegistrations ||
     [];
+  const registrations = Array.isArray(registrationData) ? registrationData : [];
+  const hasConflictData = registrations.some((item) => {
+    const event = item.event || item.eventId || item;
+    return [item, event].some((record) =>
+      ["scheduleConflict", "conflict", "conflicts"].some((key) =>
+        Object.prototype.hasOwnProperty.call(record || {}, key)
+      )
+    );
+  });
+  const conflictCount = registrations.filter((item) => {
+    const event = item.event || item.eventId || item;
+    return hasScheduleConflict(item) || hasScheduleConflict(event);
+  }).length;
   const total = dashboard?.totalRegistrations ?? registrations.length;
 
   return (
@@ -58,11 +73,11 @@ export default function ParticipantDashboard() {
         </div>
         <div>
           <span>ACADEMIC DIVISION</span>
-          <strong>{dashboard?.academicDivision || dashboard?.division || "—"}</strong>
+          <strong>{dashboard?.academicDivision || dashboard?.division || user?.academicDivision || "—"}</strong>
         </div>
         <div>
-          <span>CONFLICT FLAGS</span>
-          <strong>{loading ? "—" : registrations.filter(hasScheduleConflict).length}</strong>
+          <span>SCHEDULE CONFLICTS</span>
+          <strong>{loading || !hasConflictData ? "—" : conflictCount}</strong>
         </div>
       </section>
 

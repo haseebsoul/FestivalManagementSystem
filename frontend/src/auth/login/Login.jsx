@@ -6,9 +6,9 @@ import { destination } from "../../utils/publicPageUtils";
 import "./Login.css";
 
 const ROLE_OPTIONS = [
-  { value: "participant", label: "Participant", path: "/participant/dashboard" },
-  { value: "organizer", label: "Organizer", path: "/organizer/dashboard" },
-  { value: "admin", label: "Admin", path: "/admin/dashboard" }
+  { value: "participant", label: "Participant" },
+  { value: "organizer", label: "Organizer" },
+  { value: "admin", label: "Admin" }
 ];
 
 export default function LoginPage() {
@@ -54,12 +54,6 @@ export default function LoginPage() {
       setError(err.message || "Sign in could not be completed.");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  function continueToVerifiedWorkspace() {
-    if (authenticatedRole) {
-      navigate(destination(authenticatedRole), { replace: true });
     }
   }
 
