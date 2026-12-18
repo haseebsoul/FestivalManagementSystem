@@ -115,3 +115,12 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [ ] Capture all routes at 375/768/1280/1440.
 - [ ] Run overflow checks, keyboard checks, reduced-motion checks and final Unslop audit.
 - [ ] Verify Vercel deployment status and record remaining owner-side steps.
+
+
+## Phase 8 integration record
+- [x] Lazy-load all public/auth/dashboard page modules at the route boundary.
+- [x] Preserve the role-protected route groups and exact existing route paths.
+- [x] Replace the catch-all with the local ribbon 404 page.
+- [x] Preserve `main.jsx`, `pages.css`, AuthContext, ProtectedRoute, API service and backend.
+- [!] Final Vite production build and preview — not runnable without a repository checkout/terminal in this session.
+- [!] Full-route screenshots, DOM overflow checks and interactive keyboard audits — require a controllable local browser unavailable in this session.

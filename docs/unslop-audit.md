@@ -224,3 +224,16 @@ Status meanings:
 - The conflict panel remains pending-backend because the participant contract has no session start/end or overlap collection. No conflict count is invented.
 - Profile GET/PATCH uses the existing API. Only name and university are editable; email and academic division are read-only.
 - Rendered visual checks and viewport overflow checks are still BLOCKED.
+
+
+## Phase 8 — Integration and catch-all
+
+- [x] Dashboard, auth and public routes use route-level lazy loading.
+- [x] Existing protected route paths and role guard configuration retained.
+- [x] Catch-all route renders a local SVG ribbon, a single 404 heading, and links back to home/events.
+- [x] The 404 page includes a keyboard skip link and responsive single-column layout.
+- [x] App continues to import the design system after App.css; main.jsx and pages.css were not edited.
+- [ ] Production build — no local checkout/terminal is exposed in this session.
+- [ ] Preview screenshots at 375/768/1280/1440 — no controllable browser/Playwright session is exposed.
+- [ ] DOM overflow measurements at all four widths — no browser evaluation channel is exposed.
+- [ ] Complete manual keyboard/screen-reader verification — requires an interactive browser.

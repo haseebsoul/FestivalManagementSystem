@@ -128,3 +128,12 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 ## Phase 7 — Participant navigation inventory
 
 - The current repository tree contains no `ParticipantNavigation.jsx` file. A separate participant-only nav component is therefore not preserved or created; Participant Dashboard/Profile navigation is provided by the shared role-aware DashboardLayout.
+
+
+## Phase 8 — Integration
+
+- Dashboard and public route modules are loaded with `React.lazy` and a lightweight accessible Suspense fallback. The four protected role route groups and their `ProtectedRoute` guards retain their existing paths and roles.
+- The catch-all route now renders a standalone ribbon-led 404 page with a return-home action and a link to the public event directory.
+- The existing `main.jsx` and legacy `pages.css` remain untouched. The new design system remains loaded through `App.jsx` after `App.css`.
+- The FMS project uses the SVG ribbon fallback from the Adobe asset route. No WebGL library was added.
+- Local production build, preview server, screenshot capture and viewport overflow checks could not be executed from this GitHub-only runtime. Vercel status is used as the deployment check and is not described as a local build.
