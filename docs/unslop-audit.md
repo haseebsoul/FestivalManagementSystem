@@ -174,3 +174,11 @@ Status meanings:
 - Event cards use deterministic local SVG artwork because the event API has no image URL field. The UI omits seats, location and other data that the serializer does not return.
 - The schedule rail displays the configured three calendar dates. It labels API-provided opening/closing values as registration windows and does not invent session slots.
 - Screenshot-based visual checks and 375/768/1280/1440 overflow tests remain BLOCKED by the read-only browser. The bands remain PENDING for visual sign-off.
+
+
+## Phase 3 — Bands 6–7 source review record
+
+- Judge band calls the existing identity endpoint only for authenticated Judge accounts. Signed-out and non-Judge users receive distinct honest states.
+- Queue, scoring and feedback are explicitly pending-backend; no example submissions, score values or progress metrics are rendered.
+- Closing CTA links to existing Login and Registration paths. No email/contact address is invented. The timezone notice is explicit.
+- The rendered nine-pass audit, reduced-motion screenshot review and 4-width overflow tests remain BLOCKED.

@@ -45,8 +45,8 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [x] Build six real feature descriptions and two marquees.
 - [x] Build featured events from the actual event API.
 - [x] Build configured three-day schedule representation without inventing session slots.
-- [ ] Build signed-out/signed-in judge identity states and pending evaluation roadmap.
-- [ ] Build closing CTA and footer links/contact logic.
+- [x] Build signed-out/signed-in judge identity states and pending evaluation roadmap.
+- [x] Build closing CTA and footer links/contact logic.
 - [!] Build, screenshot and audit after each two-band group — local build/browser verification unavailable.
 
 ## Phase 4 — Events pages
