@@ -1,0 +1,8 @@
+.fms-dialog-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgb(7 39 31 / 48%);backdrop-filter:blur(4px)}
+.fms-dialog{width:min(100%,480px);padding:28px;border:1px solid var(--oat-300);border-radius:var(--fms-radius-surface);background:var(--oat-050);box-shadow:var(--fms-shadow-lift)}
+.fms-dialog__mark{display:grid;place-items:center;width:44px;height:44px;margin-bottom:18px;border-radius:50%;background:var(--coral-100);color:var(--coral-600)}
+.fms-dialog h2{margin:0 0 8px;font-size:22px;line-height:1.2}
+.fms-dialog__body{color:var(--ink-600);font-size:14px}
+.fms-dialog__confirm{display:grid;gap:8px;margin-top:18px;font-size:13px}
+.fms-dialog__confirm input{min-height:44px;padding:9px 12px;border:1px solid var(--oat-300);border-radius:var(--fms-radius-control);background:white}
+.fms-dialog__actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}

@@ -1,70 +1,11 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  min-width: 320px;
-  scroll-behavior: smooth;
-  scroll-padding-top: 100px;
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
-  background: var(--oat-bg);
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-a {
-  color: inherit;
-}
-
-img,
-svg,
-video,
-canvas {
-  max-width: 100%;
-}
-
-img,
-video {
-  height: auto;
-}
-
-#root {
-  min-height: 100vh;
-}
-
-::selection {
-  background: var(--emerald-soft);
-  color: var(--emerald-deep);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
+*,*::before,*::after{box-sizing:border-box}
+html{min-width:320px;scroll-behavior:smooth;scroll-padding-top:96px;-webkit-text-size-adjust:100%}
+body{min-width:320px;min-height:100vh;margin:0;background:var(--oat-100,#EFEDE6);color:var(--ink-900,#0E1010);font-family:var(--fms-font-body,Arial,sans-serif);font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+button,input,select,textarea{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+img,svg,video,canvas{max-width:100%}
+img,video{height:auto}
+#root{min-height:100vh}
+::selection{background:var(--emerald-200,#BFDCD0);color:var(--emerald-950,#07271F)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

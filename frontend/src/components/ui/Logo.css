@@ -1,0 +1,8 @@
+.fms-logo{display:inline-flex;align-items:center;gap:10px;min-width:0;color:var(--emerald-950);text-decoration:none}
+.fms-logo img{display:block;width:38px;height:38px;flex:0 0 auto}
+.fms-logo__word{font-family:var(--fms-font-display);font-size:26px;line-height:1;text-transform:uppercase;letter-spacing:.01em}
+.fms-logo__word span{color:var(--coral-500)}
+.fms-logo--oat{color:var(--oat-050)}
+.fms-logo--oat img{filter:brightness(0) invert(1);opacity:.92}
+.fms-logo--oat .fms-logo__word span{color:var(--coral-400)}
+.fms-logo--compact img{width:32px;height:32px}

@@ -16,11 +16,12 @@ import AdminFestival from "./pages/admin/festival/AdminFestival";
 import AdminUsers from "./pages/admin/users/AdminUsers";
 import Judge from "./pages/judge/Judge";
 import "./App.css";
+import "./styles/design-system.css";
 
 export default function App() {
   return (
     <AuthProvider>
-      <div className="p27-app">
+      <div className="p27-app fms-root fms-app">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/welcome" element={<HomePage />} />

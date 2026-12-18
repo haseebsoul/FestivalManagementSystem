@@ -1,5 +1,5 @@
-.p27-app {
-  min-height: 100vh;
-  width: 100%;
-  overflow-x: clip;
-}
+.p27-app,.fms-app{min-height:100vh;width:100%;overflow-x:clip}
+.fms-app{background:var(--oat-100);color:var(--ink-900);font-family:var(--fms-font-body)}
+.fms-app button{cursor:pointer}
+.fms-app button:disabled{cursor:not-allowed}
+.fms-app main{min-width:0}
