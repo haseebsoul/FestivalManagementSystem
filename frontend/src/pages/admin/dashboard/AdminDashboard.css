@@ -1,0 +1,170 @@
+.p27-admin-heading {
+  margin-bottom: 30px;
+}
+
+.p27-admin-heading > span,
+.p27-admin-metric-section header > div > span,
+.p27-admin-festival-summary > div > span {
+  color: var(--emerald-main);
+  font: 700 9px var(--font-mono);
+  letter-spacing: .12em;
+}
+
+.p27-admin-heading h1 {
+  margin: 12px 0;
+  color: var(--emerald-deep);
+  font: 800 clamp(35px, 4.5vw, 52px) var(--font-display);
+  letter-spacing: -.065em;
+}
+
+.p27-admin-heading p {
+  max-width: 690px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.p27-admin-alert {
+  margin: 15px 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--coral-main);
+  background: var(--coral-soft);
+  color: var(--coral-text);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.p27-admin-muted {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.p27-admin-metric-section {
+  margin-top: 42px;
+}
+
+.p27-admin-metric-section header {
+  margin-bottom: 17px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.p27-admin-metric-section header h2 {
+  margin: 8px 0 0;
+  color: var(--emerald-deep);
+  font: 800 23px var(--font-display);
+  letter-spacing: -.05em;
+}
+
+.p27-admin-metric-section header > a {
+  color: var(--coral-text);
+  font-size: 10px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.p27-admin-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--oat-border-strong);
+  border-left: 1px solid var(--oat-border-strong);
+}
+
+.p27-admin-metric-grid > div {
+  min-height: 105px;
+  padding: 17px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  border-right: 1px solid var(--oat-border-strong);
+  border-bottom: 1px solid var(--oat-border-strong);
+  background: var(--oat-surface);
+}
+
+.p27-admin-metric-grid > div > span {
+  color: var(--text-muted);
+  font: 700 8px var(--font-mono);
+  letter-spacing: .1em;
+}
+
+.p27-admin-metric-grid strong {
+  color: var(--emerald-deep);
+  font: 750 25px var(--font-mono);
+}
+
+.p27-admin-festival-summary {
+  margin-top: 43px;
+  padding: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--emerald-deep);
+  color: var(--oat-surface);
+}
+
+.p27-admin-festival-summary h2 {
+  margin: 10px 0 8px;
+  font: 800 23px var(--font-display);
+  letter-spacing: -.04em;
+}
+
+.p27-admin-festival-summary p {
+  color: rgba(250, 247, 242, .7);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.p27-admin-festival-summary > div > strong {
+  display: inline-block;
+  margin-top: 7px;
+  font: 700 8px var(--font-mono);
+  letter-spacing: .06em;
+}
+
+.p27-admin-festival-summary > div > strong.is-locked {
+  color: var(--coral-main);
+}
+
+.p27-admin-festival-summary > div > strong.is-editable {
+  color: #A9E3C7;
+}
+
+.p27-admin-festival-summary > a {
+  padding: 12px 15px;
+  border: 1px solid var(--coral-main);
+  border-radius: var(--radius-sm);
+  background: var(--coral-main);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .p27-admin-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .p27-admin-festival-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 400px) {
+  .p27-admin-metric-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .p27-admin-metric-section header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

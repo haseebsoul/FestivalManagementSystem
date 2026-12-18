@@ -1,0 +1,122 @@
+.p27-judge-heading {
+  margin-bottom: 28px;
+}
+
+.p27-judge-heading > span,
+.p27-judge-identity > span,
+.p27-judge-queue > div > span {
+  color: var(--emerald-main);
+  font: 700 9px var(--font-mono);
+  letter-spacing: .12em;
+}
+
+.p27-judge-heading h1 {
+  margin: 12px 0;
+  color: var(--emerald-deep);
+  font: 800 clamp(35px, 4.5vw, 52px) var(--font-display);
+  letter-spacing: -.065em;
+}
+
+.p27-judge-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.p27-judge-alert {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--coral-main);
+  background: var(--coral-soft);
+  color: var(--coral-text);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.p27-judge-muted {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.p27-judge-identity {
+  width: min(560px, 100%);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid var(--oat-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--oat-surface);
+}
+
+.p27-judge-avatar {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--emerald-deep);
+  color: var(--oat-surface);
+  font: 800 23px var(--font-display);
+}
+
+.p27-judge-identity h2 {
+  margin: 11px 0 6px;
+  color: var(--emerald-deep);
+  font: 800 24px var(--font-display);
+  letter-spacing: -.045em;
+}
+
+.p27-judge-identity p {
+  margin: 0 0 17px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.p27-judge-identity > strong {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+  font: 700 9px var(--font-mono);
+  letter-spacing: .08em;
+}
+
+.p27-judge-queue {
+  margin-top: 28px;
+  padding: 25px;
+  border: 1px solid var(--oat-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--oat-surface);
+}
+
+.p27-judge-queue h2 {
+  margin: 10px 0;
+  color: var(--emerald-deep);
+  font: 800 20px var(--font-display);
+  letter-spacing: -.045em;
+}
+
+.p27-judge-queue p {
+  max-width: 850px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.p27-judge-queue code {
+  color: var(--coral-text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+@media (max-width: 600px) {
+  .p27-judge-identity,
+  .p27-judge-queue {
+    padding: 19px;
+  }
+}
