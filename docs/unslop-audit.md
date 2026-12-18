@@ -266,3 +266,11 @@ Status meanings:
 - Festival dates use the existing GET/PUT endpoint; the UI represents the automatic date lock after first publication and intentionally has no manual lock/unlock action.
 - Official clock advancement uses the existing PATCH endpoint with `{ newClock }`. No new endpoint or database field is introduced.
 - Source-only check completed; rendered screenshots, contrast and four-width overflow checks remain BLOCKED.
+
+
+## Phase 7 — Judge workspace source review
+
+- The authenticated Judge page calls only the existing `/judge/me` endpoint and uses the returned identity fields.
+- A non-Judge session is explicitly denied the page content; loading, empty, error and offline states are present.
+- Evaluation queue, score submission and feedback are marked pending-backend. No scoring input, queue row, progress value or sample data is rendered.
+- Rendered screenshots and responsive viewport checks remain BLOCKED.
