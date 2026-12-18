@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import campusArtwork from "../../assets/illustrations/campus-tech-abstract.svg";
 import "./HeroSection.css";
 
 function displayMetric(value) {
@@ -17,10 +18,10 @@ export default function HeroSection({ home, loading }) {
     <section className="p27-hero" id="overview">
       <div className="p27-hero__inner">
         <div className="p27-hero__copy">
-          <div className="p27-hero__eyebrow">
+          <p className="p27-hero__eyebrow">
             <span className="p27-hero__live-dot" aria-hidden="true" />
-            UNIVERSITY TECHNOLOGY FESTIVAL · P27
-          </div>
+            University technology festival · P27
+          </p>
 
           <h1>
             Build ideas.
@@ -59,38 +60,17 @@ export default function HeroSection({ home, loading }) {
           </div>
         </div>
 
-        <div className="p27-hero__visual" aria-label="TECHFEST visual composition">
-          <div className="p27-hero__visual-top">
-            <span>FIELD NOTES / P27</span>
-            <span>01 — 05</span>
-          </div>
-          <div className="p27-hero__bento">
-            <div className="p27-hero__tile p27-hero__tile--large">
-              <span className="p27-hero__tile-index">01 / TECHNOLOGY</span>
-              <div className="p27-hero__orb" aria-hidden="true">
-                <span />
-                <i />
-              </div>
-              <strong>Ideas in motion</strong>
-            </div>
-            <div className="p27-hero__tile p27-hero__tile--vertical">
-              <span className="p27-hero__tile-index">02 / COMMUNITY</span>
-              <div className="p27-hero__columns" aria-hidden="true">
-                <i /><i /><i /><i /><i />
-              </div>
-              <strong>Built together</strong>
-            </div>
-            <div className="p27-hero__tile p27-hero__tile--wide">
-              <span className="p27-hero__tile-index">03 / EXPERIENCE</span>
-              <strong>Learn · Build · Compete</strong>
-              <span className="p27-hero__tile-arrow" aria-hidden="true">↗</span>
-            </div>
-          </div>
-          <div className="p27-hero__visual-caption">
-            <span>UNIVERSITY TECHNOLOGY FESTIVAL</span>
-            <span>PAKISTAN STANDARD TIME</span>
-          </div>
-        </div>
+        <figure className="p27-hero__visual">
+          <img
+            className="p27-hero__artwork"
+            src={campusArtwork}
+            alt="Illustrated university building with technology-inspired details"
+            fetchPriority="high"
+          />
+          <figcaption className="p27-hero__visual-caption">
+            A shared campus for learning, building and competition
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
