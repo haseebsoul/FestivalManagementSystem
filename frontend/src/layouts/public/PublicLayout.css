@@ -46,7 +46,7 @@
   z-index: 100;
   width: 100%;
   border-bottom: 1px solid var(--oat-border);
-  background: rgba(244, 239, 230, 0.96);
+  background: color-mix(in srgb, var(--oat-bg) 96%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -177,7 +177,7 @@
 .p27-public-button--coral {
   border-color: var(--coral-main);
   background: var(--coral-main);
-  color: #FFFFFF;
+  color: var(--oat-elevated);
 }
 
 .p27-public-button--coral:hover {
@@ -219,14 +219,14 @@
 .p27-public-footer__description {
   max-width: 240px;
   margin: 17px 0 0;
-  color: rgba(250, 247, 242, 0.82);
+  color: color-mix(in srgb, var(--oat-surface) 82%, transparent);
   font-size: 13px;
   line-height: 1.7;
 }
 
 .p27-public-footer__description span {
   display: block;
-  color: rgba(250, 247, 242, 0.58);
+  color: color-mix(in srgb, var(--oat-surface) 58%, transparent);
   font-family: var(--font-mono);
   font-size: 11px;
 }
@@ -234,7 +234,7 @@
 .p27-public-footer__eyebrow {
   display: block;
   margin-bottom: 15px;
-  color: rgba(250, 247, 242, 0.62);
+  color: color-mix(in srgb, var(--oat-surface) 62%, transparent);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -250,7 +250,7 @@
 }
 
 .p27-public-footer__information .p27-public-footer__timezone {
-  color: rgba(250, 247, 242, 0.62);
+  color: color-mix(in srgb, var(--oat-surface) 62%, transparent);
   font-family: var(--font-mono);
   font-size: 10px;
   line-height: 1.8;
@@ -272,7 +272,7 @@
   border: 1px solid var(--coral-main);
   border-radius: var(--radius-sm);
   background: var(--coral-main);
-  color: #FFFFFF;
+  color: var(--oat-elevated);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -301,8 +301,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  border-top: 1px solid rgba(250, 247, 242, 0.16);
-  color: rgba(250, 247, 242, 0.62);
+  border-top: 1px solid color-mix(in srgb, var(--oat-surface) 16%, transparent);
+  color: color-mix(in srgb, var(--oat-surface) 62%, transparent);
   font-family: var(--font-mono);
   font-size: 10px;
   line-height: 1.6;

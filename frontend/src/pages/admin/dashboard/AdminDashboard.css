@@ -115,7 +115,7 @@
 }
 
 .p27-admin-festival-summary p {
-  color: rgba(250, 247, 242, .7);
+  color: color-mix(in srgb, var(--oat-surface) 70%, transparent);
   font-size: 10px;
   line-height: 1.7;
 }
@@ -132,7 +132,7 @@
 }
 
 .p27-admin-festival-summary > div > strong.is-editable {
-  color: #A9E3C7;
+  color: var(--emerald-soft);
 }
 
 .p27-admin-festival-summary > a {
@@ -140,7 +140,7 @@
   border: 1px solid var(--coral-main);
   border-radius: var(--radius-sm);
   background: var(--coral-main);
-  color: #fff;
+  color: var(--oat-elevated);
   font-size: 10px;
   font-weight: 800;
   text-decoration: none;
