@@ -61,3 +61,22 @@
  .fms-dashboard-nav>a{animation:none;opacity:1;transform:none}
  .fms-dashboard-nav__active-pill,.fms-dashboard-sidebar{transition:none}
 }
+
+
+/* Shared visual normalization for role-specific page content. */
+.fms-dashboard-content{width:100%;max-width:1240px;min-width:0;margin-inline:auto;display:grid;align-content:start;gap:24px;color:var(--ink-900);font-family:var(--fms-font-body)}
+.fms-dashboard-content h1{margin:0;color:var(--ink-900);font:700 var(--fms-type-page)/1.2 var(--fms-font-body);letter-spacing:-.035em}
+.fms-dashboard-content h2{margin:0;color:var(--ink-900);font:700 18px/1.3 var(--fms-font-body);letter-spacing:-.025em}
+.fms-dashboard-content h3{color:var(--ink-900);font-family:var(--fms-font-body);font-weight:700}
+.fms-dashboard-content p{color:var(--ink-600);line-height:1.65}
+.fms-dashboard-content label{color:var(--ink-900);font-size:13px;font-weight:650}
+.fms-dashboard-content input:not([type="checkbox"]):not([type="radio"]),.fms-dashboard-content select,.fms-dashboard-content textarea{max-width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--oat-300);border-radius:var(--fms-radius-control);background:var(--oat-050);color:var(--ink-900);font:13px var(--fms-font-body)}
+.fms-dashboard-content input:focus-visible,.fms-dashboard-content select:focus-visible,.fms-dashboard-content textarea:focus-visible{outline:2px solid var(--emerald-700);outline-offset:2px}
+.fms-dashboard-content table{max-width:100%;border-collapse:collapse}
+.fms-dashboard-content th{color:var(--ink-600);font-size:11px;font-weight:700;text-align:left}
+.fms-dashboard-content td{color:var(--ink-900);font-size:13px}
+.fms-dashboard-content a:not(.fms-button){color:var(--emerald-700);text-underline-offset:3px}
+.fms-dashboard-content button:not(.fms-button){font-family:var(--fms-font-body)}
+.fms-dashboard-content :focus-visible{outline-offset:2px}
+.fms-dashboard-content [role="alert"]{overflow-wrap:anywhere}
+@media(max-width:640px){.fms-dashboard-content{gap:18px}.fms-dashboard-content h1{font-size:clamp(1.4rem,6vw,1.8rem)}}

@@ -137,3 +137,10 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - The existing `main.jsx` and legacy `pages.css` remain untouched. The new design system remains loaded through `App.jsx` after `App.css`.
 - The FMS project uses the SVG ribbon fallback from the Adobe asset route. No WebGL library was added.
 - Local production build, preview server, screenshot capture and viewport overflow checks could not be executed from this GitHub-only runtime. Vercel status is used as the deployment check and is not described as a local build.
+
+
+## Dashboard content normalization
+
+- The dashboard shell provides a shared `fms-dashboard-content` boundary around role page content where its layout renders children/outlet.
+- The boundary normalizes page typography, form controls, focus treatment, text colors and tables using existing design tokens, without altering role API logic.
+- Role data remains sourced from the pre-existing role endpoints and serializers. Unsupported session-conflict rows, fake registration counts and manual date-unlock behavior are not added by this styling layer.

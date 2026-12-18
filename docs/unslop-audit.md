@@ -237,3 +237,12 @@ Status meanings:
 - [ ] Preview screenshots at 375/768/1280/1440 — no controllable browser/Playwright session is exposed.
 - [ ] DOM overflow measurements at all four widths — no browser evaluation channel is exposed.
 - [ ] Complete manual keyboard/screen-reader verification — requires an interactive browser.
+
+
+## Role workspace shell normalization
+
+- [x] The shared dashboard content boundary scopes consistent typography and form/table treatment to the role workspaces.
+- [x] Interactive form controls receive a visible emerald focus outline.
+- [x] Colors, radii and font families come from the design system tokens.
+- [ ] Detailed per-workspace field/action review and interactive keyboard walkthrough remain pending a controllable browser.
+- [ ] Four-width screenshots/overflow review remains blocked by the lack of a local browser/preview runtime.

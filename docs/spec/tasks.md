@@ -124,3 +124,9 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [x] Preserve `main.jsx`, `pages.css`, AuthContext, ProtectedRoute, API service and backend.
 - [!] Final Vite production build and preview — not runnable without a repository checkout/terminal in this session.
 - [!] Full-route screenshots, DOM overflow checks and interactive keyboard audits — require a controllable local browser unavailable in this session.
+
+
+## Phase 7 — Workspace shell integration
+- [x] Apply a shared token-driven content boundary to participant, organizer, admin and judge workspace content.
+- [x] Normalize headings, text, inputs, selects, textareas, tables and focus treatment without changing protected API/auth/backend files.
+- [!] Page-by-page visual and interaction review remains pending until the owner-side preview can be controlled at 375/768/1280/1440.
