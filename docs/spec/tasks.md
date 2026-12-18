@@ -21,7 +21,7 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 
 - [x] Create final design-system tokens and load from App.jsx after legacy styles.
 - [x] Keep pages.css and main.jsx unchanged (protected hashes rechecked).
-- [!] Resolve self-hosted font availability — Fontsource packages could not be installed; no lockfile change made.
+- [x] Self-host Anton, Manrope 400/500/600/700 and JetBrains Mono 400/500 via local Fontsource webfont binaries and `@font-face`; package-lock remains unchanged.
 - [x] Build Logo and export mark/full/mono SVG plus favicon.
 - [x] Build Button, PktTime, StatusBadge, StateBanner, Skeleton, WarningCallout and ConfirmDialog.
 - [x] Build StatBlock, SectionHeader, DataTable, FormField, Reveal and Marquee.

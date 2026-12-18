@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+<rect width="1200" height="630" fill="#EFEDE6"/>
+<g opacity=".96">
+<path d="M700 630c50-85 35-160 80-227 33-49 95-80 120-135 32-69 9-141 43-211 26-52 91-64 132-31 36 29 21 90-11 133-42 60-15 112 37 151 54 41 99 92 112 166v154H700Z" fill="#0B3B30"/>
+<path d="M828 630c31-73 13-131 52-192 39-61 115-90 129-148 14-56-26-100 1-163 16-37 53-39 76-16 26 25-11 69-16 111-9 78 58 120 106 161 24 20 31 42 31 66v181H828Z" fill="#1F5F4F"/>
+<path d="M956 630c17-65-11-109 25-158 35-48 99-55 113-102 10-36-10-64-8-94" stroke="#F08A66" stroke-width="20" stroke-linecap="round"/>
+</g>
+<path d="M64 96V53c0-5 4-9 9-9h45L102 60H80v12h31L95 88H80v40H64Z" fill="#0B3B30"/>
+<path d="m102 60 16-16v16H80v12h15l16 0-16 16V72H80V60h22Z" fill="#E8734E"/>
+<text x="146" y="91" font-family="Arial,sans-serif" font-size="48" font-weight="700" letter-spacing="2" fill="#0E1010">FESTIVAL</text>
+<text x="64" y="254" font-family="Arial Narrow,Arial,sans-serif" font-size="112" font-weight="900" letter-spacing="1" fill="#0E1010">P27 UNIVERSITY</text>
+<text x="64" y="364" font-family="Arial Narrow,Arial,sans-serif" font-size="112" font-weight="900" letter-spacing="1" fill="#1F5F4F">TECHNOLOGY</text>
+<text x="64" y="474" font-family="Arial Narrow,Arial,sans-serif" font-size="112" font-weight="900" letter-spacing="1" fill="#0E1010">FESTIVAL</text>
+<text x="68" y="542" font-family="Arial,sans-serif" font-size="25" fill="#4B5563">Events, registration and festival operations in one place</text>
+</svg>

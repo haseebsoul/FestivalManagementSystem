@@ -105,7 +105,7 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - Added the Oat/Emerald/Coral token layer and loaded it from editable `App.jsx`; `main.jsx` remains unchanged.
 - Added local UI primitives for icons, buttons, the brand logo, data/state surfaces, dialogs, reveal and marquee behavior.
 - Added logo mark/full/oat-monochrome SVGs and `frontend/public/favicon.svg`.
-- Self-hosted Fontsource packages were not installed because npm registry access is unavailable. New UI uses the requested font family names first and local system fallbacks; no remote font requests were introduced.
+- Fontsource npm packages were not installed because npm registry access is unavailable. A follow-up foundation patch bundles Anton, Manrope 400/500/600/700 and JetBrains Mono 400/500 webfont binaries locally under `frontend/src/assets/fonts/`, with upstream license notices. Design tokens now register these files using `font-display: swap`; no remote font request or package-lock change is needed.
 - No Lucide, Framer Motion or Three.js packages were imported. The icon and motion fallbacks are local SVG/CSS.
 
 ## Phase 2 — Public shell and hero implementation

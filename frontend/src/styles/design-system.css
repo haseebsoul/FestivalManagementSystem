@@ -1,3 +1,11 @@
+@font-face{font-family:"Anton";src:url("../assets/fonts/anton-latin-400-normal.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Manrope";src:url("../assets/fonts/manrope-latin-400-normal.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Manrope";src:url("../assets/fonts/manrope-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:"Manrope";src:url("../assets/fonts/manrope-latin-600-normal.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:"Manrope";src:url("../assets/fonts/manrope-latin-700-normal.woff2") format("woff2");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("../assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("../assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
+
 :root {
   --oat-050:#F8F7F3;
   --oat-100:#EFEDE6;
@@ -17,9 +25,14 @@
   --ink-900:#0E1010;
   --ink-600:#4B5563;
   --ink-400:#7A8089;
-  --fms-font-display:Anton,Impact,"Arial Narrow",sans-serif;
-  --fms-font-body:Manrope,"Avenir Next",Arial,sans-serif;
+  --fms-font-display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --fms-font-body:"Manrope","Avenir Next",Arial,sans-serif;
   --fms-font-mono:"JetBrains Mono",Consolas,monospace;
+  --fms-type-hero:clamp(3.25rem,9.5vw,9rem);
+  --fms-type-band:clamp(2.25rem,5.5vw,4.5rem);
+  --fms-type-page:clamp(1.5rem,2.4vw,2rem);
+  --fms-type-body:1rem;
+  --fms-type-caption:.8125rem;
   --fms-space-1:4px;
   --fms-space-2:8px;
   --fms-space-3:12px;
@@ -29,6 +42,9 @@
   --fms-space-12:48px;
   --fms-space-16:64px;
   --fms-space-24:96px;
+  --fms-space-32:128px;
+  --fms-gutter-mobile:24px;
+  --fms-gutter-desktop:48px;
   --fms-radius-control:8px;
   --fms-radius-surface:14px;
   --fms-radius-pill:999px;
@@ -41,6 +57,8 @@
   --fms-ease-enter:cubic-bezier(.22,1,.36,1);
   --fms-ease-ui:cubic-bezier(.4,0,.2,1);
   --fms-content-width:1240px;
+  --fms-border-hairline:1px solid var(--oat-300);
+  --fms-focus-ring:0 0 0 2px var(--oat-050),0 0 0 4px var(--emerald-700);
 }
 .fms-root {
   color:var(--ink-900);
@@ -64,8 +82,8 @@
 .fms-root select,
 .fms-root textarea { -webkit-tap-highlight-color:transparent; }
 .fms-root :focus-visible {
-  outline:2px solid var(--emerald-700);
-  outline-offset:2px;
+  outline:none;
+  box-shadow:var(--fms-focus-ring);
 }
 .fms-root ::selection { background:var(--emerald-200);color:var(--emerald-950); }
 .fms-container { width:min(var(--fms-content-width),calc(100% - 48px));margin-inline:auto; }
