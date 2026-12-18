@@ -207,3 +207,11 @@ Status meanings:
 - Registration submits only `name`, `email`, `password`, `university` and `academicDivision`. Confirmation is client-only and is excluded from the request payload. Password rules mirror the current server validator; field errors are linked with `aria-describedby`.
 - Success, error, loading and password strength states are represented without bypassing the existing AuthContext cookie/CSRF flow.
 - Screenshot, contrast and 4-width overflow tests remain BLOCKED by the read-only browser connection; Login and Registration are not marked PASS.
+
+
+## Phase 6 source review record
+
+- Workspace shell is role-aware and uses only the existing route paths. Organizer New Event is a query-state of the current manage-events route, not a new backend route.
+- Sidebar navigation uses real role names from AuthContext, local icons, active route state, reduced-motion overrides, and desktop fixed layout. Tablet/mobile uses a slide-over with backdrop, Escape, focus containment, body scroll lock and route-change close.
+- Topbar clock is formatted with Asia/Karachi and includes a PKT suffix. Both sidebar and topbar provide the existing AuthContext logout action.
+- Visual drawer, keyboard and 4-width overflow checks remain BLOCKED by the read-only browser. Shell remains PENDING visual audit.

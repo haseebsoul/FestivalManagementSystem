@@ -71,7 +71,7 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [ ] Implement desktop sidebar, role identity, nav and logout.
 - [ ] Implement mobile/tablet drawer with focus, Escape, scroll and route-change behavior.
 - [ ] Implement topbar and live PKT device clock.
-- [ ] Build, screenshot and audit before commit.
+- [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ## Phase 7 — Workspaces
 

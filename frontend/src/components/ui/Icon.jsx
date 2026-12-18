@@ -3,6 +3,7 @@ import "./Icon.css";
 const paths = {
   arrow:"M5 12h14M13 6l6 6-6 6",
   "arrow-up-right":"M7 17 17 7M8 7h9v9",
+  plus:"M12 5v14M5 12h14",
   calendar:"M8 2v4m8-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z",
   check:"m5 12 4 4L19 6",
   clock:"M12 7v5l3 2m7-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
