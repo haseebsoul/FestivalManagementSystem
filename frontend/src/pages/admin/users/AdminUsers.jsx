@@ -1,206 +1,46 @@
-import { useEffect, useState } from "react";
+import { useCallback,useEffect,useMemo,useState } from "react";
 import { apiRequest } from "../../../services/api";
-import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
 import { unwrap } from "../../../utils/publicPageUtils";
+import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
+import Icon from "../../../components/ui/Icon";
+import Button from "../../../components/ui/Button";
+import { PktTime,Skeleton,StateBanner,StatusBadge } from "../../../components/ui/DataPrimitives";
 import "./AdminUsers.css";
 
-export default function AdminUsers() {
-  const [users, setUsers] = useState([]);
-  const [search, setSearch] = useState("");
-  const [role, setRole] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role: "organizer"
-  });
-
-  async function loadUsers() {
-    setLoading(true);
-    setError("");
-    const params = new URLSearchParams();
-    if (search.trim()) params.set("search", search.trim());
-    if (role) params.set("role", role);
-
-    try {
-      const response = await apiRequest(`/admin/users?${params.toString()}`);
-      const payload = unwrap(response);
-      setUsers(Array.isArray(payload) ? payload : (
-        payload?.users || payload?.items || payload?.results || []
-      ));
-    } catch (err) {
-      setError(err.message || "User directory could not be loaded.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    const timer = window.setTimeout(loadUsers, 250);
-    return () => window.clearTimeout(timer);
-  }, [search, role]);
-
-  function update(key, value) {
-    setForm((current) => ({ ...current, [key]: value }));
-  }
-
-  async function createUser(event) {
-    event.preventDefault();
-    setSaving(true);
-    setError("");
-    setMessage("");
-
-    try {
-      await apiRequest("/admin/users", {
-        method: "POST",
-        body: form
-      });
-      setMessage(`${form.role === "judge" ? "Judge" : "Organizer"} account created.`);
-      setForm({ name: "", email: "", password: "", role: "organizer" });
-      await loadUsers();
-    } catch (err) {
-      setError(err.message || "The account could not be created.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <DashboardLayout>
-      <div className="p27-users-heading">
-        <span>ADMINISTRATION / ACCOUNTS</span>
-        <h1>User directory.</h1>
-        <p>Search festival accounts and provision organizer or judge access.</p>
-      </div>
-
-      {error && <div className="p27-users-alert" role="alert">{error}</div>}
-      {message && <div className="p27-users-success" role="status">{message}</div>}
-
-      <div className="p27-users-layout">
-        <section className="p27-users-directory">
-          <header>
-            <div>
-              <span>ACCOUNT REGISTER</span>
-              <h2>All users</h2>
-            </div>
-            <strong>{loading ? "—" : users.length} results</strong>
-          </header>
-
-          <div className="p27-users-filters">
-            <div>
-              <label htmlFor="p27-users-search">Search name or email</label>
-              <input
-                id="p27-users-search"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Start typing to search"
-              />
-            </div>
-            <div>
-              <label htmlFor="p27-users-role">Account role</label>
-              <select
-                id="p27-users-role"
-                value={role}
-                onChange={(event) => setRole(event.target.value)}
-              >
-                <option value="">All roles</option>
-                <option value="participant">Participant</option>
-                <option value="organizer">Organizer</option>
-                <option value="judge">Judge</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-          </div>
-
-          {loading && <p className="p27-users-muted">Loading accounts…</p>}
-
-          {!loading && users.length === 0 && (
-            <div className="p27-users-empty">No accounts match this search.</div>
-          )}
-
-          {!loading && users.length > 0 && (
-            <div className="p27-users-table-scroll">
-              <table className="p27-users-table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>University</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user._id || user.id || user.email}>
-                      <td>{user.name || "—"}</td>
-                      <td>{user.email || "—"}</td>
-                      <td>
-                        <span className={`p27-users-role p27-users-role--${user.role || "unknown"}`}>
-                          {user.role || "—"}
-                        </span>
-                      </td>
-                      <td>{user.university || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <form className="p27-users-create" onSubmit={createUser}>
-          <span>NEW ACCOUNT</span>
-          <h2>Provision a role.</h2>
-          <p>Only organizer and judge accounts can be created by this form.</p>
-
-          <label htmlFor="p27-user-name">Full name</label>
-          <input
-            id="p27-user-name"
-            required
-            value={form.name}
-            onChange={(event) => update("name", event.target.value)}
-          />
-
-          <label htmlFor="p27-user-email">Email address</label>
-          <input
-            id="p27-user-email"
-            type="email"
-            required
-            value={form.email}
-            onChange={(event) => update("email", event.target.value)}
-          />
-
-          <label htmlFor="p27-user-password">Temporary password</label>
-          <input
-            id="p27-user-password"
-            type="password"
-            autoComplete="new-password"
-            minLength={10}
-            required
-            value={form.password}
-            onChange={(event) => update("password", event.target.value)}
-          />
-
-          <label htmlFor="p27-user-role">Account role</label>
-          <select
-            id="p27-user-role"
-            value={form.role}
-            onChange={(event) => update("role", event.target.value)}
-          >
-            <option value="organizer">Organizer</option>
-            <option value="judge">Judge</option>
-          </select>
-
-          <button disabled={saving}>
-            {saving ? "Creating account…" : "Create account"}
-          </button>
-        </form>
-      </div>
-    </DashboardLayout>
-  );
+const ROLES=["All","participant","organizer","admin","judge"];
+const PAGE_SIZE=10;
+function isOffline(error){return (typeof navigator!=="undefined"&&!navigator.onLine)||error instanceof TypeError;}
+export default function AdminUsers(){
+ const [search,setSearch]=useState(""),[role,setRole]=useState("All"),[page,setPage]=useState(1);
+ const [users,setUsers]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[offline,setOffline]=useState(false);
+ const load=useCallback(async(signal)=>{
+  setLoading(true);setError("");setOffline(false);
+  const params=new URLSearchParams();if(search.trim())params.set("search",search.trim());if(role!=="All")params.set("role",role);
+  try{const data=unwrap(await apiRequest("/admin/users?"+params.toString(),{signal}));setUsers(Array.isArray(data?.users)?data.users:Array.isArray(data)?data:[]);setPage(1);}
+  catch(err){if(err.name==="AbortError")return;setUsers([]);setError(err.message||"User directory could not be loaded.");setOffline(isOffline(err));}
+  finally{if(!signal?.aborted)setLoading(false);}
+ },[search,role]);
+ useEffect(()=>{const controller=new AbortController();const id=window.setTimeout(()=>load(controller.signal),180);return()=>{window.clearTimeout(id);controller.abort();};},[load]);
+ const totalPages=Math.ceil(users.length/PAGE_SIZE);
+ const pageUsers=useMemo(()=>users.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE),[users,page]);
+ function roleStatus(userRole){return userRole==="judge"?"Judge":userRole==="admin"?"Admin":userRole==="organizer"?"Organizer":"Participant";}
+ return <DashboardLayout><div className="fms-admin-users-page">
+  <header className="fms-workspace-heading"><span className="fms-mono">ADMIN / ACCESS DIRECTORY</span><h1>Accounts and roles.</h1><p>Search the accounts registered in this festival. Role assignment is controlled by the administration service.</p></header>
+  <section className="fms-admin-users-toolbar" aria-label="Search and filter users">
+   <label className="fms-admin-users-search" htmlFor="fms-admin-user-search"><Icon name="search" size={17}/><input id="fms-admin-user-search" type="search" placeholder="Search name or email" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+   <label className="fms-admin-users-role" htmlFor="fms-admin-user-role">ROLE<select id="fms-admin-user-role" value={role} onChange={e=>setRole(e.target.value)}>{ROLES.map(r=><option value={r} key={r}>{r==="All"?"All roles":r.charAt(0).toUpperCase()+r.slice(1)}</option>)}</select></label>
+   <span className="fms-mono fms-admin-users-count">{loading?"LOADING":users.length+" ACCOUNTS"}</span>
+  </section>
+  {loading&&<div className="fms-admin-users-loading">{Array.from({length:6},(_,i)=><div key={i}><Skeleton width="25%" height={12}/><Skeleton width="70%" height={16}/></div>)}</div>}
+  {!loading&&error&&<StateBanner type={offline?"offline":"error"} title="User directory unavailable" onRetry={()=>load()}>{error}</StateBanner>}
+  {!loading&&!error&&users.length===0&&<StateBanner type="empty" title="No matching accounts">Try a different name, email address or role filter.<Button variant="outline" size="sm" onClick={()=>{setSearch("");setRole("All");}}>Clear filters</Button></StateBanner>}
+  {!loading&&!error&&users.length>0&&<>
+   <div className="fms-admin-users-table" role="region" aria-label="User directory" tabIndex="0">
+    <table><thead><tr><th scope="col">NAME</th><th scope="col">EMAIL</th><th scope="col">ROLE</th><th scope="col">CREATED</th></tr></thead>
+     <tbody>{pageUsers.map(user=><tr key={user.id||user._id||user.email}><td><strong>{user.name||"Name not returned"}</strong></td><td>{user.email||"Email not returned"}</td><td><span className={"fms-role-chip fms-role-chip--"+String(user.role||"participant").toLowerCase()}>{roleStatus(user.role)}</span></td><td><PktTime value={user.createdAt} dateOnly/></td></tr>)}</tbody>
+    </table>
+   </div>
+   <div className="fms-admin-users-pagination"><span className="fms-mono">PAGE {page} / {Math.max(1,totalPages)}</span><div><Button size="sm" variant="outline" disabled={page<=1} onClick={()=>setPage(v=>v-1)}>Previous</Button><Button size="sm" variant="outline" disabled={page>=totalPages} onClick={()=>setPage(v=>v+1)}>Next</Button></div></div>
+  </>}
+ </div></DashboardLayout>;
 }

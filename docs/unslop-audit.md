@@ -256,3 +256,13 @@ Status meanings:
 - datetime-local values use the backend's explicit Asia/Karachi parsing format (YYYY-MM-DDTHH:mm); no endpoint or backend change was made.
 - Drafts with overlapping windows can still be saved. The Publish action is disabled when two published Workshop windows overlap the candidate. Unpublish is disabled after the window opens.
 - Source review completed. Screenshots and responsive overflow testing remain BLOCKED by the read-only browser connection.
+
+
+## Phase 7 — Admin workspace source review
+
+- Admin overview reads user, publication, registration-state and festival counts from `/admin/dashboard`.
+- User directory queries the existing `/admin/users` endpoint with its supported search and role filters. Client pagination is applied to the returned list because no server pagination contract exists.
+- User created dates use PKT formatting. Role colors distinguish Participant, Organizer, Admin and Judge.
+- Festival dates use the existing GET/PUT endpoint; the UI represents the automatic date lock after first publication and intentionally has no manual lock/unlock action.
+- Official clock advancement uses the existing PATCH endpoint with `{ newClock }`. No new endpoint or database field is introduced.
+- Source-only check completed; rendered screenshots, contrast and four-width overflow checks remain BLOCKED.

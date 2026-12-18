@@ -152,3 +152,11 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - Overlapping drafts remain saveable; publication is the gated action.
 - Unpublish is disabled after the server-derived state becomes Open or Closed, matching the service's inability to withdraw publication after opening.
 - The editor keeps its datetime-local values as YYYY-MM-DDTHH:mm; the backend parser treats this exact format as Asia/Karachi time.
+
+
+## Phase 7 — Admin festival lock decision
+
+- The backend exposes an automatic permanent `datesLocked` state after first event publication. No manual toggle or unlock endpoint exists; therefore the UI presents a read-only lock status and disables date edits when locked.
+- The festival spans three consecutive dates. The last date is computed/displayed from the first date plus two days, not stored as an independently editable end date.
+- Clock advancement is kept in a distinct PATCH action and sends the exact `newClock` field already accepted by the service.
+- User pagination is client-side after the server's existing search and role filtering because the service has no page/limit parameters.
