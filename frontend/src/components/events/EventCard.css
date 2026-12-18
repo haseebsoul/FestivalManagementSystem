@@ -1,0 +1,18 @@
+.fms-event-card{min-width:0;background:var(--oat-050);border:1px solid var(--oat-300);display:flex;flex-direction:column;transition:transform var(--fms-duration-ui) var(--fms-ease-ui),border-color var(--fms-duration-ui)}
+.fms-event-card:hover{transform:translateY(-4px);border-color:var(--emerald-200)}
+.fms-event-card__cover{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:var(--oat-200);color:var(--oat-050)}
+.fms-event-card__cover img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 450ms var(--fms-ease-enter)}
+.fms-event-card:hover .fms-event-card__cover img{transform:scale(1.025)}
+.fms-event-card__format{position:absolute;left:15px;bottom:14px;padding:6px 10px;border-radius:var(--fms-radius-pill);background:var(--emerald-950);color:var(--oat-050);font-size:10px;font-weight:700}
+.fms-event-card__arrow{position:absolute;right:14px;top:14px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--oat-050);color:var(--emerald-900)}
+.fms-event-card__body{display:flex;flex:1;flex-direction:column;padding:18px}
+.fms-event-card__meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink-400);font-size:10px}
+.fms-event-card h3{margin:15px 0 18px;font-size:20px;line-height:1.22}
+.fms-event-card h3 a{text-decoration:none}
+.fms-event-card h3 a:hover{color:var(--emerald-700)}
+.fms-event-card__window{display:grid;gap:5px;padding-block:13px;border-top:1px solid var(--oat-200);border-bottom:1px solid var(--oat-200)}
+.fms-event-card__window>span{font-size:9px;letter-spacing:.08em;color:var(--ink-400)}
+.fms-event-card__bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:15px;margin-top:auto;font-size:12px;font-weight:700}
+.fms-event-card__bottom>a{color:var(--emerald-700);text-decoration:none}
+.fms-event-card__bottom>a:hover{text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:reduce){.fms-event-card,.fms-event-card__cover img{transition:none}.fms-event-card:hover{transform:none}.fms-event-card:hover .fms-event-card__cover img{transform:none}}

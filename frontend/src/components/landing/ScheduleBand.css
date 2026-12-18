@@ -1,0 +1,31 @@
+.fms-schedule-band{padding:var(--fms-space-24) 0;background:var(--oat-050);overflow:hidden}
+.fms-schedule-band__header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:38px}
+.fms-schedule-band__header .fms-section-header h2{font-size:clamp(42px,6vw,76px)}
+.fms-schedule-band__controls{display:flex;gap:8px}
+.fms-schedule-band__controls button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--oat-300);border-radius:50%;background:var(--oat-050);color:var(--emerald-900)}
+.fms-schedule-band__controls button:first-child svg{transform:rotate(180deg)}
+.fms-schedule-band__controls button:hover{background:var(--emerald-100)}
+.fms-schedule-rail{display:flex;gap:12px;max-width:100%;padding:4px 2px 18px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-color:var(--oat-500) var(--oat-200);scrollbar-width:thin}
+.fms-schedule-rail::-webkit-scrollbar{height:8px}.fms-schedule-rail::-webkit-scrollbar-track{background:var(--oat-200);border-radius:10px}.fms-schedule-rail::-webkit-scrollbar-thumb{background:var(--oat-500);border-radius:10px}
+.fms-schedule-day{flex:0 0 min(340px,82vw);min-height:280px;padding:22px;border:1px solid var(--oat-300);background:var(--oat-100);scroll-snap-align:start}
+.fms-schedule-day.is-live{border-top:3px solid var(--coral-500);padding-top:20px}
+.fms-schedule-day__top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.fms-schedule-day__top>span:first-child{font-size:10px;letter-spacing:.1em;color:var(--emerald-700)}
+.fms-schedule-day>time{font-size:12px}
+.fms-schedule-day h3{margin:12px 0 20px;font-size:20px;line-height:1.2}
+.fms-schedule-day__empty{display:flex;align-items:flex-start;gap:10px;padding-top:15px;border-top:1px solid var(--oat-300);color:var(--ink-400)}
+.fms-schedule-day__empty svg{flex:0 0 auto;color:var(--emerald-700)}
+.fms-schedule-day__empty p{margin:0;font-size:12px;line-height:1.5}
+.fms-registration-windows{margin-top:48px}
+.fms-registration-windows__heading{display:flex;align-items:baseline;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--oat-300)}
+.fms-registration-windows__heading span{font-size:10px;letter-spacing:.1em;color:var(--emerald-700)}
+.fms-registration-windows__heading p{margin:0;font-size:12px;color:var(--ink-400)}
+.fms-registration-windows__list{display:grid}
+.fms-registration-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,1fr) auto;align-items:center;gap:20px;padding:15px 0;border-bottom:1px solid var(--oat-200)}
+.fms-registration-row>div:first-child{display:grid;gap:3px}
+.fms-registration-row>div:first-child>span{font-size:10px;color:var(--ink-400)}
+.fms-registration-row>div:first-child strong{font-size:14px}
+.fms-registration-row>.fms-pkt-time{justify-self:start}
+.fms-schedule-loading{padding:24px 0;color:var(--ink-400);font-size:13px}
+@media(max-width:900px){.fms-schedule-band{padding:var(--fms-space-16) 0}.fms-registration-row{grid-template-columns:1fr auto;gap:8px}.fms-registration-row>.fms-pkt-time{grid-column:1}.fms-registration-row>.fms-status-badge{grid-column:2;grid-row:1/3}}
+@media(max-width:600px){.fms-schedule-band{padding:52px 0}.fms-schedule-band__header{align-items:flex-start;flex-direction:column}.fms-schedule-band__controls{align-self:flex-end}.fms-registration-windows{margin-top:32px}.fms-registration-windows__heading{align-items:flex-start;flex-direction:column;gap:5px}}

@@ -166,3 +166,11 @@ Status meanings:
 - How It Works: role selector semantics, arrow navigation, focus handling, honest role descriptions, and an explicitly illustrative non-data preview were checked in source.
 - Features: copy was checked against route and service behavior; session-conflict functionality is described as unavailable because the API does not expose session timetable fields. Motion details use transform/opacity and include reduced-motion overrides.
 - Rendered nine-pass review and 375/768/1280/1440 overflow checks remain BLOCKED. Do not mark either band PASS until screenshot evidence is available.
+
+
+## Phase 3 — Bands 4–5 source review record
+
+- Featured Events reads page one from the real public event directory and caps the landing grid at six. Loading, empty, retry/error and offline states are present.
+- Event cards use deterministic local SVG artwork because the event API has no image URL field. The UI omits seats, location and other data that the serializer does not return.
+- The schedule rail displays the configured three calendar dates. It labels API-provided opening/closing values as registration windows and does not invent session slots.
+- Screenshot-based visual checks and 375/768/1280/1440 overflow tests remain BLOCKED by the read-only browser. The bands remain PENDING for visual sign-off.

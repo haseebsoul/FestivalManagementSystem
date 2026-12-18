@@ -1,78 +1,45 @@
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { formatDate } from "../../utils/publicPageUtils";
+import { apiRequest } from "../../services/api";
+import EventCard from "../events/EventCard";
+import Button from "../ui/Button";
+import Icon from "../ui/Icon";
+import Reveal from "../ui/Reveal";
+import { SectionHeader,StateBanner,Skeleton } from "../ui/DataPrimitives";
 import "./FeaturedEvents.css";
 
-function formatSeats(event) {
-  const available =
-    event.seatsRemaining ??
-    event.remainingSeats ??
-    (Number.isFinite(Number(event.capacity)) && Number.isFinite(Number(event.registeredCount))
-      ? Number(event.capacity) - Number(event.registeredCount)
-      : null);
+function unwrap(payload){return payload?.data??payload;}
 
-  return available === null || available === undefined
-    ? null
-    : `${Math.max(0, available)} seats available`;
-}
-
-export default function FeaturedEvents({ events = [], loading = false }) {
-  const featured = Array.isArray(events) ? events.slice(0, 3) : [];
+export default function FeaturedEvents(){
+  const [events,setEvents]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [offline,setOffline]=useState(false);
+  const load=useCallback(async()=>{
+    setLoading(true);setError("");setOffline(false);
+    try{
+      const payload=unwrap(await apiRequest("/events?page=1"));
+      setEvents(Array.isArray(payload?.events)?payload.events.slice(0,6):[]);
+    }catch(err){
+      setError(err.message||"Published events could not be loaded.");
+      setOffline(typeof navigator!=="undefined"&&!navigator.onLine);
+    }finally{setLoading(false);}
+  },[]);
+  useEffect(()=>{load();},[load]);
 
   return (
-    <section className="p27-featured" id="events">
-      <div className="p27-featured__heading">
-        <div>
-          <span className="p27-featured__eyebrow">EVENT DIRECTORY / SELECTION</span>
-          <h2>Find your place in the programme.</h2>
+    <section id="events" className="fms-featured-events" aria-labelledby="fms-featured-title">
+      <div className="fms-container">
+        <div className="fms-featured-events__heading">
+          <Reveal><SectionHeader eyebrow="03 / EVENTS" title="WHAT'S ON." description="Published events from the P27 directory. Details and registration windows come directly from the festival service."/></Reveal>
+          <Button as={Link} to="/events" variant="outline" iconAfter="arrow-up-right">View all events</Button>
         </div>
-        <Link to="/events" className="p27-featured__catalog-link">
-          Browse all events <span aria-hidden="true">↗</span>
-        </Link>
+        {loading&&<div className="fms-featured-events__grid" aria-label="Loading published events">{Array.from({length:6},(_,i)=><div className="fms-event-skeleton" key={i}><Skeleton height="auto" className="fms-event-skeleton__image"/><Skeleton width="34%" height={10}/><Skeleton width="75%" height={20}/><Skeleton width="100%" height={44}/></div>)}</div>}
+        {!loading&&error&&<StateBanner type={offline?"offline":"error"} title={offline?"The event service is offline":"Events could not be loaded"} onRetry={load}>{error}</StateBanner>}
+        {!loading&&!error&&!events.length&&<StateBanner type="empty" title="No published events yet">Published events will appear here when organizers release them.<Button as={Link} to="/events" variant="outline" size="sm" iconAfter="arrow-up-right">Open event directory</Button></StateBanner>}
+        {!loading&&!error&&events.length>0&&<div className="fms-featured-events__grid">{events.map((event,index)=><Reveal key={event.code||event.id} delay={index*45}><EventCard event={event}/></Reveal>)}</div>}
+        <div className="fms-featured-events__foot"><span className="fms-mono"><Icon name="calendar" size={14}/> REAL PUBLIC LIST / PAGE 01</span><Link to="/events">Browse the full directory <span aria-hidden="true">↗</span></Link></div>
       </div>
-
-      {loading ? (
-        <p className="p27-featured__status">Loading published events…</p>
-      ) : featured.length ? (
-        <div className="p27-featured__grid">
-          {featured.map((event, index) => {
-            const code = event.code || event.eventCode;
-            const seats = formatSeats(event);
-
-            return (
-              <article className="p27-featured__event" key={event._id || code || index}>
-                <div className={`p27-featured__art p27-featured__art--${index + 1}`}>
-                  <span className="p27-featured__art-code">{code || "P27 / EVENT"}</span>
-                  <span className="p27-featured__art-symbol" aria-hidden="true">
-                    {index === 0 ? "⌘" : index === 1 ? "◈" : "⌬"}
-                  </span>
-                  <span className="p27-featured__art-footer">TECHFEST '26</span>
-                </div>
-
-                <div className="p27-featured__event-body">
-                  <div className="p27-featured__event-topline">
-                    <span>{event.format || "Festival event"}</span>
-                    {seats && <strong>{seats}</strong>}
-                  </div>
-                  <h3>{event.title || "Published festival event"}</h3>
-                  <div className="p27-featured__event-meta">
-                    <span>REGISTRATION CLOSES</span>
-                    <time>{formatDate(event.closingAt)}</time>
-                  </div>
-                  <Link to={code ? `/events/${encodeURIComponent(code)}` : "/events"}>
-                    View event details <span aria-hidden="true">↗</span>
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="p27-featured__empty">
-          <span className="p27-featured__empty-index">NO PUBLISHED EVENTS</span>
-          <p>Published events will appear here when organizers release them.</p>
-          <Link to="/events">Open event directory ↗</Link>
-        </div>
-      )}
     </section>
   );
 }
