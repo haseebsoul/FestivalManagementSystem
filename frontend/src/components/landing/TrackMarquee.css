@@ -16,7 +16,7 @@
 
 .p27-marquee__intro > span,
 .p27-marquee__label {
-  color: rgba(250, 247, 242, 0.62);
+  color: color-mix(in srgb, var(--oat-surface) 62%, transparent);
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;
@@ -37,11 +37,11 @@
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   align-items: center;
-  border-top: 1px solid rgba(250, 247, 242, 0.16);
+  border-top: 1px solid color-mix(in srgb, var(--oat-surface) 16%, transparent);
 }
 
 .p27-marquee__row:last-child {
-  border-bottom: 1px solid rgba(250, 247, 242, 0.16);
+  border-bottom: 1px solid color-mix(in srgb, var(--oat-surface) 16%, transparent);
 }
 
 .p27-marquee__label {
