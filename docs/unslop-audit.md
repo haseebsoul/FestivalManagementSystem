@@ -199,3 +199,11 @@ Status meanings:
 - Event details: data is retrieved by the route code through the current detail endpoint; 404 is separated from service errors. Registration posts only for a signed-in participant and an Open event.
 - Event visuals are six deterministic local SVG covers. No hot-linked image, invented location, available-seat figure or session time is shown.
 - Screenshot review, keyboard testing and 375/768/1280/1440 overflow validation are still BLOCKED by the read-only browser. Do not mark these screens PASS yet.
+
+
+## Phase 5 source review record
+
+- Login is standalone split layout with local logo/ribbon assets, visible labels, autocomplete, password reveal, inline API error and a navigation-intent selector. It calls only `useAuth().login`; the server-returned role determines the destination. A safe same-site return path is preserved for users arriving from event details.
+- Registration submits only `name`, `email`, `password`, `university` and `academicDivision`. Confirmation is client-only and is excluded from the request payload. Password rules mirror the current server validator; field errors are linked with `aria-describedby`.
+- Success, error, loading and password strength states are represented without bypassing the existing AuthContext cookie/CSRF flow.
+- Screenshot, contrast and 4-width overflow tests remain BLOCKED by the read-only browser connection; Login and Registration are not marked PASS.

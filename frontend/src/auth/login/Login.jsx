@@ -1,179 +1,95 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../context/AuthContext";
-import PublicLayout from "../../layouts/public/PublicLayout";
 import { destination } from "../../utils/publicPageUtils";
+import AuthFrame from "../../components/ui/AuthFrame";
+import Button from "../../components/ui/Button";
+import Icon from "../../components/ui/Icon";
 import "./Login.css";
 
-const ROLE_OPTIONS = [
-  { value: "participant", label: "Participant" },
-  { value: "organizer", label: "Organizer" },
-  { value: "admin", label: "Admin" }
+const ROLE_OPTIONS=[
+  {value:"participant",label:"Participant"},
+  {value:"organizer",label:"Organizer"},
+  {value:"admin",label:"Admin"}
 ];
 
-export default function LoginPage() {
-  const { login, user } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+function safeReturnPath(value){
+  return typeof value==="string"&&value.startsWith("/")&&!value.startsWith("//")?value:null;
+}
 
-  const [selectedRole, setSelectedRole] = useState("participant");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [authenticatedRole, setAuthenticatedRole] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+export default function LoginPage(){
+  const {login,loading:authLoading}=useAuth();
+  const navigate=useNavigate();
+  const location=useLocation();
+  const initialRole=useMemo(()=>{
+    const requested=new URLSearchParams(location.search).get("role");
+    return ROLE_OPTIONS.some(role=>role.value===requested)?requested:"participant";
+  },[location.search]);
+  const [selectedRole,setSelectedRole]=useState(initialRole);
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [showPassword,setShowPassword]=useState(false);
+  const [error,setError]=useState("");
+  const [submitting,setSubmitting]=useState(false);
 
-  const registrationMessage = location.state?.message;
-
-  async function submit(event) {
+  async function submit(event){
     event.preventDefault();
     setError("");
-    setAuthenticatedRole("");
     setSubmitting(true);
-
-    try {
-      const authenticatedUser = await login({ email, password });
-      const actualRole = authenticatedUser?.role;
-
-      if (!actualRole) {
-        setError("The server authenticated this account but did not return a role.");
+    try{
+      const authenticatedUser=await login({email:email.trim(),password});
+      const actualRole=String(authenticatedUser?.role||"").toLowerCase();
+      if(!actualRole){
+        setError("The server did not return an account role. Access cannot be determined.");
         return;
       }
-
-      if (actualRole !== selectedRole) {
-        setAuthenticatedRole(actualRole);
-        setError(
-          `This account is registered as ${actualRole}. Your selected entry is ${selectedRole}; access is determined by the authenticated server account.`
-        );
-        return;
-      }
-
-      navigate(destination(actualRole), { replace: true });
-    } catch (err) {
-      setError(err.message || "Sign in could not be completed.");
-    } finally {
+      const returnPath=safeReturnPath(location.state?.from);
+      const intendedPath=destination(selectedRole);
+      const actualPath=destination(actualRole);
+      const nextPath=returnPath|| (actualPath===intendedPath?intendedPath:actualPath);
+      navigate(nextPath,{replace:true});
+    }catch(requestError){
+      setError(requestError.message||"Sign in could not be completed.");
+    }finally{
       setSubmitting(false);
     }
   }
 
   return (
-    <PublicLayout>
-      <main className="p27-auth-page">
-        <section className="p27-auth-panel">
-          <div className="p27-auth-form-side">
-            <Link to="/" className="p27-auth-back">← Back to TECHFEST</Link>
+    <AuthFrame mode="login">
+      <Link to="/" className="fms-auth-back"><Icon name="arrow" size={15}/> Back to festival home</Link>
+      <span className="fms-auth-eyebrow fms-mono">P27 / SECURE ACCESS</span>
+      <h1 className="fms-display fms-auth-title">WELCOME BACK.</h1>
+      <p className="fms-auth-intro">Sign in with the email and password attached to your festival account.</p>
 
-            <span className="p27-auth-eyebrow">P27 / SECURE ACCESS</span>
-            <h1>Enter your workspace.</h1>
-            <p className="p27-auth-intro">
-              Sign in with the account issued for your role in the festival.
-            </p>
+      {location.state?.message&&<div className="fms-auth-notice fms-auth-notice--success" role="status"><Icon name="check" size={17}/>{location.state.message}</div>}
+      {new URLSearchParams(location.search).get("role")==="judge"&&<div className="fms-auth-role-note" role="note">Judge access is assigned by the festival administrator. Your authenticated account role determines the workspace you can open.</div>}
+      {error&&<div className="fms-auth-notice fms-auth-notice--error" role="alert"><Icon name="warning" size={17}/>{error}</div>}
 
-            {registrationMessage && (
-              <div className="p27-auth-success" role="status">
-                {registrationMessage}
-              </div>
-            )}
+      <div className="fms-auth-role-picker">
+        <span className="fms-mono">INTENDED WORKSPACE</span>
+        <div role="group" aria-label="Choose an intended workspace">
+          {ROLE_OPTIONS.map(role=><button key={role.value} type="button" className={selectedRole===role.value?"is-active":""} aria-pressed={selectedRole===role.value} onClick={()=>setSelectedRole(role.value)}>{role.label}</button>)}
+        </div>
+        <small>This selection is navigation intent only. Your server-assigned role determines access.</small>
+      </div>
 
-            {error && (
-              <div className="p27-auth-error" role="alert">
-                {error}
-              </div>
-            )}
-
-            <div className="p27-auth-role-select">
-              <span className="p27-auth-label">SELECT YOUR ENTRY</span>
-              <div className="p27-auth-role-buttons" role="group" aria-label="Role entry">
-                {ROLE_OPTIONS.map((role) => (
-                  <button
-                    key={role.value}
-                    type="button"
-                    className={selectedRole === role.value ? "is-active" : ""}
-                    aria-pressed={selectedRole === role.value}
-                    onClick={() => {
-                      setSelectedRole(role.value);
-                      setError("");
-                      setAuthenticatedRole("");
-                    }}
-                  >
-                    {role.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {user && authenticatedRole && (
-              <button
-                type="button"
-                className="p27-auth-verified-workspace"
-                onClick={() => navigate(destination(user.role), { replace: true })}
-              >
-                Continue to your authenticated {user.role} workspace
-              </button>
-            )}
-
-            <form className="p27-auth-form" onSubmit={submit}>
-              <label htmlFor="p27-login-email">Email address</label>
-              <input
-                id="p27-login-email"
-                type="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@university.edu"
-              />
-
-              <label htmlFor="p27-login-password">Password</label>
-              <div className="p27-auth-password">
-                <input
-                  id="p27-login-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-
-              <button className="p27-auth-submit" disabled={submitting}>
-                {submitting ? "Authenticating…" : `Continue as ${ROLE_OPTIONS.find((role) => role.value === selectedRole)?.label}`}
-                <span aria-hidden="true">↗</span>
-              </button>
-            </form>
-
-            <p className="p27-auth-footnote">
-              New participant? <Link to="/register">Create an account</Link>
-            </p>
+      <form className="fms-auth-form" onSubmit={submit}>
+        <div className="fms-auth-field">
+          <label htmlFor="fms-login-email">Email address</label>
+          <input id="fms-login-email" type="email" name="email" autoComplete="username" required value={email} onChange={event=>setEmail(event.target.value)} placeholder="you@university.edu"/>
+        </div>
+        <div className="fms-auth-field">
+          <label htmlFor="fms-login-password">Password</label>
+          <div className="fms-auth-password">
+            <input id="fms-login-password" type={showPassword?"text":"password"} name="password" autoComplete="current-password" required value={password} onChange={event=>setPassword(event.target.value)} placeholder="Enter your password"/>
+            <button type="button" aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)}>{showPassword?"Hide":"Show"}</button>
           </div>
+        </div>
+        <Button type="submit" block size="lg" loading={submitting||authLoading} disabled={authLoading}>Log in</Button>
+      </form>
 
-          <aside className="p27-auth-visual" aria-label="TECHFEST editorial artwork">
-            <div className="p27-auth-visual__top">
-              <span>TECHFEST '26</span>
-              <span>PORTAL / 001</span>
-            </div>
-            <div className="p27-auth-visual__composition">
-              <div className="p27-auth-visual__frame" />
-              <div className="p27-auth-visual__shape" />
-              <div className="p27-auth-visual__line" />
-              <span className="p27-auth-visual__symbol">P27</span>
-            </div>
-            <div className="p27-auth-visual__caption">
-              <strong>One festival.</strong>
-              <span>Four verified workspaces.</span>
-            </div>
-          </aside>
-        </section>
-      </main>
-    </PublicLayout>
+      <p className="fms-auth-footnote">New to the festival? <Link to="/register">Create a participant account</Link></p>
+    </AuthFrame>
   );
 }

@@ -59,12 +59,12 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 
 ## Phase 5 — Authentication
 
-- [ ] Implement split Login layout and role navigation intent.
-- [ ] Preserve useAuth login/session flow and server role authority.
-- [ ] Implement Registration with the exact five-field API payload.
-- [ ] Add client-side validation, password confirmation and strength feedback.
-- [ ] Add accessible field/error/live-region semantics.
-- [ ] Build, screenshot and audit before commit.
+- [x] Implement split Login layout and role navigation intent.
+- [x] Preserve useAuth login/session flow and server role authority.
+- [x] Implement Registration with the exact five-field API payload.
+- [x] Add client-side validation, password confirmation and strength feedback.
+- [x] Add accessible field/error/live-region semantics.
+- [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ## Phase 6 — Dashboard shell
 
