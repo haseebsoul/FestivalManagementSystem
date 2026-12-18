@@ -88,7 +88,7 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [ ] Rebuild manage-events table/search/actions.
 - [ ] Rebuild editor with exact create/update payloads and PKT fields.
 - [ ] Keep server as final workshop-window rule authority.
-- [ ] Build, screenshot and audit before commit.
+- [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ### Admin
 - [ ] Rebuild dashboard from real KPI structures.
@@ -96,12 +96,12 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [ ] Create Organizer/Judge form only, following existing API limits.
 - [ ] Rebuild festival configuration and forward-only clock.
 - [ ] Display automatic date lock as read-only status; do not render a fabricated toggle/unlock action.
-- [ ] Build, screenshot and audit before commit.
+- [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ### Judge
 - [ ] Rebuild identity panel from /judge/me.
 - [ ] Show evaluation/scoring/feedback as pending-backend only.
-- [ ] Build, screenshot and audit before commit.
+- [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ## Phase 8 — Integration and polish
 

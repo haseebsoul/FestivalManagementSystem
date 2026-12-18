@@ -1,273 +1,128 @@
-import { useMemo, useState } from "react";
+import { useMemo,useState } from "react";
 import { apiRequest } from "../../../services/api";
+import { unwrap } from "../../../utils/publicPageUtils";
+import Button from "../../../components/ui/Button";
+import Icon from "../../../components/ui/Icon";
+import { WarningCallout } from "../../../components/ui/DataPrimitives";
 import "./EventEditor.css";
 
-const EMPTY_EVENT = {
-  code: "",
-  title: "",
-  description: "",
-  format: "Workshop",
-  capacity: 24,
-  fee: 0,
-  openingAt: "",
-  closingAt: ""
-};
-
-function pakistanDateTimeInput(value) {
-  if (!value) return "";
-
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(new Date(value));
-
-  const get = (type) => parts.find((part) => part.type === type)?.value || "";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+const EMPTY={code:"",title:"",description:"",format:"Workshop",capacity:"24",fee:"0",openingAt:"",closingAt:""};
+function toPktInput(value){
+  if(!value)return "";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return "";
+  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date).map(x=>[x.type,x.value]));
+  return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;
 }
-
-function pakistanInputMilliseconds(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value || "");
-  if (!match) return new Date(value).getTime();
-
-  const [, year, month, day, hour, minute] = match;
-  return Date.UTC(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour) - 5,
-    Number(minute)
-  );
+function pktMillis(value){
+  const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(value||""));
+  return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]-5,+m[5]):null;
 }
-
-function countOverlappingWorkshops(form, existingEvents, currentId) {
-  if (form.format !== "Workshop" || !form.openingAt || !form.closingAt) return 0;
-
-  const opening = pakistanInputMilliseconds(form.openingAt);
-  const closing = pakistanInputMilliseconds(form.closingAt);
-  if (!Number.isFinite(opening) || !Number.isFinite(closing) || opening >= closing) return 0;
-
-  return existingEvents.filter((event) => {
-    const eventId = event.id || event._id;
-    if (
-      eventId === currentId ||
-      event.format !== "Workshop" ||
-      event.publicationStatus !== "Published"
-    ) return false;
-
-    const otherOpening = new Date(event.openingAt).getTime();
-    const otherClosing = new Date(event.closingAt).getTime();
-
-    return Number.isFinite(otherOpening) &&
-      Number.isFinite(otherClosing) &&
-      otherOpening < closing &&
-      otherClosing > opening;
+function overlaps(candidate,events,excludeId){
+  if(candidate.format!=="Workshop")return 0;
+  const start=pktMillis(candidate.openingAt),end=pktMillis(candidate.closingAt);
+  if(start===null||end===null||end<=start)return 0;
+  return events.filter(item=>{
+    const id=item.id||item._id;
+    if(excludeId&&String(id)===String(excludeId))return false;
+    if(item.format!=="Workshop"||item.publicationStatus!=="Published")return false;
+    const a=pktMillis(toPktInput(item.openingAt)),b=pktMillis(toPktInput(item.closingAt));
+    return a!==null&&b!==null&&a<end&&b>start;
   }).length;
 }
+export function countPublishedWorkshopOverlaps(candidate,events,excludeId){return overlaps(candidate,events,excludeId);}
+function fromEvent(event){
+  return event?{code:event.code||"",title:event.title||"",description:event.description||"",format:event.format||"Workshop",capacity:String(event.capacity??24),fee:String(event.fee??0),openingAt:toPktInput(event.openingAt),closingAt:toPktInput(event.closingAt)}:{...EMPTY};
+}
+function errorFor(name,form,editing){
+  const value=form[name];
+  if(name==="code"&&!editing&&!/^[A-Z0-9]{1,30}$/.test(value))return "Use 1–30 uppercase letters or digits.";
+  if(name==="title"&&!value.trim())return "Event title is required.";
+  if(name==="title"&&value.trim().length>150)return "Title must be 150 characters or fewer.";
+  if(name==="description"&&!value.trim())return "Description is required.";
+  if(name==="description"&&value.trim().length>5000)return "Description must be 5,000 characters or fewer.";
+  if(name==="format"&&!["Workshop","Competition"].includes(value))return "Select a supported format.";
+  if(name==="capacity"&&(!Number.isInteger(Number(value))||Number(value)<1||Number(value)>24))return "Capacity must be a whole number from 1 to 24.";
+  if(name==="fee"&&(!Number.isInteger(Number(value))||Number(value)<0||Number(value)>6000))return "Fee must be from PKR 0 to PKR 6,000.";
+  if(name==="openingAt"&&pktMillis(value)===null)return "Choose an opening date and time in PKT.";
+  if(name==="closingAt"&&pktMillis(value)===null)return "Choose a closing date and time in PKT.";
+  return "";
+}
+export default function EventEditor({event,existingEvents=[],onSaved,onCancel}){
+  const editing=Boolean(event),id=event?.id||event?._id;
+  const [form,setForm]=useState(()=>fromEvent(event));
+  const [touched,setTouched]=useState({});
+  const [errors,setErrors]=useState({});
+  const [requestError,setRequestError]=useState("");
+  const [scheduleWarning,setScheduleWarning]=useState("");
+  const [saving,setSaving]=useState(false);
+  const locked=editing&&event.publicationStatus==="Published"&&event.state!=="Upcoming";
+  const overlapCount=useMemo(()=>overlaps(form,existingEvents,id),[form,existingEvents,id]);
+  const blockedUpdate=editing&&event.publicationStatus==="Published"&&!locked&&form.format==="Workshop"&&overlapCount>=2;
 
-export default function EventEditor({
-  event = null,
-  existingEvents = [],
-  onSaved,
-  onCancel
-}) {
-  const eventId = event?.id || event?._id || null;
-  const [form, setForm] = useState(event ? {
-    code: event.code || "",
-    title: event.title || "",
-    description: event.description || "",
-    format: event.format || "Workshop",
-    capacity: event.capacity ?? 24,
-    fee: event.fee ?? 0,
-    openingAt: pakistanDateTimeInput(event.openingAt),
-    closingAt: pakistanDateTimeInput(event.closingAt)
-  } : EMPTY_EVENT);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const overlapCount = useMemo(
-    () => countOverlappingWorkshops(form, existingEvents, eventId),
-    [form, existingEvents, eventId]
-  );
-
-  function update(key, value) {
-    setForm((current) => ({ ...current, [key]: value }));
+  function update(name,value){
+    const next={...form,[name]:value};
+    setForm(next);
+    if(touched[name])setErrors(current=>({...current,[name]:errorFor(name,next,editing)}));
+    if(name==="openingAt"||name==="closingAt")setScheduleWarning("");
+    setRequestError("");
   }
-
-  async function submit(submitEvent) {
-    submitEvent.preventDefault();
+  function blur(name){
+    setTouched(current=>({...current,[name]:true}));
+    setErrors(current=>({...current,[name]:errorFor(name,form,editing)}));
+  }
+  function validate(){
+    const fields=["code","title","description","format","capacity","fee","openingAt","closingAt"];
+    const next={};
+    fields.forEach(name=>next[name]=errorFor(name,form,editing));
+    const a=pktMillis(form.openingAt),b=pktMillis(form.closingAt);
+    if(a!==null&&b!==null&&b<=a)next.closingAt="Closing time must be after the opening time.";
+    setTouched(Object.fromEntries(fields.map(name=>[name,true])));
+    setErrors(next);
+    return Object.values(next).every(value=>!value);
+  }
+  async function submit(e){
+    e.preventDefault();setRequestError("");setScheduleWarning("");
+    if(!validate())return;
+    if(blockedUpdate){setScheduleWarning("This published Workshop window would overlap two other published Workshop windows. Adjust the window before saving.");return;}
     setSaving(true);
-    setError("");
-
-    const body = {
-      ...form,
-      code: form.code.trim().toUpperCase(),
-      title: form.title.trim(),
-      description: form.description.trim(),
-      capacity: Number(form.capacity),
-      fee: Number(form.fee)
-    };
-
-    try {
-      if (eventId) {
-        const { code, ...updateBody } = body;
-        await apiRequest(`/organizer/events/${eventId}`, {
-          method: "PUT",
-          body: updateBody
-        });
-      } else {
-        await apiRequest("/organizer/events", {
-          method: "POST",
-          body
-        });
-      }
-
-      await onSaved?.();
-    } catch (err) {
-      setError(err.message || "The event could not be saved.");
-    } finally {
-      setSaving(false);
-    }
+    try{
+      const body={title:form.title.trim(),description:form.description.trim(),format:form.format,capacity:Number(form.capacity),fee:Number(form.fee),openingAt:form.openingAt,closingAt:form.closingAt};
+      const response=editing
+        ?await apiRequest("/organizer/events/"+encodeURIComponent(id),{method:"PUT",body})
+        :await apiRequest("/organizer/events",{method:"POST",body:{...body,code:form.code.toUpperCase()}});
+      unwrap(response);onSaved?.();
+    }catch(err){setRequestError(err.message||"Event details could not be saved.");}
+    finally{setSaving(false);}
   }
-
-  return (
-    <form className="p27-event-editor" onSubmit={submit}>
-      <header className="p27-event-editor__heading">
-        <div>
-          <span>{eventId ? "EVENT / UPDATE" : "EVENT / NEW DRAFT"}</span>
-          <h2>{eventId ? "Edit event details." : "Create an event draft."}</h2>
-        </div>
-        <button type="button" onClick={onCancel}>Close editor</button>
-      </header>
-
-      {error && <div className="p27-event-editor__alert" role="alert">{error}</div>}
-
-      {overlapCount >= 2 && (
-        <div className="p27-event-editor__warning" role="status">
-          This workshop overlaps with {overlapCount} already published workshops.
-          The server will reject publication when the two-workshop overlap limit is exceeded.
-          This draft can still be saved.
-        </div>
-      )}
-
-      <div className="p27-event-editor__grid">
-        <div className="p27-event-editor__field">
-          <label htmlFor="p27-event-code">Event code</label>
-          <input
-            id="p27-event-code"
-            required
-            maxLength={30}
-            pattern="[A-Za-z0-9]+"
-            disabled={Boolean(eventId)}
-            value={form.code}
-            onChange={(e) => update("code", e.target.value.toUpperCase())}
-            placeholder="ROBOWORKSHOP"
-          />
-        </div>
-
-        <div className="p27-event-editor__field">
-          <label htmlFor="p27-event-title">Event title</label>
-          <input
-            id="p27-event-title"
-            required
-            maxLength={150}
-            value={form.title}
-            onChange={(e) => update("title", e.target.value)}
-          />
-        </div>
-
-        <div className="p27-event-editor__field p27-event-editor__field--wide">
-          <label htmlFor="p27-event-description">Description</label>
-          <textarea
-            id="p27-event-description"
-            required
-            maxLength={5000}
-            rows={5}
-            value={form.description}
-            onChange={(e) => update("description", e.target.value)}
-          />
-        </div>
-
-        <div className="p27-event-editor__field">
-          <label htmlFor="p27-event-format">Event format</label>
-          <select
-            id="p27-event-format"
-            value={form.format}
-            onChange={(e) => update("format", e.target.value)}
-          >
-            <option value="Workshop">Workshop</option>
-            <option value="Competition">Competition</option>
-          </select>
-        </div>
-
-        <div className="p27-event-editor__field">
-          <label htmlFor="p27-event-capacity">Capacity (1–24)</label>
-          <input
-            id="p27-event-capacity"
-            type="number"
-            min="1"
-            max="24"
-            step="1"
-            required
-            value={form.capacity}
-            onChange={(e) => update("capacity", e.target.value)}
-          />
-        </div>
-
-        <div className="p27-event-editor__field">
-          <label htmlFor="p27-event-fee">Registration fee (PKR)</label>
-          <input
-            id="p27-event-fee"
-            type="number"
-            min="0"
-            max="6000"
-            step="1"
-            required
-            value={form.fee}
-            onChange={(e) => update("fee", e.target.value)}
-          />
-        </div>
-
-        <div className="p27-event-editor__field">
-          <label htmlFor="p27-event-opening">Registration opens (Pakistan time)</label>
-          <input
-            id="p27-event-opening"
-            type="datetime-local"
-            required
-            value={form.openingAt}
-            onChange={(e) => update("openingAt", e.target.value)}
-          />
-        </div>
-
-        <div className="p27-event-editor__field">
-          <label htmlFor="p27-event-closing">Registration closes (Pakistan time)</label>
-          <input
-            id="p27-event-closing"
-            type="datetime-local"
-            required
-            value={form.closingAt}
-            onChange={(e) => update("closingAt", e.target.value)}
-          />
-        </div>
-      </div>
-
-      <p className="p27-event-editor__hint">
-        New events are saved as drafts. The server remains responsible for
-        festival-date validation, ownership, capacity rules, and workshop overlap limits.
-      </p>
-
-      <div className="p27-event-editor__actions">
-        <button className="p27-event-editor__save" disabled={saving}>
-          {saving ? "Saving draft…" : eventId ? "Save event changes" : "Create event draft"}
-        </button>
-        <button type="button" className="p27-event-editor__cancel" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </form>
+  const field=(name,label,control,wide=false,extra=null)=>(
+    <div className={"fms-event-editor__field"+(wide?" fms-event-editor__field--wide":"")} key={name}>
+      <label htmlFor={"fms-editor-"+name}>{label}{extra&&<small>{extra}</small>}</label>
+      {control}
+      {errors[name]&&<small className="fms-event-editor__error" id={"fms-editor-"+name+"-error"}><Icon name="warning" size={13}/>{errors[name]}</small>}
+    </div>
   );
+  return <section className="fms-event-editor" aria-labelledby="fms-event-editor-title">
+    <header className="fms-event-editor__header">
+      <div><span className="fms-mono">ORGANIZER / EVENT EDITOR</span><h2 id="fms-event-editor-title">{editing?"Edit event":"Create event draft"}</h2><p>Registration windows are entered in Pakistan Standard Time.</p></div>
+      <Button variant="ghost" size="sm" icon="close" onClick={onCancel}>Close</Button>
+    </header>
+    {locked&&<div className="fms-event-editor__locked"><Icon name="lock" size={16}/>This published event has reached its opening time. Only title and description can be changed.</div>}
+    {requestError&&<div className="fms-event-editor__error-banner" role="alert"><Icon name="warning" size={16}/>{requestError}</div>}
+    {scheduleWarning&&<WarningCallout title="Workshop overlap rule">{scheduleWarning}</WarningCallout>}
+    {!locked&&form.format==="Workshop"&&overlapCount>=2&&<WarningCallout title="Two published Workshop windows overlap this draft">The draft can be saved, but it cannot be published with this window. Adjust the window or unpublish an overlapping Workshop before its opening time.</WarningCallout>}
+    <form className="fms-event-editor__form" onSubmit={submit} noValidate>
+      <div className="fms-event-editor__grid">
+        {!editing&&field("code","Event code",<input id="fms-editor-code" maxLength={30} value={form.code} onChange={e=>update("code",e.target.value.toUpperCase())} onBlur={()=>blur("code")} aria-invalid={Boolean(errors.code)} aria-describedby={errors.code?"fms-editor-code-error":undefined}/>,false,"1–30 uppercase letters or digits")}
+        {field("title","Event title",<input id="fms-editor-title" maxLength={150} required value={form.title} onChange={e=>update("title",e.target.value)} onBlur={()=>blur("title")} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title?"fms-editor-title-error":undefined}/>,true)}
+        {field("description","Description",<textarea id="fms-editor-description" maxLength={5000} rows={5} value={form.description} onChange={e=>update("description",e.target.value)} onBlur={()=>blur("description")} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description?"fms-editor-description-error":undefined}/>,true,"Up to 5,000 characters")}
+        {field("format","Format",<select id="fms-editor-format" value={form.format} disabled={locked} onChange={e=>update("format",e.target.value)} onBlur={()=>blur("format")}><option>Workshop</option><option>Competition</option></select>)}
+        {field("capacity","Capacity",<input id="fms-editor-capacity" type="number" min="1" max="24" step="1" value={form.capacity} disabled={locked} onChange={e=>update("capacity",e.target.value)} onBlur={()=>blur("capacity")}/>,false,"1–24 participants")}
+        {field("fee","Registration fee",<input id="fms-editor-fee" type="number" min="0" max="6000" step="1" value={form.fee} disabled={locked} onChange={e=>update("fee",e.target.value)} onBlur={()=>blur("fee")}/>,false,"PKR 0–6,000")}
+        {field("openingAt","Registration opens",<input id="fms-editor-openingAt" type="datetime-local" value={form.openingAt} disabled={locked} onChange={e=>update("openingAt",e.target.value)} onBlur={()=>blur("openingAt")} aria-invalid={Boolean(errors.openingAt)} aria-describedby={errors.openingAt?"fms-editor-openingAt-error":undefined}/>,false,"PKT")}
+        {field("closingAt","Registration closes",<input id="fms-editor-closingAt" type="datetime-local" value={form.closingAt} disabled={locked} onChange={e=>update("closingAt",e.target.value)} onBlur={()=>blur("closingAt")} aria-invalid={Boolean(errors.closingAt)} aria-describedby={errors.closingAt?"fms-editor-closingAt-error":undefined}/>,false,"PKT")}
+      </div>
+      <footer className="fms-event-editor__footer"><span className="fms-mono">SAVE DRAFT / PUBLISH SEPARATELY</span><div><Button variant="ghost" onClick={onCancel}>Cancel</Button><Button type="submit" loading={saving}>Save event</Button></div></footer>
+    </form>
+  </section>;
 }

@@ -246,3 +246,13 @@ Status meanings:
 - [x] Colors, radii and font families come from the design system tokens.
 - [ ] Detailed per-workspace field/action review and interactive keyboard walkthrough remain pending a controllable browser.
 - [ ] Four-width screenshots/overflow review remains blocked by the lack of a local browser/preview runtime.
+
+
+## Phase 7 — Organizer workspace source review
+
+- Dashboard metrics are derived from the API event collection and returned registrationCount values. No undocumented festival property or synthetic KPI is displayed.
+- The Workshop meter counts published events whose server state is Open; the publish guard separately checks other published Workshop windows that overlap the candidate range.
+- Event form validation reflects existing backend constraints: code 1–30 uppercase letters/digits, title 1–150, description 1–5000, Workshop/Competition, capacity 1–24 and fee PKR 0–6,000.
+- datetime-local values use the backend's explicit Asia/Karachi parsing format (YYYY-MM-DDTHH:mm); no endpoint or backend change was made.
+- Drafts with overlapping windows can still be saved. The Publish action is disabled when two published Workshop windows overlap the candidate. Unpublish is disabled after the window opens.
+- Source review completed. Screenshots and responsive overflow testing remain BLOCKED by the read-only browser connection.

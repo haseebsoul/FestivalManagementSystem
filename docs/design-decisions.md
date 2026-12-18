@@ -144,3 +144,11 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - The dashboard shell provides a shared `fms-dashboard-content` boundary around role page content where its layout renders children/outlet.
 - The boundary normalizes page typography, form controls, focus treatment, text colors and tables using existing design tokens, without altering role API logic.
 - Role data remains sourced from the pre-existing role endpoints and serializers. Unsupported session-conflict rows, fake registration counts and manual date-unlock behavior are not added by this styling layer.
+
+
+## Phase 7 — Organizer policy decisions
+
+- The service applies the Workshop limit to overlapping published registration windows, not a global count of two Workshops. The workspace meter shows current Open Workshop windows; candidate publication evaluates all existing time overlaps.
+- Overlapping drafts remain saveable; publication is the gated action.
+- Unpublish is disabled after the server-derived state becomes Open or Closed, matching the service's inability to withdraw publication after opening.
+- The editor keeps its datetime-local values as YYYY-MM-DDTHH:mm; the backend parser treats this exact format as Asia/Karachi time.
