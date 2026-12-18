@@ -31,7 +31,7 @@ function pakistanDateTimeInput(value) {
 }
 
 function pakistanInputMilliseconds(value) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value || "");
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value || "");
   if (!match) return new Date(value).getTime();
 
   const [, year, month, day, hour, minute] = match;
