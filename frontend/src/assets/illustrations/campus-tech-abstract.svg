@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-labelledby="title desc">
+<title id="title">Campus technology abstract illustration</title><desc id="desc">Layered emerald campus geometry with oat panels and coral highlights.</desc>
+<rect width="800" height="800" rx="40" fill="#F4EFE6"/>
+<circle cx="400" cy="400" r="300" fill="#E6F4EF"/>
+<path d="M130 570V300l270-150 270 150v270H130Z" fill="#064E3B"/>
+<path d="M215 570V355h370v215" fill="#059669"/>
+<path d="M280 570V415h90v155m60 0V415h90v155" fill="#F4EFE6"/>
+<path d="M330 300h140v60H330z" fill="#FF6B57"/>
+<path d="M400 120v-55m-25 28h50" stroke="#FF6B57" stroke-width="12" stroke-linecap="round"/>
+<circle cx="620" cy="190" r="30" fill="#FF6B57"/><circle cx="170" cy="190" r="18" fill="#059669"/>
+</svg>

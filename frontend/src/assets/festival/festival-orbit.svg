@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+<title id="title">Festival orbit illustration</title><desc id="desc">Abstract festival stage, orbiting technology motifs and campus silhouettes.</desc>
+<rect width="1200" height="640" rx="36" fill="#F4EFE6"/>
+<circle cx="870" cy="270" r="230" fill="none" stroke="#064E3B" stroke-width="3" opacity=".18"/>
+<circle cx="870" cy="270" r="166" fill="none" stroke="#059669" stroke-width="2" opacity=".35"/>
+<circle cx="870" cy="270" r="102" fill="#E6F4EF"/>
+<path d="M770 350V250l100-74 100 74v100h-42v-78h-116v78z" fill="#064E3B"/>
+<path d="M828 350v-52h84v52" fill="#FF6B57"/>
+<path d="M0 500 160 420l135 80 130-120 155 120 140-90 145 90 150-130 185 130v140H0z" fill="#064E3B" opacity=".1"/>
+<path d="M0 540h1200v100H0z" fill="#064E3B"/>
+<path d="M110 470h220v-110H110zM145 360v-70h150v70" fill="#059669" opacity=".65"/>
+<path d="M160 420h35v-65h-35zm65 0h35v-65h-35z" fill="#F4EFE6"/>
+<circle cx="610" cy="150" r="14" fill="#FF6B57"/><circle cx="1050" cy="130" r="9" fill="#FF6B57"/>
+<path d="M670 110l-22 40h27l-12 38 44-53h-28l15-25z" fill="#059669"/>
+</svg>
