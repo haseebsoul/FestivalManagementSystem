@@ -1,0 +1,129 @@
+.p27-marquee {
+  padding: 35px 0 40px;
+  overflow: hidden;
+  background: var(--emerald-deep);
+  color: var(--oat-surface);
+}
+
+.p27-marquee__intro {
+  width: min(1280px, calc(100% - 64px));
+  margin: 0 auto 28px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.p27-marquee__intro > span,
+.p27-marquee__label {
+  color: rgba(250, 247, 242, 0.62);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.p27-marquee__intro p {
+  margin: 0;
+  color: var(--oat-surface);
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.p27-marquee__row {
+  min-height: 62px;
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  border-top: 1px solid rgba(250, 247, 242, 0.16);
+}
+
+.p27-marquee__row:last-child {
+  border-bottom: 1px solid rgba(250, 247, 242, 0.16);
+}
+
+.p27-marquee__label {
+  padding-left: max(32px, calc((100vw - 1280px) / 2));
+}
+
+.p27-marquee__window {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.p27-marquee__track {
+  width: max-content;
+  display: flex;
+  align-items: center;
+  animation: p27-marquee-forward 34s linear infinite;
+}
+
+.p27-marquee__row.is-reverse .p27-marquee__track {
+  animation-name: p27-marquee-reverse;
+  animation-duration: 40s;
+}
+
+.p27-marquee__row:hover .p27-marquee__track {
+  animation-play-state: paused;
+}
+
+.p27-marquee__item {
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  color: var(--oat-surface);
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2vw, 23px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.p27-marquee__item i {
+  color: var(--coral-main);
+  font-size: 13px;
+  font-style: normal;
+}
+
+@keyframes p27-marquee-forward {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes p27-marquee-reverse {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+@media (max-width: 600px) {
+  .p27-marquee__intro {
+    width: calc(100% - 36px);
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .p27-marquee__row {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  .p27-marquee__label {
+    padding-left: 18px;
+    font-size: 8px;
+  }
+
+  .p27-marquee__item {
+    padding-inline: 17px;
+    gap: 17px;
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p27-marquee__track {
+    animation: none !important;
+  }
+}

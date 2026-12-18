@@ -1,36 +1,38 @@
-.deadline-panel h3 {
-  margin: 13px 0 8px;
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 24px;
+.p27-home {
+  width: 100%;
+  overflow: clip;
+  background: var(--oat-bg);
+  color: var(--text-primary);
 }
 
-.deadline-panel p {
-  color: var(--color-muted);
+.p27-home__notice {
+  width: min(1280px, calc(100% - 48px));
+  margin: 20px auto 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--coral-main);
+  background: var(--coral-soft);
+  color: var(--coral-text);
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
-.deadline-list {
-  display: flex;
-  flex-direction: column;
+.p27-home section[id] {
+  scroll-margin-top: 112px;
 }
 
-.deadline-row {
-  min-height: 58px;
-  display: grid;
-  grid-template-columns: 76px 1fr auto 18px;
-  align-items: center;
-  gap: 14px;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 12px;
+@media (max-width: 600px) {
+  .p27-home__notice {
+    width: calc(100% - 32px);
+  }
 }
 
-.deadline-row:last-child { border-bottom: 0; }
-.deadline-name { font-weight: 600; }
-.deadline-time { color: var(--color-muted); font-size: 12px; }
-.event-code { color: var(--color-primary); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
-
-@media (max-width: 650px) {
-  .deadline-row { grid-template-columns: 55px 1fr 18px; }
-  .deadline-time { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .p27-home *,
+  .p27-home *::before,
+  .p27-home *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
