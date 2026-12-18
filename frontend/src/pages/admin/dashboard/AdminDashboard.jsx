@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiRequest } from "../../../services/api";
 import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
-import { formatDate, unwrap } from "../../../utils/publicPageUtils";
+import { formatDate, formatPakistanDate, unwrap } from "../../../utils/publicPageUtils";
 import "./AdminDashboard.css";
 
 function MetricSection({ eyebrow, title, metrics, link }) {
@@ -110,7 +110,7 @@ export default function AdminDashboard() {
               <span>FESTIVAL CONFIGURATION / P27</span>
               <h2>{festival?.title || "Festival not configured"}</h2>
               <p>
-                First day: {festival?.firstFestivalDate || "Not set"}
+                First day: {festival?.firstFestivalDate ? formatPakistanDate(festival.firstFestivalDate) : "Not set"}
                 {festival?.festivalClockAt && <> · Official clock: {formatDate(festival.festivalClockAt)}</>}
               </p>
               <strong className={festival?.datesLocked ? "is-locked" : "is-editable"}>

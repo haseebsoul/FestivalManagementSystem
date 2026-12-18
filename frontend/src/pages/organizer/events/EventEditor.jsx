@@ -30,11 +30,25 @@ function pakistanDateTimeInput(value) {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
+function pakistanInputMilliseconds(value) {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value || "");
+  if (!match) return new Date(value).getTime();
+
+  const [, year, month, day, hour, minute] = match;
+  return Date.UTC(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour) - 5,
+    Number(minute)
+  );
+}
+
 function countOverlappingWorkshops(form, existingEvents, currentId) {
   if (form.format !== "Workshop" || !form.openingAt || !form.closingAt) return 0;
 
-  const opening = new Date(form.openingAt).getTime();
-  const closing = new Date(form.closingAt).getTime();
+  const opening = pakistanInputMilliseconds(form.openingAt);
+  const closing = pakistanInputMilliseconds(form.closingAt);
   if (!Number.isFinite(opening) || !Number.isFinite(closing) || opening >= closing) return 0;
 
   return existingEvents.filter((event) => {

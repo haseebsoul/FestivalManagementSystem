@@ -50,6 +50,18 @@ export function formatDate(value) {
   });
 }
 
+export function formatPakistanDate(value) {
+  if (!value) return "Not configured";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not configured";
+
+  return date.toLocaleDateString("en-PK", {
+    dateStyle: "medium",
+    timeZone: "Asia/Karachi"
+  });
+}
+
 export function destination(role) {
   return {
     participant: "/participant/dashboard",

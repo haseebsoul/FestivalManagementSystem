@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../../../services/api";
 import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
-import { unwrap } from "../../../utils/publicPageUtils";
+import { formatPakistanDate, unwrap } from "../../../utils/publicPageUtils";
 import "./AdminFestival.css";
 
 function pakistanDateTimeInput(value) {
@@ -17,6 +17,23 @@ function pakistanDateTimeInput(value) {
   }).formatToParts(new Date(value));
   const get = (type) => parts.find((part) => part.type === type)?.value || "";
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+function pakistanCalendarDateInput(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+
+  const get = (type) => parts.find((part) => part.type === type)?.value || "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 function displayClock(value) {
@@ -62,9 +79,7 @@ export default function AdminFestival() {
       setFestival(data);
       setForm({
         title: data?.title || "",
-        firstFestivalDate: data?.firstFestivalDate
-          ? String(data.firstFestivalDate).slice(0, 10)
-          : ""
+        firstFestivalDate: pakistanCalendarDateInput(data?.firstFestivalDate)
       });
       setNextClock(pakistanDateTimeInput(data?.festivalClockAt));
     } catch (err) {
@@ -177,7 +192,7 @@ export default function AdminFestival() {
             </div>
             <div>
               <span>FIRST FESTIVAL DAY</span>
-              <strong>{festival?.firstFestivalDate || "Not set"}</strong>
+              <strong>{festival?.firstFestivalDate ? formatPakistanDate(festival.firstFestivalDate) : "Not set"}</strong>
             </div>
             <div>
               <span>DATE LOCK</span>
