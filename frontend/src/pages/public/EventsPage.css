@@ -143,20 +143,20 @@
   flex-direction: column;
   justify-content: space-between;
   background:
-    radial-gradient(circle at 52% 50%, rgba(5, 150, 105, .18), transparent 45%),
-    #E7ECE2;
+    radial-gradient(circle at 52% 50%, color-mix(in srgb, var(--emerald-main) 18%, transparent), transparent 45%),
+    var(--emerald-soft);
 }
 
 .p27-event-item:nth-child(3n + 2) .p27-event-item__art {
   background:
-    radial-gradient(circle at 62% 43%, rgba(255, 107, 87, .18), transparent 44%),
-    #E8E0D4;
+    radial-gradient(circle at 62% 43%, color-mix(in srgb, var(--coral-main) 18%, transparent), transparent 44%),
+    var(--oat-border);
 }
 
 .p27-event-item:nth-child(3n) .p27-event-item__art {
   background:
-    radial-gradient(circle at 50% 45%, rgba(6, 78, 59, .18), transparent 44%),
-    #E8DED7;
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--emerald-deep) 18%, transparent), transparent 44%),
+    color-mix(in srgb, var(--coral-soft) 28%, var(--oat-bg));
 }
 
 .p27-event-item__art::before,
@@ -166,7 +166,7 @@
   top: 50%;
   width: 39%;
   aspect-ratio: 1;
-  border: 1px solid rgba(6, 78, 59, .36);
+  border: 1px solid color-mix(in srgb, var(--emerald-deep) 36%, transparent);
   border-radius: 50%;
   content: "";
   transform: translate(-50%, -50%) rotate(31deg) scaleY(.55);
