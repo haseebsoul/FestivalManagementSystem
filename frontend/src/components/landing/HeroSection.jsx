@@ -1,77 +1,41 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import campusArtwork from "../../assets/illustrations/campus-tech-abstract.svg";
+import Button from "../ui/Button";
+import HeroRibbon from "./HeroRibbon";
 import "./HeroSection.css";
 
-function displayMetric(value) {
-  if (value === null || value === undefined || value === "") return "—";
-  return typeof value === "number" ? value.toLocaleString("en-PK") : value;
+function PktTicker(){
+  const [now,setNow]=useState(()=>new Date());
+  useEffect(()=>{
+    const interval=window.setInterval(()=>setNow(new Date()),1000);
+    return ()=>window.clearInterval(interval);
+  },[]);
+  const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Karachi",weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(now);
+  return <div className="fms-hero-ticker fms-mono"><i aria-hidden="true"/><span>LIVE FESTIVAL TIME</span><time>{time} PKT</time></div>;
 }
 
-export default function HeroSection({ home, loading }) {
-  const events = home?.publishedEventsCount ?? home?.publishedEventCount;
-  const participants =
-    home?.participantsCount ??
-    home?.registeredParticipantsCount ??
-    home?.totalParticipants;
-
+export default function HeroSection(){
   return (
-    <section className="p27-hero" id="overview">
-      <div className="p27-hero__inner">
-        <div className="p27-hero__copy">
-          <p className="p27-hero__eyebrow">
-            <span className="p27-hero__live-dot" aria-hidden="true" />
-            University technology festival · P27
-          </p>
-
-          <h1>
-            Build ideas.
-            <br />
-            <span>Make them real.</span>
+    <section id="home" className="fms-hero-band" aria-labelledby="fms-hero-title">
+      <div className="fms-hero-band__inner fms-container">
+        <div className="fms-hero-band__copy">
+          <p className="fms-hero-band__eyebrow fms-mono">P27 / UNIVERSITY TECHNOLOGY FESTIVAL</p>
+          <h1 id="fms-hero-title" className="fms-display">
+            <span>ONE FESTIVAL.</span>
+            <span>EVERY EVENT.</span>
+            <span>EVERY ROLE.</span>
+            <span className="fms-hero-band__accent">CONNECTED.</span>
           </h1>
-
-          <p className="p27-hero__summary">
-            Explore technical tracks, join hands-on workshops, and compete
-            through one festival portal built for the people who make
-            technology happen.
-          </p>
-
-          <div className="p27-hero__actions">
-            <Link to="/events" className="p27-hero__button p27-hero__button--primary">
-              Explore events <span aria-hidden="true">↗</span>
-            </Link>
-            <Link to="/register" className="p27-hero__button p27-hero__button--quiet">
-              Create participant account
-            </Link>
+          <p className="fms-hero-band__summary">Plan, register, run and judge every session of the festival from one connected platform. Every time shown in Pakistan Standard Time.</p>
+          <div className="fms-hero-band__actions">
+            <Button as={Link} to="/events" variant="primary" size="lg" iconAfter="arrow-up-right">Explore events</Button>
+            <Button as={Link} to="/#how-it-works" variant="outline" size="lg">How it works</Button>
           </div>
-
-          <div className="p27-hero__metrics" aria-label="Festival statistics">
-            <div className="p27-hero__metric">
-              <strong>{loading ? "—" : displayMetric(events)}</strong>
-              <span>Published events</span>
-            </div>
-            <div className="p27-hero__metric">
-              <strong>{loading ? "—" : displayMetric(participants)}</strong>
-              <span>Participants</span>
-            </div>
-            <div className="p27-hero__metric">
-              <strong>04</strong>
-              <span>Role workspaces</span>
-            </div>
-          </div>
+          <PktTicker/>
         </div>
-
-        <figure className="p27-hero__visual">
-          <img
-            className="p27-hero__artwork"
-            src={campusArtwork}
-            alt="Illustrated university building with technology-inspired details"
-            fetchPriority="high"
-          />
-          <figcaption className="p27-hero__visual-caption">
-            A shared campus for learning, building and competition
-          </figcaption>
-        </figure>
+        <div className="fms-hero-band__visual"><HeroRibbon/></div>
       </div>
+      <div className="fms-hero-band__bottom fms-container"><span className="fms-mono">A SHARED FESTIVAL / FOUR ROLES</span><span className="fms-mono">SCROLL TO EXPLORE <b aria-hidden="true">↓</b></span></div>
     </section>
   );
 }

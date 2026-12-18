@@ -153,3 +153,9 @@ Status meanings:
 - Existing public API-down notice was observed in the open local preview; API-dependent features need explicit loading/error/offline states.
 - No screen is marked PASS at Phase 0. Visual pass/fail requires the rebuilt screens to be rendered and checked.
 - Screenshot and 4-width overflow verification are currently BLOCKED by the lack of a controllable local project checkout/browser in this execution environment.
+
+
+## Phase 2 source review record
+
+- Public shell and hero source were reviewed for token use, hierarchy, keyboard focus, navigation states, responsive breakpoints and reduced-motion behavior.
+- A visual screenshot pass and target-width overflow pass could not be performed through the read-only browser connector. These screens remain PENDING, not PASS.

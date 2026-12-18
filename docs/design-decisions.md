@@ -98,3 +98,21 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - Phase: 0 — Recon and specification
 - Status: repository audit completed; SDD artifacts authored by hand.
 - Outstanding verification: local npm build, controlled Playwright screenshots at the four target widths, and DOM overflow checks.
+
+
+## Phase 1 — Foundation implementation
+
+- Added the Oat/Emerald/Coral token layer and loaded it from editable `App.jsx`; `main.jsx` remains unchanged.
+- Added local UI primitives for icons, buttons, the brand logo, data/state surfaces, dialogs, reveal and marquee behavior.
+- Added logo mark/full/oat-monochrome SVGs and `frontend/public/favicon.svg`.
+- Self-hosted Fontsource packages were not installed because npm registry access is unavailable. New UI uses the requested font family names first and local system fallbacks; no remote font requests were introduced.
+- No Lucide, Framer Motion or Three.js packages were imported. The icon and motion fallbacks are local SVG/CSS.
+
+## Phase 2 — Public shell and hero implementation
+
+- Generated six Firefly concepts. Variation 5 was selected for the stronger folded ribbon silhouette, coral-lit interior and restrained studio shadow.
+- Committed the selected Firefly export as `frontend/src/assets/festival/hero-ribbon.jpg`. The image is 62,592 bytes and remains below the 200 KB limit. The plugin delivered JPEG bytes; no WebP conversion facility was available, so the committed file keeps the correct `.jpg` extension rather than being mislabeled.
+- Added `hero-ribbon.svg` as the local procedural fallback. The page uses the Firefly poster by default and switches to the local SVG when the image fails.
+- The scene uses CSS pointer parallax and a slow transform animation. Live WebGL/Three.js was not used because its packages could not be installed without npm access.
+- Mobile navigation implements a focus cycle, Escape handling, backdrop dismissal, body scroll lock and close on navigation selection.
+- Visual screenshot review and four-width overflow checks remain blocked by the read-only browser connection. No screen is marked as Unslop PASS until rendered evidence is available.

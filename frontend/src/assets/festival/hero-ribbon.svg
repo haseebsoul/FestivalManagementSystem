@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" fill="none">
+<defs>
+ <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2E8268"/><stop offset=".35" stop-color="#1F5F4F"/><stop offset="1" stop-color="#07271F"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#F8F7F3"/><stop offset=".28" stop-color="#BFDCD0"/><stop offset="1" stop-color="#0B3B30"/></linearGradient>
+ <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F08A66"/><stop offset="1" stop-color="#D9603C"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#F08A66" stop-opacity=".24"/><stop offset="1" stop-color="#F08A66" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<ellipse cx="550" cy="560" rx="380" ry="34" fill="#07271F" opacity=".2" filter="url(#shadow)"/>
+<ellipse cx="570" cy="430" rx="390" ry="250" fill="url(#halo)"/>
+<g stroke-linejoin="round">
+<path d="M110 510C124 410 128 325 163 314c35-11 59 61 65 196l-26 20c-6-100-20-145-34-138-12 7-21 68-26 128l-32-10Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M180 520c15-130 20-245 61-260 41-14 54 120 59 261l-31 12c-3-117-16-199-30-187-14 12-25 104-28 177l-31-3Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M250 526c11-160 22-308 65-328 44-19 64 150 66 319l-34 12c-4-143-18-253-33-238-16 15-27 139-30 235h-34Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M320 526c13-175 25-358 72-373 48-15 65 183 61 373l-39 4c1-159-13-299-30-291-20 10-29 190-31 293l-33-6Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M395 526c15-190 28-394 80-400 49-6 70 204 66 399h-43c0-171-16-319-32-305-20 17-31 217-32 310l-39-4Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M470 526c12-190 33-420 84-422 52-2 75 222 67 418l-46 4c7-177-13-334-30-314-20 24-30 226-34 316l-41-2Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M550 527c22-185 42-396 88-393 50 4 65 205 57 385l-44 9c6-158-7-309-26-298-23 13-43 199-48 300l-27-3Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M630 524c27-163 50-337 91-329 42 7 51 177 39 326l-40 1c11-127 2-250-13-242-19 11-45 153-52 243l-25 1Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M705 516c34-133 62-270 97-258 36 12 32 143 14 267l-34-6c19-100 16-194 1-187-17 9-49 128-60 192l-18-8Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+<path d="M778 516c38-100 72-197 99-180 28 17 10 111-12 203l-31-9c20-70 25-133 11-136-15-3-50 87-67 132v-10Z" fill="url(#emerald)" stroke="url(#edge)" stroke-width="3"/>
+</g>
+<g opacity=".9" stroke="url(#coral)" stroke-width="8" stroke-linecap="round">
+<path d="M176 487c-3-51-4-96 10-119"/><path d="M250 477c7-90 13-159 31-192"/><path d="M322 486c10-119 22-204 40-240"/><path d="M397 477c12-135 26-249 43-300"/><path d="M474 467c12-135 28-270 49-316"/><path d="M550 471c20-142 36-255 56-290"/><path d="M630 473c24-126 41-221 60-243"/><path d="M705 469c28-99 48-165 68-184"/>
+</g>
+</svg>

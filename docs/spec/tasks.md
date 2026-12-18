@@ -13,31 +13,31 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [x] Record API/backend discrepancies and environment constraints.
 - [x] Write constitution.md, spec.md, plan.md and tasks.md.
 - [x] Write design-decisions.md and initialize unslop-audit.md.
-- [ ] Run `npm run build` in the checked-out project before phase commit.
-- [ ] Capture Phase 0 screenshots and responsive overflow evidence (documentation-only phase; existing project preview is read-only here).
-- [ ] Verify Vercel status for the Phase 0 commit.
+- [!] Run `npm run build` in the checked-out project — no writable checkout/terminal access.
+- [!] Capture Phase 0 screenshots and responsive overflow evidence — browser connector is read-only.
+- [x] Verify Vercel status for the Phase 0 commit (success).
 
 ## Phase 1 — Foundation
 
-- [ ] Create final design-system tokens and load from App.jsx after legacy styles.
-- [ ] Keep pages.css and main.jsx unchanged.
-- [ ] Resolve self-hosted font availability and preserve package-lock consistency.
-- [ ] Build Logo and export mark/full/mono SVG plus favicon.
-- [ ] Build Button, PktTime, StatusBadge, StateBanner, Skeleton, WarningCallout and ConfirmDialog.
-- [ ] Build StatBlock, SectionHeader, DataTable, FormField, Reveal and Marquee.
-- [ ] Scope all new rules under fms-prefixed roots.
-- [ ] Verify focus states, contrast, reduced motion and responsive UI.
-- [ ] Build, screenshot and audit before commit.
+- [x] Create final design-system tokens and load from App.jsx after legacy styles.
+- [x] Keep pages.css and main.jsx unchanged (protected hashes rechecked).
+- [!] Resolve self-hosted font availability — Fontsource packages could not be installed; no lockfile change made.
+- [x] Build Logo and export mark/full/mono SVG plus favicon.
+- [x] Build Button, PktTime, StatusBadge, StateBanner, Skeleton, WarningCallout and ConfirmDialog.
+- [x] Build StatBlock, SectionHeader, DataTable, FormField, Reveal and Marquee.
+- [x] Scope all new rules under fms-prefixed roots.
+- [!] Verify focus states, contrast, reduced motion and responsive UI in a controllable browser.
+- [!] Build, screenshot and audit before commit — local execution/screenshot tooling unavailable.
 
 ## Phase 2 — Public shell and hero
 
-- [ ] Rebuild PublicLayout with six anchor/navigation destinations.
-- [ ] Implement authenticated nav actions via useAuth.
-- [ ] Implement accessible mobile drawer with Escape, focus containment and scroll lock.
-- [ ] Build footer and the author credit.
-- [ ] Produce ribbon visual using documented Adobe/Three.js/SVG fallback order.
-- [ ] Build hero headline, actions and separate live PKT wall clock.
-- [ ] Build, screenshot and audit before commit.
+- [x] Rebuild PublicLayout with six anchor/navigation destinations.
+- [x] Implement authenticated nav actions via useAuth.
+- [x] Implement accessible mobile drawer with Escape, focus containment and scroll lock.
+- [x] Build footer and the author credit.
+- [x] Produce Firefly ribbon poster and local SVG fallback; Three.js unavailable.
+- [x] Build hero headline, actions and separate live PKT wall clock.
+- [!] Build, screenshot and audit before commit — visual/browser verification unavailable.
 
 ## Phase 3 — Landing bands 2–7
 
