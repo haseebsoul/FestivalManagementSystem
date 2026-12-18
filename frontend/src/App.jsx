@@ -1,20 +1,18 @@
-﻿import { Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
-import {
-  HomePage,
-  EventsPage,
-  EventDetailsPage,
-  LoginPage,
-  RegisterPage
-} from "./pages/PublicPages";
+import HomePage from "./pages/public/HomePage";
+import EventsPage from "./pages/public/EventsPage";
+import EventDetailsPage from "./pages/public/EventDetailsPage";
+import LoginPage from "./auth/login/Login";
+import RegistrationPage from "./auth/registration/Registration";
 import {
   ParticipantDashboard,
   ParticipantProfile
 } from "./pages/ParticipantPages";
-
 import { OrganizerDashboard, ManageEventsPage } from "./pages/OrganizerPages";
 import { AdminDashboard, AdminUsersPage, JudgePage } from "./pages/AdminPages";
+
 function PlaceholderPage({ title }) {
   return <main className="placeholder-page"><h1>{title}</h1></main>;
 }
@@ -28,7 +26,7 @@ export default function App() {
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:code" element={<EventDetailsPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<RegistrationPage />} />
 
         <Route element={<ProtectedRoute allowedRoles={["participant"]} />}>
           <Route path="/participant/dashboard" element={<ParticipantDashboard />} />
@@ -54,6 +52,3 @@ export default function App() {
     </AuthProvider>
   );
 }
-
-
-

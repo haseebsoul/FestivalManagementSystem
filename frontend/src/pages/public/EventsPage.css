@@ -1,0 +1,36 @@
+.page-container { min-height: 65vh; padding-top: 66px; }
+.page-heading { margin-bottom: 38px; }
+.page-heading h1 { margin: 14px 0; font-family: "Space Grotesk", sans-serif; font-size: clamp(46px, 7vw, 68px); letter-spacing: -0.065em; }
+.page-heading p { color: var(--color-muted); line-height: 1.7; }
+.filter-panel { padding: 22px; display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr auto; gap: 14px; align-items: end; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.filter-panel label { display: block; margin-bottom: 9px; color: var(--color-muted); font-size: 12px; font-weight: 600; }
+.filter-panel input, .filter-panel select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); outline: none; color: var(--color-text); background: #111a14; font-size: 13px; }
+.filter-panel input:focus, .filter-panel select:focus { border-color: var(--color-primary); }
+.clear-button { white-space: nowrap; }
+.results-heading { margin: 28px 0 18px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+.event-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.event-card { min-width: 0; padding: 23px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: linear-gradient(145deg, #1b2820, #151e18); transition: transform 160ms ease, border-color 160ms ease; }
+.event-card:hover { transform: translateY(-3px); border-color: rgba(184, 237, 117, 0.4); }
+.event-card-top, .event-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.event-code { color: var(--color-primary); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.state-pill { padding: 6px 10px; border-radius: 999px; color: var(--color-muted); background: rgba(255,255,255,.06); font-size: 10px; font-weight: 700; }
+.state-open { color: var(--color-success); background: rgba(142,213,161,.12); }
+.state-upcoming { color: var(--color-primary); background: rgba(184,237,117,.1); }
+.state-closed { color: #e7a1a1; background: rgba(237,119,119,.1); }
+.event-format { display: inline-block; margin-top: 27px; color: var(--color-accent); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.event-card h2 { min-height: 58px; margin: 10px 0 22px; font-family: "Space Grotesk", sans-serif; font-size: 21px; letter-spacing: -.035em; }
+.event-card-meta { padding: 14px 0; display: flex; flex-direction: column; gap: 7px; border-top: 1px solid var(--color-border); color: var(--color-muted); font-size: 11px; }
+.event-card-meta strong { color: var(--color-text); font-size: 12px; }
+.event-card-bottom { padding-top: 14px; border-top: 1px solid var(--color-border); font-size: 13px; }
+.event-card-bottom a { color: var(--color-primary); font-size: 12px; font-weight: 700; }
+.pagination { margin-top: 32px; display: flex; justify-content: center; align-items: center; gap: 20px; font-size: 12px; }
+.empty-state { min-height: 260px; padding: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 1px dashed var(--color-border); border-radius: var(--radius-lg); background: rgba(255,255,255,.015); }
+.empty-icon { color: var(--color-primary); font-size: 34px; }
+.empty-state h2 { margin: 14px 0 4px; font-family: "Space Grotesk", sans-serif; }
+.empty-state p { color: var(--color-muted); font-size: 13px; }
+.notice { padding: 13px 15px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); background: rgba(255,255,255,.04); font-size: 12px; line-height: 1.6; }
+.notice-error { border-color: rgba(237,119,119,.35); color: #f0aaaa; background: rgba(237,119,119,.08); }
+.muted-text { color: var(--color-muted); font-size: 12px; }
+
+@media (max-width: 950px) { .filter-panel { grid-template-columns: repeat(2, 1fr); } .event-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 650px) { .page-container { width: calc(100% - 36px); } .filter-panel, .event-grid { grid-template-columns: 1fr; } }
