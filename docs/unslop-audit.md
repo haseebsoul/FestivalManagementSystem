@@ -1,0 +1,155 @@
+# Unslop Audit — Festival Management System
+
+Source checklist: [heydamir/unslop](https://github.com/heydamir/unslop), by Damir Sokolovsky, CC BY 4.0.  
+Read during Phase 0: `skills/unslop/SKILL.md` and `skills/unslop/references/signs.md`.
+
+## Direction
+
+- Product: the P27 festival portal for public visitors and four authenticated roles.
+- Character: collegiate, measured, rhythmic.
+- World: oat paper, emerald stage material and restrained coral light.
+- Moments: the folded ribbon hero and precise PKT registration-window data.
+- Signature: a clear PKT window/status marker with a coral live indicator.
+
+## Audit protocol
+
+For every screen, perform the nine passes in order: spacing, color, icons, copy, type, layout, details, visuals and motion. Then check responsive behavior, keyboard use, contrast, reduced motion and data honesty. A screen is marked PASS only after the rebuilt screen has been rendered and reviewed. Phase 0 does not mark any redesigned screen as passed.
+
+Status meanings:
+- `PENDING`: screen not rebuilt or not yet visually verified.
+- `PASS`: all checks have been run and evidence exists.
+- `BLOCKED`: tool/environment prevents a required verification. The remaining checks must not be represented as passed.
+
+## Screen checks
+
+### Public shell and navigation
+- [ ] PENDING — Spacing: header and footer align to the 4px grid; nav density and gutters are consistent.
+- [ ] PENDING — Color: oat/emerald surfaces remain neutral and coral is limited to meaningful actions/live state.
+- [ ] PENDING — Icons: one line-icon treatment; no emoji or mixed icon sizes.
+- [ ] PENDING — Copy: link labels describe destinations; no generic/hype copy or trailing punctuation on controls.
+- [ ] PENDING — Type: sentence-case UI labels and consistent display/body/mono families.
+- [ ] PENDING — Layout: desktop pill nav and mobile drawer preserve reading order and focus.
+- [ ] PENDING — Details: active-link, hover, focus, disabled and signed-in states are distinguishable.
+- [ ] PENDING — Visuals: logo assets are consistent in header, footer and dashboard.
+- [ ] PENDING — Motion: scroll surface, drawer and active indicator honor reduced motion.
+
+### Landing page — all seven bands
+- [ ] PENDING — Spacing: bands use consistent vertical rhythm and responsive gutters.
+- [ ] PENDING — Color: alternating oat/emerald areas retain the 60/30/10 balance.
+- [ ] PENDING — Icons: consistent line icons; no decorative emoji.
+- [ ] PENDING — Copy: claims describe only verified portal behavior.
+- [ ] PENDING — Type: Anton headlines, Manrope body and JetBrains Mono metadata where self-hosted assets are available.
+- [ ] PENDING — Layout: hero is asymmetrical; remaining bands vary density without repetitive card grids.
+- [ ] PENDING — Details: tabs, event states, registration windows and links are keyboard operable.
+- [ ] PENDING — Visuals: ribbon is a deliberate sculpture; event illustrations are local and deterministic.
+- [ ] PENDING — Motion: reveal, ribbon and marquees stop/settle under reduced motion.
+
+### Events directory
+- [ ] PENDING — Spacing: filters, result list and pagination share the grid.
+- [ ] PENDING — Color: status state is distinct without using coral for non-semantic decoration.
+- [ ] PENDING — Icons: search/controls use the same line icon style.
+- [ ] PENDING — Copy: empty/error/offline text explains the next useful action.
+- [ ] PENDING — Type: price/date/count formats are consistent and tabular.
+- [ ] PENDING — Layout: result grid collapses without page-level horizontal overflow.
+- [ ] PENDING — Details: URL query state, disabled pagination and clear filters work.
+- [ ] PENDING — Visuals: covers use local assets only; no false venue/seats fields.
+- [ ] PENDING — Motion: filter and loading transitions respect reduced motion.
+
+### Event details
+- [ ] PENDING — Spacing: event brief and registration rail have clear hierarchy.
+- [ ] PENDING — Color: open/closed/upcoming/success/error states use semantic tokens.
+- [ ] PENDING — Icons: consistent line icons only.
+- [ ] PENDING — Copy: labels distinguish registration windows from session timetable.
+- [ ] PENDING — Type: PKT metadata is consistently monospace.
+- [ ] PENDING — Layout: cover, summary and action fit all target widths.
+- [ ] PENDING — Details: signed-out, wrong-role, open, closed, full-response and not-found states are covered.
+- [ ] PENDING — Visuals: deterministic local cover art; no hotlinks.
+- [ ] PENDING — Motion: register/loading feedback does not shift surrounding layout.
+
+### Login
+- [ ] PENDING — Spacing: form column has consistent spacing and 420px maximum width.
+- [ ] PENDING — Color: coral is reserved for primary submit and errors.
+- [ ] PENDING — Icons: password visibility and errors use line icons.
+- [ ] PENDING — Copy: role selector describes routing intent, not permission.
+- [ ] PENDING — Type: display title and form labels are legible.
+- [ ] PENDING — Layout: split panel becomes a compact mobile header.
+- [ ] PENDING — Details: credentials, autocomplete, error associations and loading are complete.
+- [ ] PENDING — Visuals: brand/ribbon use the same local assets.
+- [ ] PENDING — Motion: focus/submit transitions are short and reduced-motion safe.
+
+### Registration
+- [ ] PENDING — Spacing: field groups and form actions follow a clear vertical rhythm.
+- [ ] PENDING — Color: strength/success use emerald; errors use coral.
+- [ ] PENDING — Icons: errors and password visibility use the common icon style.
+- [ ] PENDING — Copy: fields map exactly to the participant registration payload.
+- [ ] PENDING — Type: labels, hints and errors have readable hierarchy.
+- [ ] PENDING — Layout: fields fit the split layout and mobile width.
+- [ ] PENDING — Details: validation includes server rules and confirmation match.
+- [ ] PENDING — Visuals: split layout reuses the same logo and ribbon treatment.
+- [ ] PENDING — Motion: success and validation states avoid layout jumps.
+
+### Participant dashboard and profile
+- [ ] PENDING — Spacing: activity list and profile editor are grouped without card-in-card nesting.
+- [ ] PENDING — Color: state and validation colors are semantic.
+- [ ] PENDING — Icons: navigation and form icons use one line set.
+- [ ] PENDING — Copy: unavailable conflict/session data is named plainly.
+- [ ] PENDING — Type: registration times and counts use consistent mono formatting.
+- [ ] PENDING — Layout: dashboard and profile work at all target widths.
+- [ ] PENDING — Details: save, error, empty, loading and unsaved-change states work.
+- [ ] PENDING — Visuals: activity rows represent real registrations only.
+- [ ] PENDING — Motion: save/menu/row motion respects reduced motion.
+
+### Organizer dashboard, management and editor
+- [ ] PENDING — Spacing: KPI strip, portfolio table and editor fields align consistently.
+- [ ] PENDING — Color: the two-overlapping-workshops rule warning is the only persistent business-rule coral callout.
+- [ ] PENDING — Icons: publish/edit/create actions use consistent icons.
+- [ ] PENDING — Copy: server remains final authority for the workshop limit.
+- [ ] PENDING — Type: registration windows, capacity, fee and registration count are consistent.
+- [ ] PENDING — Layout: table and editor are usable on narrow screens.
+- [ ] PENDING — Details: create/edit/publish/unpublish states reflect real API outcomes.
+- [ ] PENDING — Visuals: portfolio shows only organizer-owned server rows.
+- [ ] PENDING — Motion: drawer/editor/status transitions avoid layout animation.
+
+### Admin dashboard, users and festival
+- [ ] PENDING — Spacing: KPI sections, table and configuration form have clear hierarchy.
+- [ ] PENDING — Color: role/status colors are restrained and semantically grounded.
+- [ ] PENDING — Icons: lock/status/table icons are consistent.
+- [ ] PENDING — Copy: date lock is described as automatic and permanent after first publication.
+- [ ] PENDING — Type: IDs/counts/dates use tabular mono values.
+- [ ] PENDING — Layout: dashboard, user table and festival form remain responsive.
+- [ ] PENDING — Details: role filters, client pagination, forward-only clock and errors work.
+- [ ] PENDING — Visuals: no fake activity, no unsourced KPI or timeline.
+- [ ] PENDING — Motion: confirmation/dialog feedback honors reduced motion.
+
+### Judge workspace
+- [ ] PENDING — Spacing: identity and pending capability areas are visually separated.
+- [ ] PENDING — Color: muted pending state; no fake success or score colors.
+- [ ] PENDING — Icons: one line-icon family.
+- [ ] PENDING — Copy: identity verification and unavailable evaluation queue are explicit.
+- [ ] PENDING — Type: identity values are readable and consistent.
+- [ ] PENDING — Layout: identity and pending areas fit mobile and desktop.
+- [ ] PENDING — Details: loading, error and authenticated identity states work.
+- [ ] PENDING — Visuals: no fabricated submissions or scores.
+- [ ] PENDING — Motion: loading feedback stops under reduced motion.
+
+### Not found
+- [ ] PENDING — Spacing: 404 composition uses the same site gutters.
+- [ ] PENDING — Color: uses project tokens only.
+- [ ] PENDING — Icons: line icon only or none.
+- [ ] PENDING — Copy: concise and specific to the programme.
+- [ ] PENDING — Type: 404 display treatment matches the brand.
+- [ ] PENDING — Layout: message and home action fit all target widths.
+- [ ] PENDING — Details: catch-all route and home link work.
+- [ ] PENDING — Visuals: local ribbon asset; no generic placeholder.
+- [ ] PENDING — Motion: no nonessential loop.
+
+## Phase 0 baseline observations
+
+- Current visual selectors use the `p27-` namespace rather than the required `fms-` prefix.
+- Existing palette tokens differ from the requested Oat/Emerald/Coral swatches.
+- `global.css` imports Google Fonts remotely; this must be removed when self-hosted fonts can be supplied.
+- Current hero uses a campus SVG rather than the requested ribbon sculpture.
+- Several files in older `components/common`, `components/layout`, `components/events`, `components/forms` and duplicate page folders are zero-byte legacy files; imports must be checked before cleanup.
+- Existing public API-down notice was observed in the open local preview; API-dependent features need explicit loading/error/offline states.
+- No screen is marked PASS at Phase 0. Visual pass/fail requires the rebuilt screens to be rendered and checked.
+- Screenshot and 4-width overflow verification are currently BLOCKED by the lack of a controllable local project checkout/browser in this execution environment.

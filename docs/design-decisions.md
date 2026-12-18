@@ -1,0 +1,100 @@
+# Design Decisions and Execution Record
+
+## Product direction
+
+- **Product:** The P27 University Technology Festival portal connects public event discovery with participant registration and the operations performed by organizers, administrators and judges.
+- **Character:** collegiate, measured, rhythmic.
+- **World:** pale oat paper, deep emerald stage material and restrained coral stage light.
+- **Moments:** the folded ribbon sculpture in the hero; precise event-window and PKT status information in the product.
+- **Signature:** a compact PKT time/window marker with a coral live indicator.
+
+## Verified repository baseline
+
+- Repository: `haseebsoul/FestivalManagementSystem`
+- Branch: `refactor/festival-frontend`
+- Base SHA: `e4f0f63c6028a100e5946ff86469ea4b4333ea1c`
+- Frontend uses Vite `^8.4.4`, React `^19.3.1`, React DOM `^19.3.1`, and React Router `^8.5.5`. The build script is `vite build`.
+- The branch has no `vite.config.js` and no checked-in `.github/workflows` directory in the inspected tree.
+- The current `App.jsx` has route paths listed in `docs/spec/spec.md`.
+- `main.jsx` imports `design-system.css`, `global.css`, then `pages.css`. It is protected and must stay unchanged. New design tokens will additionally load via `App.jsx` so new rules can override legacy page CSS.
+- `pages.css` is present and must stay in the repository.
+
+## Backend contract decisions
+
+### Authentication: session + CSRF, not JWT
+
+The current server creates an Express session with an HttpOnly cookie. The API client uses `credentials: "include"`, gets a CSRF token from `/auth/csrf-token`, and sends `X-CSRF-Token` for mutations. `AuthContext` exposes `user`, `loading`, `login`, `register`, `logout` and `refreshUser`. There is no frontend JWT/local-storage flow. The UI will use this contract exactly; it will not add a JWT layer.
+
+### Festival duration: three days, not five
+
+The Festival model stores only `firstFestivalDate`. The backend's festival logic treats the event as a three-consecutive-calendar-day festival (first day through first day plus two days), and existing project behavior/documentation describes it as a three-day festival. The five-day rail text in the new brief conflicts with that source of truth. Decision: show Day 01–Day 03 from the configured festival data. Do not invent Day 04 or Day 05.
+
+### Date lock: server-owned and automatic
+
+The backend locks dates automatically by setting `datesLockedAt` when the first event is published. Festival routes expose GET, PUT and forward-only clock PATCH; there is no manual lock endpoint and no unlock endpoint. Decision: display the authoritative read-only locked/editable state. Do not ship a lock toggle, typed LOCK confirmation or unlock control that cannot call a real API operation.
+
+### Schedule conflicts: insufficient schedule data
+
+The participant dashboard returns registration rows and registration `openingAt`/`closingAt` windows. It does not return workshop session start/end timestamps or schedule-conflict flags. Those timestamps are registration windows, not a verified event timetable. Decision: show registrations and their registration windows; state clearly that session-conflict information is not supplied. Do not show a calculated conflict count or a false all-clear.
+
+### Judge capability: identity only
+
+The only judge route is authenticated `GET /api/judge/me`, returning id, name, email and role. No evaluation queue, submission retrieval, scoring or feedback API exists. Decision: identity plus a pending-backend state only.
+
+### Public event fields and featured events
+
+The public event serializer returns id, code, title, description, format, capacity, fee, openingAt, closingAt and derived state. The public detail response additionally includes organizerName. It does not return cover-image URL, location, registrationCount, seats remaining, track/category, or actual session times. Decision: use local deterministic SVG/WebP covers, show only returned metadata, and omit seat/location/track/session claims.
+
+The `/home` endpoint returns festival metadata, published event count and up to three upcoming deadlines; it does not return a featured-events collection. Decision: fetch the first page of the existing public event directory for event cards rather than treating deadline summaries as event-card records.
+
+### Admin data
+
+The admin user-list endpoint accepts search and role filters but has no pagination parameters. It returns the complete filtered list and total count. Decision: client-side pagination is allowed after loading the real list. Admin account creation supports Organizer and Judge only; no role-edit endpoint exists.
+
+### Organizer event creation
+
+Organizer routes support dashboard, event list/search, create, get one, update, publish and unpublish. New event editing is currently embedded inside `/organizer/events`; no separate `/organizer/events/new` route exists. Decision: keep the Create Event action inside Manage Events rather than invent a route.
+
+### Festival clock and current time
+
+The stored `festivalClockAt` is authoritative for event registration state. The browser's current clock is a separate device-time display. Decision: label the topbar/hero wall clock as live PKT and use returned festivalClockAt for registration status and schedule lifecycle. Do not silently substitute one for the other.
+
+## Tooling and fallback record
+
+### Spec Kit
+
+- Read the current `github/spec-kit` README.
+- Python 3.13.5 and uv 0.10.0 are present in the execution container.
+- Attempted `uv tool install specify-cli`; installation failed because the execution container could not resolve `pypi.org`.
+- The GitHub repository could not be cloned from the container because it could not resolve `github.com`.
+- **Fallback used:** hand-authored equivalent constitution, specification, plan and task artifacts under `docs/spec/`, following the SDD artifact flow. The CLI was not installed or run.
+
+### Unslop
+
+- Read `heydamir/unslop` README, `skills/unslop/SKILL.md` and `references/signs.md` through GitHub.
+- The skill is distributed for Claude Code, Codex and Google Antigravity; it is not an available callable review plugin in this runtime.
+- **Fallback used:** apply the published audit signs and nine-pass checklist manually and record per-screen outcomes in `docs/unslop-audit.md`. Do not claim the skill executable ran.
+- Credit retained here: Unslop by Damir Sokolovsky, CC BY 4.0 — https://github.com/heydamir/unslop
+
+### Terminal, build and screenshots
+
+- The execution container starts at `/`; it does not contain `D:\Projects\FestivalManagementSystem` or a checked-out project under `/mnt/data`.
+- A direct Git clone failed due DNS resolution failure for `github.com`.
+- The browser connector can read an already-open localhost preview tab at `http://localhost:4173/#schedule`, but it exposes no navigation/control or screenshot-capture action.
+- A local tab exists for the deployed Vercel site. The local browser text indicates the API was unreachable in that preview at inspection time; this is not proof of a code defect or a successful API test.
+- Playwright was not installed; `npx --no-install playwright --version` did not complete before timeout. No Chromium executable was detected by the shell probe.
+- **Fallback available:** inspect the live preview through the browser connector for text/DOM-level observations and use GitHub/Vercel commit status after each commit. DOM overflow and screenshot checks remain unverified until a controllable local browser/terminal is available. Never mark those checks as passed without evidence.
+
+### Dependencies and assets
+
+- Current frontend dependencies do not include Fontsource, lucide-react, framer-motion, three, @react-three/fiber or @react-three/drei.
+- No package installation or package-lock mutation was made because npm registry DNS is unavailable in the execution container.
+- **Fallback chosen for implementation unless dependencies become installable:** authored inline SVG icons, CSS transform/opacity motion, and layered SVG ribbon Route C. Prefer a usable free/authorized Adobe Stock or Adobe Firefly asset if one can be retrieved and committed without unapproved paid usage.
+- Existing local SVG assets are in `frontend/src/assets/`; existing asset README must be updated when the final set is complete.
+- Raster asset transfer still needs a verified byte-download/commit path; do not claim raster assets were added until repository files exist.
+
+## Initial phase record
+
+- Phase: 0 — Recon and specification
+- Status: repository audit completed; SDD artifacts authored by hand.
+- Outstanding verification: local npm build, controlled Playwright screenshots at the four target widths, and DOM overflow checks.
