@@ -29,3 +29,5 @@
 .fms-schedule-loading{padding:24px 0;color:var(--ink-400);font-size:13px}
 @media(max-width:900px){.fms-schedule-band{padding:var(--fms-space-16) 0}.fms-registration-row{grid-template-columns:1fr auto;gap:8px}.fms-registration-row>.fms-pkt-time{grid-column:1}.fms-registration-row>.fms-status-badge{grid-column:2;grid-row:1/3}}
 @media(max-width:600px){.fms-schedule-band{padding:52px 0}.fms-schedule-band__header{align-items:flex-start;flex-direction:column}.fms-schedule-band__controls{align-self:flex-end}.fms-registration-windows{margin-top:32px}.fms-registration-windows__heading{align-items:flex-start;flex-direction:column;gap:5px}}
+
+.fms-schedule-day__date-unset{display:block;color:var(--ink-400);font-family:var(--fms-font-mono);font-size:10px;letter-spacing:.07em}

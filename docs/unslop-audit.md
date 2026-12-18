@@ -182,3 +182,11 @@ Status meanings:
 - Queue, scoring and feedback are explicitly pending-backend; no example submissions, score values or progress metrics are rendered.
 - Closing CTA links to existing Login and Registration paths. No email/contact address is invented. The timezone notice is explicit.
 - The rendered nine-pass audit, reduced-motion screenshot review and 4-width overflow tests remain BLOCKED.
+
+
+## Landing data-integrity corrections
+
+- [x] Programme marquee no longer states unexposed track or delivery-format categories.
+- [x] LIVE day marker reads the returned festivalClockAt calendar date, not the browser clock.
+- [x] Three day labels remain visible while the first festival date is not configured.
+- [x] Transport failures are classified separately from server/API errors.

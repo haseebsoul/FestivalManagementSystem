@@ -116,3 +116,10 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - The scene uses CSS pointer parallax and a slow transform animation. Live WebGL/Three.js was not used because its packages could not be installed without npm access.
 - Mobile navigation implements a focus cycle, Escape handling, backdrop dismissal, body scroll lock and close on navigation selection.
 - Visual screenshot review and four-width overflow checks remain blocked by the read-only browser connection. No screen is marked as Unslop PASS until rendered evidence is available.
+
+
+## Landing-band data integrity correction
+
+- The feature marquee now lists only returned programme formats (Workshop and Competition), publication/registration concepts and existing portal workspaces. Unsupported categories such as Hybrid, In person, Talks and Exhibitions are not presented as actual event taxonomy.
+- The schedule LIVE marker follows the backend-simulated `festivalClockAt`, not the visitor's device date. The schedule rail retains Day 01–Day 03 labels even when a successful `/home` response has no configured first date.
+- API offline detection checks network/transport failures as well as `navigator.onLine`.
