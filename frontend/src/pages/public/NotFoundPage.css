@@ -1,0 +1,37 @@
+.p27-not-found {
+  width: min(760px, calc(100% - 40px));
+  min-height: 58vh;
+  margin-inline: auto;
+  padding-block: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.p27-not-found > span {
+  color: var(--emerald-main);
+  font: 700 9px var(--font-mono);
+  letter-spacing: .12em;
+}
+
+.p27-not-found h1 {
+  margin: 18px 0 12px;
+  color: var(--emerald-deep);
+  font: 800 clamp(36px, 6vw, 62px)/1.03 var(--font-display);
+  letter-spacing: -.065em;
+}
+
+.p27-not-found p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.p27-not-found a {
+  margin-top: 15px;
+  color: var(--coral-text);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+}

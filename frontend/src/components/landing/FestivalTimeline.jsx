@@ -2,10 +2,8 @@ import "./FestivalTimeline.css";
 
 const DAYS = [
   { title: "Opening & orientation", note: "Welcome and festival briefing" },
-  { title: "Workshops & learning", note: "Hands-on technical sessions" },
-  { title: "Competitions", note: "Build, solve, and compete" },
-  { title: "Demos & judging", note: "Present work and evaluate entries" },
-  { title: "Closing & recognition", note: "Festival close and acknowledgements" }
+  { title: "Workshops & competitions", note: "Hands-on sessions, builds, and challenges" },
+  { title: "Demos & closing", note: "Presentations, judging, and recognition" }
 ];
 
 function dateForDay(firstDate, offset) {
@@ -37,18 +35,18 @@ export default function FestivalTimeline({ home, loading }) {
       <div className="p27-timeline__heading">
         <div>
           <span className="p27-timeline__eyebrow">FESTIVAL RUN / P27</span>
-          <h2>Five days of ideas in motion.</h2>
+          <h2>Three days of ideas in motion.</h2>
         </div>
         <p>
           {loading
             ? "Loading festival dates…"
             : firstDate
-              ? `Programme begins ${dateForDay(firstDate, 0)} · Pakistan Standard Time`
+              ? `Programme runs ${dateForDay(firstDate, 0)} – ${dateForDay(firstDate, 2)} · Pakistan Standard Time`
               : "Festival dates will appear after the administrator configures the programme."}
         </p>
       </div>
 
-      <div className="p27-timeline__viewport" tabIndex="0" aria-label="Festival schedule timeline">
+      <div className="p27-timeline__viewport" tabIndex="0" aria-label="Three-day festival schedule timeline">
         <ol className="p27-timeline__track">
           {DAYS.map((day, index) => (
             <li className="p27-timeline__day" key={day.title}>
@@ -65,7 +63,7 @@ export default function FestivalTimeline({ home, loading }) {
       </div>
 
       <div className="p27-timeline__footer">
-        <span>PROGRAMME DETAILS ARE SUBJECT TO PUBLISHED EVENT WINDOWS</span>
+        <span>PROGRAMME DETAILS FOLLOW PUBLISHED EVENT WINDOWS</span>
         <span>TIMEZONE / ASIA-KARACHI</span>
       </div>
     </section>
