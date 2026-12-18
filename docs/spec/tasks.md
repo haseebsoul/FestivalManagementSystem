@@ -41,13 +41,13 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 
 ## Phase 3 — Landing bands 2–7
 
-- [ ] Build four-role How It Works tabs and honest previews.
-- [ ] Build six real feature descriptions and two marquees.
+- [x] Build four-role How It Works tabs and honest previews.
+- [x] Build six real feature descriptions and two marquees.
 - [ ] Build featured events from the actual event API.
 - [ ] Build configured three-day schedule representation without inventing session slots.
 - [ ] Build signed-out/signed-in judge identity states and pending evaluation roadmap.
 - [ ] Build closing CTA and footer links/contact logic.
-- [ ] Build, screenshot and audit after each two-band group.
+- [!] Build, screenshot and audit after each two-band group — local build/browser verification unavailable.
 
 ## Phase 4 — Events pages
 

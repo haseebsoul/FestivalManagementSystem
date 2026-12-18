@@ -159,3 +159,10 @@ Status meanings:
 
 - Public shell and hero source were reviewed for token use, hierarchy, keyboard focus, navigation states, responsive breakpoints and reduced-motion behavior.
 - A visual screenshot pass and target-width overflow pass could not be performed through the read-only browser connector. These screens remain PENDING, not PASS.
+
+
+## Phase 3 — Bands 2–3 source review record
+
+- How It Works: role selector semantics, arrow navigation, focus handling, honest role descriptions, and an explicitly illustrative non-data preview were checked in source.
+- Features: copy was checked against route and service behavior; session-conflict functionality is described as unavailable because the API does not expose session timetable fields. Motion details use transform/opacity and include reduced-motion overrides.
+- Rendered nine-pass review and 375/768/1280/1440 overflow checks remain BLOCKED. Do not mark either band PASS until screenshot evidence is available.

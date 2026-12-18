@@ -1,0 +1,26 @@
+.fms-features-band{padding:var(--fms-space-24) 0;background:var(--emerald-900);color:var(--oat-050);overflow:hidden}
+.fms-features-band__heading .fms-section-header__eyebrow{color:var(--emerald-200)}
+.fms-features-band__heading h2{max-width:850px;color:var(--oat-050)}
+.fms-features-band__heading p{color:var(--oat-200)}
+.fms-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:48px;border-top:1px solid rgb(248 247 243 / 22%);border-left:1px solid rgb(248 247 243 / 22%)}
+.fms-feature-tile{position:relative;min-height:280px;padding:25px 26px 24px;border-right:1px solid rgb(248 247 243 / 22%);border-bottom:1px solid rgb(248 247 243 / 22%);display:flex;flex-direction:column;align-items:flex-start}
+.fms-feature-tile--1,.fms-feature-tile--4{background:rgb(248 247 243 / 3%)}
+.fms-feature-tile__top{width:100%;display:flex;align-items:center;justify-content:space-between;color:var(--coral-400)}
+.fms-feature-tile__top span{font-size:10px;color:var(--emerald-200)}
+.fms-feature-tile h3{max-width:290px;margin:24px 0 8px;color:var(--oat-050);font-size:20px;line-height:1.2}
+.fms-feature-tile p{max-width:330px;margin:0;color:var(--oat-200);font-size:13px;line-height:1.6}
+.fms-feature-visual{position:relative;display:flex;align-items:center;gap:7px;width:100%;min-height:34px;margin-top:auto;padding-top:20px;overflow:hidden}
+.fms-feature-visual--search span{height:7px;border-radius:6px;background:var(--emerald-500);animation:fms-feature-sweep 3s ease-in-out infinite}
+.fms-feature-visual--search span:nth-child(1){width:37%}.fms-feature-visual--search span:nth-child(2){width:23%;animation-delay:280ms}.fms-feature-visual--search span:nth-child(3){width:17%;animation-delay:560ms}
+.fms-feature-visual--register{gap:10px}.fms-feature-visual--register i{width:8px;height:8px;border-radius:50%;background:var(--coral-500)}.fms-feature-visual--register b{font-size:10px;color:var(--oat-200);font-weight:500}.fms-feature-visual--register em{width:6px;height:6px;margin-left:auto;border:1px solid var(--emerald-200);border-radius:50%}
+.fms-feature-visual--schedule{align-items:flex-end;gap:6px}.fms-feature-visual--schedule i{width:12%;height:13px;border:1px solid var(--emerald-200);border-radius:3px}.fms-feature-visual--schedule i:nth-child(2){height:22px;background:rgb(232 115 78 / 12%)}.fms-feature-visual--schedule span{font-size:8px;letter-spacing:.05em;color:var(--emerald-200)}
+.fms-feature-visual--overlap{align-items:flex-start;flex-direction:column;gap:4px}.fms-feature-visual--overlap i{display:block;width:52%;height:5px;border-radius:5px;background:var(--emerald-500)}.fms-feature-visual--overlap i:nth-child(2){width:66%;background:var(--coral-400)}.fms-feature-visual--overlap i:nth-child(3){width:44%}
+.fms-feature-visual--lock i{width:25px;height:20px;border:2px solid var(--emerald-200);border-radius:5px}.fms-feature-visual--lock span{width:3px;height:3px;border-radius:50%;background:var(--coral-400);margin-left:-16px;margin-top:3px}
+.fms-feature-visual--time i{width:23px;height:23px;border:1px solid var(--emerald-200);border-radius:50%;position:relative}.fms-feature-visual--time i:after{content:"";position:absolute;left:10px;top:4px;width:1px;height:7px;background:var(--coral-400);transform-origin:bottom;animation:fms-clock-tick 8s linear infinite}.fms-feature-visual--time b{width:65%;height:1px;background:var(--emerald-500)}
+.fms-feature-marquees{display:grid;gap:8px;margin-top:48px}
+.fms-feature-marquees__label{padding-top:14px;color:var(--emerald-200);font-size:9px;letter-spacing:.12em}
+@keyframes fms-feature-sweep{50%{transform:translateX(10px);opacity:.65}}
+@keyframes fms-clock-tick{to{transform:rotate(360deg)}}
+@media(max-width:900px){.fms-features-band{padding:var(--fms-space-16) 0}.fms-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.fms-features-band{padding:52px 0}.fms-feature-grid{grid-template-columns:1fr;margin-top:32px}.fms-feature-tile{min-height:235px;padding:22px}.fms-feature-tile h3{margin-top:18px;font-size:18px}}
+@media(prefers-reduced-motion:reduce){.fms-feature-visual--search span,.fms-feature-visual--time i:after{animation:none}}
