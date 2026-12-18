@@ -80,7 +80,7 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [ ] Do not claim conflict detection when API has no schedule/conflict fields.
 - [ ] Rebuild profile editor using name/university only.
 - [ ] Add adjacent CSS for ParticipantNavigation if it is used.
-- [ ] Build, screenshot and audit before commit.
+- [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ### Organizer
 - [ ] Rebuild dashboard from real summary/events.

@@ -123,3 +123,8 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - The feature marquee now lists only returned programme formats (Workshop and Competition), publication/registration concepts and existing portal workspaces. Unsupported categories such as Hybrid, In person, Talks and Exhibitions are not presented as actual event taxonomy.
 - The schedule LIVE marker follows the backend-simulated `festivalClockAt`, not the visitor's device date. The schedule rail retains Day 01–Day 03 labels even when a successful `/home` response has no configured first date.
 - API offline detection checks network/transport failures as well as `navigator.onLine`.
+
+
+## Phase 7 — Participant navigation inventory
+
+- The current repository tree contains no `ParticipantNavigation.jsx` file. A separate participant-only nav component is therefore not preserved or created; Participant Dashboard/Profile navigation is provided by the shared role-aware DashboardLayout.

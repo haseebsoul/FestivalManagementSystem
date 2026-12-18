@@ -1,140 +1,106 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiRequest } from "../../../services/api";
 import { useAuth } from "../../../context/AuthContext";
+import { unwrap } from "../../../utils/publicPageUtils";
 import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
-import { formatDate, unwrap } from "../../../utils/publicPageUtils";
+import Button from "../../../components/ui/Button";
+import Icon from "../../../components/ui/Icon";
+import { PktTime, Skeleton, StateBanner, StatBlock, StatusBadge } from "../../../components/ui/DataPrimitives";
 import "./Dashboard.css";
 
-function hasScheduleConflict(registration) {
-  return Boolean(
-    registration?.scheduleConflict ||
-    registration?.conflict ||
-    (Array.isArray(registration?.conflicts) && registration.conflicts.length)
-  );
+function isOffline(error){
+  return (typeof navigator!=="undefined"&&!navigator.onLine)||error instanceof TypeError;
 }
 
-export default function ParticipantDashboard() {
-  const { user } = useAuth();
-  const [dashboard, setDashboard] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+export default function ParticipantDashboard(){
+  const {user}=useAuth();
+  const [dashboard,setDashboard]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [offline,setOffline]=useState(false);
 
-  useEffect(() => {
-    let active = true;
-    apiRequest("/participant/dashboard")
-      .then((response) => {
-        if (active) setDashboard(unwrap(response));
-      })
-      .catch((err) => {
-        if (active) setError(err.message || "Participant data could not be loaded.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const loadDashboard=useCallback(async(signal)=>{
+    setLoading(true);setError("");setOffline(false);
+    try{
+      const response=await apiRequest("/participant/dashboard",{signal});
+      setDashboard(unwrap(response)||null);
+    }catch(requestError){
+      if(requestError.name==="AbortError")return;
+      setError(requestError.message||"Participant registrations could not be loaded.");
+      setOffline(isOffline(requestError));
+    }finally{if(!signal?.aborted)setLoading(false);}
+  },[]);
 
-    return () => { active = false; };
-  }, []);
+  useEffect(()=>{
+    const controller=new AbortController();
+    loadDashboard(controller.signal);
+    return ()=>controller.abort();
+  },[loadDashboard]);
 
-  const registrationData =
-    dashboard?.registrations ||
-    dashboard?.events ||
-    dashboard?.myRegistrations ||
-    [];
-  const registrations = Array.isArray(registrationData) ? registrationData : [];
-  const hasConflictData = registrations.some((item) => {
-    const event = item.event || item.eventId || item;
-    return [item, event].some((record) =>
-      ["scheduleConflict", "conflict", "conflicts"].some((key) =>
-        Object.prototype.hasOwnProperty.call(record || {}, key)
-      )
-    );
-  });
-  const conflictCount = registrations.filter((item) => {
-    const event = item.event || item.eventId || item;
-    return hasScheduleConflict(item) || hasScheduleConflict(event);
-  }).length;
-  const total = dashboard?.totalRegistrations ?? registrations.length;
+  const raw=dashboard?.events??[];
+  const events=Array.isArray(raw)?raw:[];
+  const registrationCount=dashboard?.totalRegistrations??events.length;
+  const upcomingCount=events.filter(event=>event.state==="Upcoming").length;
 
   return (
     <DashboardLayout>
-      <div className="p27-page-heading">
-        <span>PARTICIPANT / OVERVIEW</span>
-        <h1>Your festival activity.</h1>
-        <p>Review your registrations and keep track of upcoming event windows.</p>
+      <div className="fms-participant-dashboard">
+        <header className="fms-workspace-heading">
+          <span className="fms-mono">PARTICIPANT / OVERVIEW</span>
+          <h1>Your festival activity.</h1>
+          <p>{user?.name?"Welcome back, "+user.name+". ":""}Review your registrations and their official Pakistan-time windows.</p>
+        </header>
+
+        {loading&&<div className="fms-workspace-loading" aria-label="Loading participant dashboard"><Skeleton width="35%" height={11}/><Skeleton width="100%" height={64}/><Skeleton width="100%" height={190}/></div>}
+        {!loading&&error&&<StateBanner type={offline?"offline":"error"} title="Participant data is unavailable" onRetry={()=>loadDashboard()}>{error}</StateBanner>}
+
+        {!loading&&!error&&dashboard&&<>
+          <section className="fms-participant-stats" aria-label="Registration summary">
+            <StatBlock label="Registered events" value={registrationCount}/>
+            <StatBlock label="Upcoming windows" value={upcomingCount}/>
+            <div className="fms-participant-stats__context"><span className="fms-mono">ACCOUNT</span><strong>{user?.email||"Authenticated participant"}</strong></div>
+          </section>
+
+          <section className="fms-participant-events" aria-labelledby="fms-participant-events-title">
+            <div className="fms-workspace-section-heading">
+              <div><span className="fms-mono">YOUR ACTIVITY</span><h2 id="fms-participant-events-title">My registered events.</h2></div>
+              <Button as={Link} to="/events" variant="outline" size="sm" iconAfter="arrow-up-right">Browse events</Button>
+            </div>
+
+            {events.length===0&&<StateBanner type="empty" title="No registrations yet">Your registered events will appear here after you complete registration through the event directory.<Button as={Link} to="/events" variant="secondary" size="sm">Explore events</Button></StateBanner>}
+
+            {events.length>0&&<div className="fms-participant-event-list">
+              {events.map((event,index)=>{
+                const code=event.code||event.id;
+                return <article className="fms-participant-event-row" key={event.registrationId||event._id||code||index}>
+                  <div className="fms-participant-event-row__identity">
+                    <span className="fms-mono">{code||"EVENT"}</span>
+                    <h3>{event.title||"Registered event"}</h3>
+                    <small>{event.format||"Festival event"}{event.fee===0?" · No registration fee":""}</small>
+                  </div>
+                  <div className="fms-participant-event-row__window">
+                    <span className="fms-mono">REGISTRATION WINDOW</span>
+                    <PktTime start={event.openingAt} end={event.closingAt}/>
+                  </div>
+                  <div className="fms-participant-event-row__state">
+                    <StatusBadge status={event.state||"Status unavailable"}/>
+                    {event.registeredAt&&<small>Registered <PktTime value={event.registeredAt}/></small>}
+                  </div>
+                  {code&&<Link className="fms-participant-event-row__link" to={"/events/"+encodeURIComponent(code)} aria-label={"View "+(event.title||"event")+" details"}><Icon name="arrow-up-right" size={17}/></Link>}
+                </article>;
+              })}
+            </div>}
+          </section>
+
+          <section className="fms-participant-conflicts" aria-labelledby="fms-participant-conflicts-title">
+            <div><span className="fms-mono">SCHEDULE CHECK</span><h2 id="fms-participant-conflicts-title">Registration conflicts.</h2></div>
+            <StateBanner type="pending-backend" title="Session conflict detection is not available">
+              The participant API returns registration windows, not session start and end times. Those windows cannot be used to determine whether two sessions overlap.
+            </StateBanner>
+          </section>
+        </>}
       </div>
-
-      {error && <div className="p27-page-alert" role="alert">{error}</div>}
-
-      <section className="p27-participant-metrics" aria-label="Participant summary">
-        <div>
-          <span>REGISTERED EVENTS</span>
-          <strong>{loading ? "—" : total}</strong>
-        </div>
-        <div>
-          <span>ACADEMIC DIVISION</span>
-          <strong>{dashboard?.academicDivision || dashboard?.division || user?.academicDivision || "—"}</strong>
-        </div>
-        <div>
-          <span>SCHEDULE CONFLICTS</span>
-          <strong>{loading || !hasConflictData ? "—" : conflictCount}</strong>
-        </div>
-      </section>
-
-      <section className="p27-participant-registrations">
-        <div className="p27-page-section-heading">
-          <div>
-            <span>YOUR ACTIVITY</span>
-            <h2>My registrations</h2>
-          </div>
-          <Link to="/events">Browse events ↗</Link>
-        </div>
-
-        {loading && <p className="p27-page-muted">Loading your registrations…</p>}
-
-        {!loading && registrations.length === 0 && (
-          <div className="p27-page-empty">
-            <span>NO REGISTRATIONS YET</span>
-            <h3>Your festival schedule starts here.</h3>
-            <p>Browse the published event directory to find a workshop or competition.</p>
-            <Link to="/events">Explore the event directory ↗</Link>
-          </div>
-        )}
-
-        {!loading && registrations.length > 0 && (
-          <div className="p27-registration-list">
-            {registrations.map((item, index) => {
-              const event = item.event || item.eventId || item;
-              const code = event.code || item.code;
-              const conflict = hasScheduleConflict(item) || hasScheduleConflict(event);
-
-              return (
-                <article className="p27-registration-row" key={item._id || code || index}>
-                  <div className="p27-registration-row__title">
-                    <span>{code || "EVENT"}</span>
-                    <h3>{event.title || item.title || "Registered event"}</h3>
-                    <small>{event.format || item.format || "Festival event"}</small>
-                  </div>
-                  <div>
-                    <span>REGISTRATION</span>
-                    <strong>{item.state || event.state || "Confirmed"}</strong>
-                  </div>
-                  <div>
-                    <span>REGISTERED ON</span>
-                    <strong>{formatDate(item.registeredAt || item.createdAt)}</strong>
-                  </div>
-                  {conflict && (
-                    <div className="p27-registration-conflict" role="status">
-                      Schedule conflict reported by server
-                    </div>
-                  )}
-                  {code && <Link to={`/events/${encodeURIComponent(code)}`}>Details ↗</Link>}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
     </DashboardLayout>
   );
 }

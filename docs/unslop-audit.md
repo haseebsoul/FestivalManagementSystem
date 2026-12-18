@@ -215,3 +215,12 @@ Status meanings:
 - Sidebar navigation uses real role names from AuthContext, local icons, active route state, reduced-motion overrides, and desktop fixed layout. Tablet/mobile uses a slide-over with backdrop, Escape, focus containment, body scroll lock and route-change close.
 - Topbar clock is formatted with Asia/Karachi and includes a PKT suffix. Both sidebar and topbar provide the existing AuthContext logout action.
 - Visual drawer, keyboard and 4-width overflow checks remain BLOCKED by the read-only browser. Shell remains PENDING visual audit.
+
+
+## Phase 7 — Participant workspace source review
+
+- Dashboard summary numbers come from `totalRegistrations` and the returned event list. Upcoming count is labelled as registration windows, not scheduled sessions.
+- The registration list renders event code, title, format, state and registration opening/closing times from the participant dashboard payload.
+- The conflict panel remains pending-backend because the participant contract has no session start/end or overlap collection. No conflict count is invented.
+- Profile GET/PATCH uses the existing API. Only name and university are editable; email and academic division are read-only.
+- Rendered visual checks and viewport overflow checks are still BLOCKED.
