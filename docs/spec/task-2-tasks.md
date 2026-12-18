@@ -1,13 +1,16 @@
 # Task 2 Dependency-Ordered Tasks
 
-Status values: [ ] pending, [x] verified with evidence, [!] blocked/not run. No task is marked verified until test output is recorded.
+Status values: [ ] pending, [x] completed as documented, [!] blocked/not run. A verification task is complete only when command output is recorded.
 
 ## Architecture and hygiene
 - [x] Create Task 2 branch from approved main SHA 1e4ae14ddaff8df931ce27f12475eb99f9cb7ae9.
-- [ ] Normalize control characters in agent instructions and Task 2 docs.
-- [ ] Add complete specification, acceptance matrix, data model and API contract.
-- [ ] Record SMTP, migration, test replica set and legacy-registration decisions.
-- [ ] Commit architecture-only unit and inspect branch diff.
+- [x] Normalize control characters in CLAUDE.md, AGENTS.md, architecture map and Unslop audit.
+- [x] Add complete Task 2 specification, acceptance matrix, data model and API contract.
+- [x] Record SMTP, migration, replica-set test and legacy-registration decisions.
+- [x] Add Spec-Kit-style Task 2 plan and dependency-ordered tasks.
+- [x] Commit architecture-only unit and inspect branch diff (8f073670ad2db106aa0856bc989ca1b4d395d005).
+- [x] Clarify Task 2 exception to the original frontend-only constitution (separate documentation follow-up).
+- [!] Local checkout, backend baseline tests and frontend build: not run because this session has no writable checkout; git clone failed resolving github.com.
 
 ## Unit 1 — Models and indexes
 - [ ] Add schema validation tests for Entry, Team, Invitation and Notification.

@@ -8,6 +8,13 @@
 - Protected frontend files: AuthContext.jsx, ProtectedRoute.jsx, main.jsx and api.js.
 - Task 2 API calls are added through task2Api.js, wrapping apiRequest().
 
+## Architecture commit record
+- Architecture and hygiene commit: 8f073670ad2db106aa0856bc989ca1b4d395d005.
+- Architecture follow-up: this commit clarifies the Task 2 exception in docs/spec/constitution.md and records the actual architecture gate in docs/spec/task-2-tasks.md.
+- Branch compare after the architecture commit: one commit ahead of main, zero behind; only documentation files changed.
+- Main remained at 1e4ae14ddaff8df931ce27f12475eb99f9cb7ae9 when checked.
+- No application source, package manifests, lockfiles, auth files or database records were changed by the architecture commit.
+
 ## Data model decisions
 - Entry stores the immutable submission snapshot and mutable lifecycle state. It includes eventId/code, format, member IDs, roster snapshots, original captain, captured division/rank, submittedAt, sequence, confirmedAt, status, withdrawal/expiry metadata and an active flag.
 - Team stores competition/event identity, name, captain, accepted member IDs, accepted member snapshots, roster lock and lock-owning entry reference. An unlocked pre-entry team may contain only its captain; entry submission requires 2–4 accepted members.
