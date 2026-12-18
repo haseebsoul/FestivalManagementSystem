@@ -51,11 +51,11 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 
 ## Phase 4 — Events pages
 
-- [ ] Build event card and deterministic local cover selector.
-- [ ] Implement search, format/state filter, sort, pagination and query-string sync.
-- [ ] Implement event detail page and real registration action.
-- [ ] Implement loading/empty/error/offline/not-found states.
-- [ ] Build, screenshot and audit before commit.
+- [x] Build event card and deterministic local cover selector.
+- [x] Implement search, format/state filter, sort, pagination and query-string sync.
+- [x] Implement event detail page and real registration action.
+- [x] Implement loading/empty/error/offline/not-found states.
+- [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ## Phase 5 — Authentication
 

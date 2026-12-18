@@ -190,3 +190,12 @@ Status meanings:
 - [x] LIVE day marker reads the returned festivalClockAt calendar date, not the browser clock.
 - [x] Three day labels remain visible while the first festival date is not configured.
 - [x] Transport failures are classified separately from server/API errors.
+
+
+## Phase 4 source review record
+
+- Events directory: URL query parameters are the source of truth for title search, supported format/state filters, sort and page. Requests call the existing /events contract and use its pagination metadata.
+- Event directory states: loading skeletons, honest empty state, retryable error and offline handling are implemented. Clear filters returns the URL to its default state.
+- Event details: data is retrieved by the route code through the current detail endpoint; 404 is separated from service errors. Registration posts only for a signed-in participant and an Open event.
+- Event visuals are six deterministic local SVG covers. No hot-linked image, invented location, available-seat figure or session time is shown.
+- Screenshot review, keyboard testing and 375/768/1280/1440 overflow validation are still BLOCKED by the read-only browser. Do not mark these screens PASS yet.

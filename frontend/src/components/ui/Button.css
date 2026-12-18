@@ -16,3 +16,4 @@
 .fms-button__spinner{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:fms-spin .7s linear infinite}
 @keyframes fms-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.fms-button{transition:none}.fms-button:hover:not(:disabled){transform:none}.fms-button__spinner{animation:none;border-right-color:currentColor}}
+.fms-button--block{width:100%}

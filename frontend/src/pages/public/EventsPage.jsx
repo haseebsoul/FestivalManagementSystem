@@ -1,20 +1,51 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { apiRequest } from "../../services/api";
+import { unwrap } from "../../utils/publicPageUtils";
 import PublicLayout from "../../layouts/public/PublicLayout";
-import { formatDate, unwrap } from "../../utils/publicPageUtils";
+import EventCard from "../../components/events/EventCard";
+import Button from "../../components/ui/Button";
+import Icon from "../../components/ui/Icon";
+import { Skeleton, StateBanner } from "../../components/ui/DataPrimitives";
 import "./EventsPage.css";
 
-const INITIAL_FILTERS = {
-  search: "",
-  format: "",
-  state: "",
-  sort: "",
-  page: 1
-};
+const FORMATS = ["Workshop", "Competition"];
+const STATES = ["Upcoming", "Open", "Closed"];
+const SORTS = ["default", "fee", "closing"];
+
+function readFilters(params) {
+  const pageValue = Number.parseInt(params.get("page") || "1", 10);
+  return {
+    search: params.get("search") || "",
+    format: FORMATS.includes(params.get("format")) ? params.get("format") : "",
+    state: STATES.includes(params.get("state")) ? params.get("state") : "",
+    sort: SORTS.includes(params.get("sort")) ? params.get("sort") : "default",
+    page: Number.isFinite(pageValue) ? Math.max(1, pageValue) : 1
+  };
+}
+
+function EventSkeleton() {
+  return (
+    <div className="fms-events-skeleton" aria-hidden="true">
+      <Skeleton height={190} rounded="0" />
+      <div className="fms-events-skeleton__body">
+        <Skeleton width="35%" height={10} />
+        <Skeleton width="78%" height={22} />
+        <Skeleton width="100%" height={38} />
+        <Skeleton width="52%" height={12} />
+      </div>
+    </div>
+  );
+}
 
 export default function EventsPage() {
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryString = searchParams.toString();
+  const filters = useMemo(
+    () => readFilters(new URLSearchParams(queryString)),
+    [queryString]
+  );
+
   const [events, setEvents] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -24,215 +55,200 @@ export default function EventsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
+  const loadEvents = useCallback(async (signal) => {
+    setLoading(true);
+    setError("");
+    setOffline(false);
 
-    async function loadEvents() {
-      setLoading(true);
-      setError("");
+    const params = new URLSearchParams();
+    if (filters.search.trim()) params.set("search", filters.search.trim());
+    if (filters.format) params.set("format", filters.format);
+    if (filters.state) params.set("state", filters.state);
+    if (filters.sort !== "default") params.set("sort", filters.sort);
+    if (filters.page > 1) params.set("page", String(filters.page));
 
-      const params = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value !== "" && value !== null && value !== undefined) {
-          params.set(key, String(value));
-        }
+    try {
+      const response = await apiRequest("/events?" + params.toString(), { signal });
+      const data = unwrap(response);
+      const list = Array.isArray(data?.events) ? data.events : [];
+      setEvents(list);
+      setPagination(data?.pagination || {
+        page: filters.page,
+        pageSize: 6,
+        totalResults: list.length,
+        totalPages: list.length ? 1 : 0
       });
-
-      try {
-        const response = await apiRequest(`/events?${params.toString()}`, {
-          signal: controller.signal
-        });
-        const payload = unwrap(response);
-        const list = Array.isArray(payload)
-          ? payload
-          : payload?.events || payload?.results || payload?.items || [];
-
-        if (!active) return;
-
-        setEvents(list);
-        setPagination(payload?.pagination || {
-          page: filters.page,
-          pageSize: list.length,
-          totalResults: list.length,
-          totalPages: list.length ? 1 : 0
-        });
-      } catch (err) {
-        if (!active || err.name === "AbortError") return;
-        setError(err.message || "Events could not be loaded.");
-        setEvents([]);
-      } finally {
-        if (active) setLoading(false);
-      }
+    } catch (requestError) {
+      if (requestError.name === "AbortError") return;
+      setEvents([]);
+      setPagination({ page: filters.page, pageSize: 6, totalResults: 0, totalPages: 0 });
+      setError(requestError.message || "Published events could not be loaded.");
+      setOffline((typeof navigator !== "undefined" && !navigator.onLine) || requestError instanceof TypeError);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
     }
-
-    loadEvents();
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
   }, [filters]);
 
-  function updateFilter(key, value) {
-    setFilters((current) => ({ ...current, [key]: value, page: 1 }));
+  useEffect(() => {
+    const controller = new AbortController();
+    loadEvents(controller.signal);
+    return () => controller.abort();
+  }, [loadEvents]);
+
+  function updateParam(key, value) {
+    const next = new URLSearchParams(searchParams);
+    if (value === null || value === "" || (key === "sort" && value === "default")) {
+      next.delete(key);
+    } else {
+      next.set(key, String(value));
+    }
+    if (key !== "page") next.delete("page");
+    setSearchParams(next, { replace: key === "search" });
   }
 
   function clearFilters() {
-    setFilters(INITIAL_FILTERS);
+    setSearchParams(new URLSearchParams());
   }
 
   const currentPage = pagination.page || filters.page;
   const totalPages = pagination.totalPages || 0;
   const totalResults = pagination.totalResults ?? events.length;
+  const pageNumbers = useMemo(() => {
+    const start = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+  }, [currentPage, totalPages]);
 
   return (
     <PublicLayout>
-      <main className="p27-events-page">
-        <header className="p27-events-heading">
-          <span className="p27-events-eyebrow">P27 / EVENT DIRECTORY</span>
-          <h1>Events worth showing up for.</h1>
-          <p>
-            Explore published workshops and competitions. Registration status
-            follows the official festival clock.
-          </p>
-        </header>
+      <div className="fms-events-page">
+        <div className="fms-container">
+          <header className="fms-events-heading">
+            <span className="fms-mono">P27 / EVENT DIRECTORY</span>
+            <h1 className="fms-display">FIND YOUR EVENT.</h1>
+            <p>Browse published Workshops and Competitions. Registration state follows the official festival clock.</p>
+          </header>
 
-        <section className="p27-event-filters" aria-label="Filter events">
-          <div className="p27-event-filter p27-event-filter--search">
-            <label htmlFor="p27-event-search">Search by title</label>
-            <input
-              id="p27-event-search"
-              type="search"
-              value={filters.search}
-              onChange={(event) => updateFilter("search", event.target.value)}
-              placeholder="Search the event directory"
-            />
-          </div>
+          <section className="fms-events-toolbar" aria-label="Search, filter and sort events">
+            <div className="fms-events-search">
+              <Icon name="search" size={18} />
+              <label className="fms-sr-only" htmlFor="fms-event-search">Search event titles</label>
+              <input
+                id="fms-event-search"
+                type="search"
+                placeholder="Search by event title"
+                value={filters.search}
+                onChange={(event) => updateParam("search", event.target.value)}
+              />
+              {filters.search && (
+                <button type="button" aria-label="Clear search" onClick={() => updateParam("search", "")}>
+                  <Icon name="close" size={15} />
+                </button>
+              )}
+            </div>
 
-          <div className="p27-event-filter">
-            <label htmlFor="p27-event-format">Format</label>
-            <select
-              id="p27-event-format"
-              value={filters.format}
-              onChange={(event) => updateFilter("format", event.target.value)}
-            >
-              <option value="">All formats</option>
-              <option value="Workshop">Workshop</option>
-              <option value="Competition">Competition</option>
-            </select>
-          </div>
+            <div className="fms-events-filter-group">
+              <span>FORMAT</span>
+              <div role="group" aria-label="Filter by event format">
+                {["", ...FORMATS].map((value) => (
+                  <button
+                    key={value || "all-formats"}
+                    type="button"
+                    className={filters.format === value ? "is-active" : ""}
+                    aria-pressed={filters.format === value}
+                    onClick={() => updateParam("format", value)}
+                  >{value || "All formats"}</button>
+                ))}
+              </div>
+            </div>
 
-          <div className="p27-event-filter">
-            <label htmlFor="p27-event-state">Registration state</label>
-            <select
-              id="p27-event-state"
-              value={filters.state}
-              onChange={(event) => updateFilter("state", event.target.value)}
-            >
-              <option value="">All states</option>
-              <option value="Upcoming">Upcoming</option>
-              <option value="Open">Open</option>
-              <option value="Closed">Closed</option>
-            </select>
-          </div>
+            <div className="fms-events-filter-group">
+              <span>REGISTRATION</span>
+              <div role="group" aria-label="Filter by registration state">
+                {["", ...STATES].map((value) => (
+                  <button
+                    key={value || "all-states"}
+                    type="button"
+                    className={filters.state === value ? "is-active" : ""}
+                    aria-pressed={filters.state === value}
+                    onClick={() => updateParam("state", value)}
+                  >{value || "All states"}</button>
+                ))}
+              </div>
+            </div>
 
-          <div className="p27-event-filter">
-            <label htmlFor="p27-event-sort">Sort by</label>
-            <select
-              id="p27-event-sort"
-              value={filters.sort}
-              onChange={(event) => updateFilter("sort", event.target.value)}
-            >
-              <option value="">Festival order</option>
-              <option value="fee">Registration fee</option>
-              <option value="closing">Closing time</option>
-            </select>
-          </div>
+            <label className="fms-events-sort" htmlFor="fms-event-sort">
+              <span>SORT BY</span>
+              <select id="fms-event-sort" value={filters.sort} onChange={(event) => updateParam("sort", event.target.value)}>
+                <option value="default">Festival order</option>
+                <option value="fee">Registration fee</option>
+                <option value="closing">Closing time</option>
+              </select>
+            </label>
 
-          <button
-            type="button"
-            className="p27-event-clear"
-            onClick={clearFilters}
-            disabled={loading && filters === INITIAL_FILTERS}
-          >
-            Clear filters
-          </button>
-        </section>
-
-        <div className="p27-events-results" aria-live="polite">
-          <span>{loading ? "Updating directory…" : `${totalResults} published events`}</span>
-          <span>PAGE {String(currentPage).padStart(2, "0")}</span>
-        </div>
-
-        {error && (
-          <div className="p27-events-alert" role="alert">
-            {error}
-          </div>
-        )}
-
-        {!loading && !error && events.length === 0 && (
-          <section className="p27-events-empty">
-            <span>NO MATCHING EVENTS</span>
-            <h2>Nothing matches these filters.</h2>
-            <p>Try a different title or clear the selected filters.</p>
-            <button type="button" onClick={clearFilters}>Reset directory</button>
+            <button className="fms-events-clear" type="button" onClick={clearFilters} disabled={!queryString}>
+              Clear filters
+            </button>
           </section>
-        )}
 
-        <div className="p27-events-grid" aria-busy={loading}>
-          {events.map((event) => (
-            <article className="p27-event-item" key={event.id || event.code}>
-              <div className="p27-event-item__art">
-                <span>{event.code}</span>
-                <strong>{event.format === "Workshop" ? "W" : "C"}</strong>
-                <small>TECHFEST / P27</small>
-              </div>
+          <div className="fms-events-results" aria-live="polite" aria-busy={loading}>
+            <span>{loading ? "Updating directory" : totalResults + " published " + (totalResults === 1 ? "event" : "events")}</span>
+            <span className="fms-mono">PAGE {String(currentPage).padStart(2, "0")}{totalPages ? " / " + String(totalPages).padStart(2, "0") : ""}</span>
+          </div>
 
-              <div className="p27-event-item__body">
-                <div className="p27-event-item__meta">
-                  <span>{event.format}</span>
-                  <strong className={`p27-event-state p27-event-state--${String(event.state || "").toLowerCase()}`}>
-                    {event.state}
-                  </strong>
-                </div>
-                <h2>{event.title}</h2>
-                <div className="p27-event-item__facts">
-                  <div>
-                    <span>REGISTRATION CLOSES</span>
-                    <time>{formatDate(event.closingAt)}</time>
-                  </div>
-                  <strong>{Number(event.fee) === 0 ? "FREE" : `PKR ${Number(event.fee).toLocaleString("en-PK")}`}</strong>
-                </div>
-                <Link to={`/events/${encodeURIComponent(event.code)}`}>
-                  View event details <span aria-hidden="true">↗</span>
-                </Link>
+          {loading && (
+            <div className="fms-events-grid" aria-label="Loading events">
+              {Array.from({ length: 6 }, (_, index) => <EventSkeleton key={index} />)}
+            </div>
+          )}
+
+          {!loading && error && (
+            <StateBanner
+              type={offline ? "offline" : "error"}
+              title={offline ? "The event service is offline" : "The directory could not be loaded"}
+              onRetry={() => loadEvents()}
+            >{error}</StateBanner>
+          )}
+
+          {!loading && !error && events.length === 0 && (
+            <StateBanner type="empty" title="No matching events">
+              Try another title or remove one of the selected filters.
+              <Button variant="outline" size="sm" onClick={clearFilters}>Clear all filters</Button>
+            </StateBanner>
+          )}
+
+          {!loading && !error && events.length > 0 && (
+            <div className="fms-events-grid">
+              {events.map((event) => <EventCard event={event} key={event.code || event.id} />)}
+            </div>
+          )}
+
+          {!loading && !error && totalPages > 1 && (
+            <nav className="fms-events-pagination" aria-label="Event directory pages">
+              <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => updateParam("page", currentPage - 1)}>Previous</Button>
+              <div>
+                {pageNumbers.map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    className={page === currentPage ? "is-current" : ""}
+                    aria-current={page === currentPage ? "page" : undefined}
+                    onClick={() => updateParam("page", page)}
+                  >{String(page).padStart(2, "0")}</button>
+                ))}
               </div>
-            </article>
-          ))}
+              <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => updateParam("page", currentPage + 1)}>Next</Button>
+            </nav>
+          )}
+
+          <div className="fms-events-foot">
+            <Link to="/">← Back to festival home</Link>
+            <span className="fms-mono">P27 / ALL EVENT TIMES PKT</span>
+          </div>
         </div>
-
-        {totalPages > 1 && (
-          <nav className="p27-events-pagination" aria-label="Event pages">
-            <button
-              type="button"
-              disabled={loading || currentPage <= 1}
-              onClick={() => updateFilter("page", currentPage - 1)}
-            >
-              Previous
-            </button>
-            <span>{currentPage} / {totalPages}</span>
-            <button
-              type="button"
-              disabled={loading || currentPage >= totalPages}
-              onClick={() => updateFilter("page", currentPage + 1)}
-            >
-              Next
-            </button>
-          </nav>
-        )}
-      </main>
+      </div>
     </PublicLayout>
   );
 }
