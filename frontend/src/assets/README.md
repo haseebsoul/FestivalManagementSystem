@@ -1,65 +1,56 @@
-# Festival visual assets
+# Local asset inventory
 
-All visual and font assets are served locally. The frontend does not load remote fonts or hot-linked images.
+All referenced images and fonts are stored in this repository. The frontend does not hotlink remote imagery.
 
-## Brand
-
-| Path | Bytes | Purpose |
+| File | Size | Purpose |
 |---|---:|---|
-| `brand/logo-mark.svg` | 320 | Folded-ribbon F mark |
-| `brand/logo-full.svg` | 520 | Festival full wordmark |
-| `brand/logo-mono-oat.svg` | 376 | Oat monochrome logo for dark surfaces |
-| `brand/p27-mark.svg` | 521 | Previous P27 mark retained for legacy views |
-| `brand/social-card.svg` | 1,614 | 1200 × 630 social preview artwork |
-| `../public/favicon.svg` | 281 | Browser favicon |
+| `public/favicon.svg` | 281 bytes | Local brand or interface asset |
+| `src/assets/README.md` | 3435 bytes | Local brand or interface asset |
+| `src/assets/brand` | — bytes | Local brand or interface asset |
+| `src/assets/brand/.gitkeep` | 0 bytes | Local brand or interface asset |
+| `src/assets/brand/logo-full.svg` | 520 bytes | Full Festival wordmark |
+| `src/assets/brand/logo-mark.svg` | 320 bytes | Custom pleated ribbon F mark |
+| `src/assets/brand/logo-mono-oat.svg` | 376 bytes | Oat monochrome wordmark for dark backgrounds |
+| `src/assets/brand/p27-mark.svg` | 521 bytes | Local brand or interface asset |
+| `src/assets/brand/social-card.svg` | 1576 bytes | Local brand or interface asset |
+| `src/assets/events` | — bytes | Local brand or interface asset |
+| `src/assets/events/.gitkeep` | 0 bytes | Local brand or interface asset |
+| `src/assets/events/event-cover-01.svg` | 458 bytes | Local deterministic event cover illustration |
+| `src/assets/events/event-cover-02.svg` | 561 bytes | Local deterministic event cover illustration |
+| `src/assets/events/event-cover-03.svg` | 490 bytes | Local deterministic event cover illustration |
+| `src/assets/events/event-cover-04.svg` | 536 bytes | Local deterministic event cover illustration |
+| `src/assets/events/event-cover-05.svg` | 459 bytes | Local deterministic event cover illustration |
+| `src/assets/events/event-cover-06.svg` | 624 bytes | Local deterministic event cover illustration |
+| `src/assets/events/robotics-lab-frame.svg` | 1083 bytes | Local brand or interface asset |
+| `src/assets/festival` | — bytes | Local brand or interface asset |
+| `src/assets/festival/.gitkeep` | 0 bytes | Local brand or interface asset |
+| `src/assets/festival/festival-orbit.svg` | 1161 bytes | Local brand or interface asset |
+| `src/assets/festival/hero-ribbon.jpg` | 62592 bytes | Selected Firefly hero poster |
+| `src/assets/festival/hero-ribbon.svg` | 3185 bytes | Layered SVG hero fallback |
+| `src/assets/fonts` | — bytes | Local brand or interface asset |
+| `src/assets/fonts/FONT-LICENSES.txt` | 13680 bytes | Font licensing notices |
+| `src/assets/fonts/anton-latin-400-normal.woff2` | 18612 bytes | Local brand or interface asset |
+| `src/assets/fonts/jetbrains-mono-latin-400-normal.woff2` | 21168 bytes | Local brand or interface asset |
+| `src/assets/fonts/jetbrains-mono-latin-500-normal.woff2` | 21832 bytes | Local brand or interface asset |
+| `src/assets/fonts/manrope-latin-400-normal.woff2` | 14404 bytes | Local brand or interface asset |
+| `src/assets/fonts/manrope-latin-500-normal.woff2` | 14336 bytes | Local brand or interface asset |
+| `src/assets/fonts/manrope-latin-600-normal.woff2` | 14352 bytes | Local brand or interface asset |
+| `src/assets/fonts/manrope-latin-700-normal.woff2` | 14456 bytes | Local brand or interface asset |
+| `src/assets/illustrations` | — bytes | Local brand or interface asset |
+| `src/assets/illustrations/.gitkeep` | 0 bytes | Local brand or interface asset |
+| `src/assets/illustrations/campus-tech-abstract.svg` | 790 bytes | Local brand or interface asset |
 
-## Festival and event illustrations
+## Replaceable event covers
 
-| Path | Bytes | Purpose |
-|---|---:|---|
-| `festival/hero-ribbon.jpg` | 62,592 | Firefly hero poster, 1500 × 844 |
-| `festival/hero-ribbon.svg` | 3,185 | Layered local SVG fallback for the hero |
-| `festival/festival-orbit.svg` | 1,161 | Legacy festival art |
-| `events/robotics-lab-frame.svg` | 1,083 | Legacy robotics illustration |
-| `illustrations/campus-tech-abstract.svg` | 790 | Legacy campus illustration |
+Licensed event photography can replace these exact paths (1280×800 WebP, target under 200 KB). Keep the filenames and update import formats only when necessary:
 
-The Firefly image is JPEG and retains its correct `.jpg` extension. It is below the requested 200 KB cap. The procedural SVG remains the fallback. No WebGL scene is imported.
+- `src/assets/events/event-cover-01.svg`
+- `src/assets/events/event-cover-02.svg`
+- `src/assets/events/event-cover-03.svg`
+- `src/assets/events/event-cover-04.svg`
+- `src/assets/events/event-cover-05.svg`
+- `src/assets/events/event-cover-06.svg`
+- `src/assets/events/event-cover-07.svg`
+- `src/assets/events/event-cover-08.svg`
 
-## Self-hosted Fontsource webfonts
-
-| Path | Bytes | Purpose |
-|---|---:|---|
-| `fonts/anton-latin-400-normal.woff2` | 18,612 | Display headlines |
-| `fonts/manrope-latin-400-normal.woff2` | 14,404 | Body/UI regular |
-| `fonts/manrope-latin-500-normal.woff2` | 14,336 | Medium UI |
-| `fonts/manrope-latin-600-normal.woff2` | 14,352 | Semibold UI |
-| `fonts/manrope-latin-700-normal.woff2` | 14,456 | Bold UI/headings |
-| `fonts/jetbrains-mono-latin-400-normal.woff2` | 21,168 | Dates, IDs and numeric values |
-| `fonts/jetbrains-mono-latin-500-normal.woff2` | 21,832 | Emphasized monospace values |
-| `fonts/FONT-LICENSES.txt` | 13,680 | Upstream SIL Open Font License notices |
-
-Fonts are loaded through local `@font-face` declarations using `font-display: swap`. Fontsource npm packages were not added because the npm registry was unavailable; equivalent Fontsource binary files are bundled directly and licensed.
-
-## Owner-replaceable photographic assets
-
-These filenames are reserved for later owner-supplied optimized photos. They are not currently present in the repository.
-
-- `festival/hero-ribbon.webp` — optional 1600px desktop replacement, under 200 KB.
-- `festival/hero-ribbon-mobile.webp` — optional 900px mobile replacement, under 200 KB.
-- `events/event-01.webp` through `events/event-08.webp` — optional 1280 × 800 event-cover photos, each under 200 KB.
-
-The site currently uses local procedural art for event cards, so no remote source or missing raster import is required.
-
-## Previously licensed Adobe Stock picks
-
-The following five free-tier Adobe Stock assets were identified and licensing/download requests were completed earlier. Their binary files were not transferred into the repository, so none is considered shipped. The owner may retrieve licensed files and place them at these exact paths:
-
-| Destination | Adobe Stock ID |
-|---|---:|
-| `festival/campus-students.jpg` | 165226662 |
-| `events/robotics-team.jpg` | 647536284 |
-| `events/conference-audience.jpg` | 455870786 |
-| `events/computer-lab.jpg` | 481545397 |
-| `festival/campus-building.jpg` | 220749432 |
-
-Retain Adobe license receipts and IDs with the project. Do not replace these with paid/Core assets without owner approval.
+The selected Firefly hero source is `src/assets/festival/hero-ribbon.jpg` (JPEG, not mislabeled WebP). The layered vector fallback is `src/assets/festival/hero-ribbon.svg`.
