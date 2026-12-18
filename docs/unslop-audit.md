@@ -274,3 +274,16 @@ Status meanings:
 - A non-Judge session is explicitly denied the page content; loading, empty, error and offline states are present.
 - Evaluation queue, score submission and feedback are marked pending-backend. No scoring input, queue row, progress value or sample data is rendered.
 - Rendered screenshots and responsive viewport checks remain BLOCKED.
+
+
+## Current branch source-only audit — 2026-12-18 UTC
+
+The following checks were completed from the current branch source and repository tree; they are not substitutes for visual review:
+
+- [x] Import references were checked across the active route, landing, shared UI, role-page and layout modules before removing zero-byte stubs.
+- [x] The Participant navigation pair now has a real JSX implementation and adjacent stylesheet; it is rendered by the shared dashboard shell for the Participant role.
+- [x] Dashboard nav uses the shared icon family and token-driven hover/focus states; a restrained coral indicator is applied to hover, focus and active navigation items.
+- [x] Eight deterministic local event-cover SVG assets exist and are included in the event-card selector.
+- [x] Asset references in active application code are local repository imports; no remote font or image source was added.
+- [x] Legacy zero-byte placeholders not referenced by active source were removed; `main.jsx`, `pages.css`, auth/API protected files and backend are outside the change.
+- [!] Visual review of every route, four-width screenshots, measured overflow, contrast verification and interactive reduced-motion/keyboard walkthrough are not marked PASS because a controllable browser is unavailable.

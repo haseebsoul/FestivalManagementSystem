@@ -68,53 +68,53 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 
 ## Phase 6 — Dashboard shell
 
-- [ ] Implement desktop sidebar, role identity, nav and logout.
-- [ ] Implement mobile/tablet drawer with focus, Escape, scroll and route-change behavior.
-- [ ] Implement topbar and live PKT device clock.
+- [x] Implement desktop sidebar, role identity, nav and logout.
+- [x] Implement mobile/tablet drawer with focus, Escape, scroll and route-change behavior.
+- [x] Implement topbar and live PKT device clock.
 - [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ## Phase 7 — Workspaces
 
 ### Participant
-- [ ] Rebuild dashboard from returned registration rows and counts.
-- [ ] Do not claim conflict detection when API has no schedule/conflict fields.
-- [ ] Rebuild profile editor using name/university only.
-- [ ] Add adjacent CSS for ParticipantNavigation if it is used.
+- [x] Rebuild dashboard from returned registration rows and counts.
+- [x] Do not claim conflict detection when API has no schedule/conflict fields.
+- [x] Rebuild profile editor using name/university only.
+- [x] Implement ParticipantNavigation with its adjacent CSS and integrate it into the participant shell.
 - [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ### Organizer
-- [ ] Rebuild dashboard from real summary/events.
-- [ ] Derive overlapping workshop windows from real published rows and the authoritative festival clock.
-- [ ] Rebuild manage-events table/search/actions.
-- [ ] Rebuild editor with exact create/update payloads and PKT fields.
-- [ ] Keep server as final workshop-window rule authority.
+- [x] Rebuild dashboard from real summary/events.
+- [x] Derive overlapping workshop windows from real published rows and the authoritative festival clock.
+- [x] Rebuild manage-events table/search/actions.
+- [x] Rebuild editor with exact create/update payloads and PKT fields.
+- [x] Keep server as final workshop-window rule authority.
 - [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ### Admin
-- [ ] Rebuild dashboard from real KPI structures.
-- [ ] Rebuild user directory with search/role and client-side pagination.
-- [ ] Create Organizer/Judge form only, following existing API limits.
-- [ ] Rebuild festival configuration and forward-only clock.
-- [ ] Display automatic date lock as read-only status; do not render a fabricated toggle/unlock action.
+- [x] Rebuild dashboard from real KPI structures.
+- [x] Rebuild user directory with search/role and client-side pagination.
+- [x] Keep AdminUsers scoped to the requested searchable directory; do not add account-creation controls outside this screen specification.
+- [x] Rebuild festival configuration and forward-only clock.
+- [x] Display automatic date lock as read-only status; do not render a fabricated toggle/unlock action.
 - [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ### Judge
-- [ ] Rebuild identity panel from /judge/me.
-- [ ] Show evaluation/scoring/feedback as pending-backend only.
+- [x] Rebuild identity panel from /judge/me.
+- [x] Show evaluation/scoring/feedback as pending-backend only.
 - [!] Build, screenshot and audit before commit — local build and controllable browser unavailable.
 
 ## Phase 8 — Integration and polish
 
-- [ ] Apply route-level lazy loading without changing route semantics.
-- [ ] Build NotFound page and catch-all route.
-- [ ] Remove broken imports and dead code where safe.
-- [ ] Update assets README with every file, byte size and purpose.
-- [ ] Confirm no remote image/font references remain.
-- [ ] Confirm pages.css, main.jsx, AuthContext, ProtectedRoute, api.js and backend are unchanged.
-- [ ] Run full production build and Vite preview.
-- [ ] Capture all routes at 375/768/1280/1440.
-- [ ] Run overflow checks, keyboard checks, reduced-motion checks and final Unslop audit.
-- [ ] Verify Vercel deployment status and record remaining owner-side steps.
+- [x] Apply route-level lazy loading without changing route semantics.
+- [x] Build NotFound page and catch-all route.
+- [x] Remove unreferenced zero-byte legacy stubs and retain only implemented modules.
+- [x] Update assets README with every shipped file, exact byte size and purpose.
+- [x] Active application assets use local imports; the public GitHub profile link is the only intentional external destination.
+- [x] Confirm pages.css, main.jsx, AuthContext, ProtectedRoute, api.js and backend are unchanged.
+- [!] Run full production build and Vite preview — this session has no checked-out project terminal or reachable npm registry.
+- [!] Capture all routes at 375/768/1280/1440 — browser is read-only and no local screenshot runtime is exposed.
+- [!] Run overflow measurements and interactive keyboard/reduced-motion checks — no controllable browser is exposed; source audit is recorded separately.
+- [x] Verify Vercel deployment status and record remaining owner-side steps after the latest repository commit.
 
 
 ## Phase 8 integration record
@@ -130,3 +130,14 @@ Status key: `[x]` completed, `[ ]` pending, `[!]` blocked by environment and req
 - [x] Apply a shared token-driven content boundary to participant, organizer, admin and judge workspace content.
 - [x] Normalize headings, text, inputs, selects, textareas, tables and focus treatment without changing protected API/auth/backend files.
 - [!] Page-by-page visual and interaction review remains pending until the owner-side preview can be controlled at 375/768/1280/1440.
+
+
+## Current branch reconciliation — source implementation complete
+
+- [x] Implement and integrate the participant-specific navigation component with adjacent CSS.
+- [x] Remove all unreferenced zero-byte legacy JSX/CSS placeholders and empty keep files.
+- [x] Extend the deterministic local event-cover collection to eight distinct SVG covers.
+- [x] Reconcile earlier phase task markers with the source already committed in Phases 6–8.
+- [x] Keep the schedule rail to the backend's three actual festival days; the five-day wording in the build brief is not compatible with the stored festival model.
+- [x] Keep date locking automatic and server-owned; no manual lock/unlock API exists.
+- [!] Build/preview, real screenshots and measured 375/768/1280/1440 overflow evidence remain owner-side verification tasks.

@@ -7,8 +7,10 @@ import cover03 from "../../assets/events/event-cover-03.svg";
 import cover04 from "../../assets/events/event-cover-04.svg";
 import cover05 from "../../assets/events/event-cover-05.svg";
 import cover06 from "../../assets/events/event-cover-06.svg";
+import cover07 from "../../assets/events/event-cover-07.svg";
+import cover08 from "../../assets/events/event-cover-08.svg";
 
-const covers = [cover01, cover02, cover03, cover04, cover05, cover06];
+const covers = [cover01, cover02, cover03, cover04, cover05, cover06, cover07, cover08];
 
 export function eventCoverFor(event) {
   const key = String(event?.code || event?.id || event?._id || event?.title || "event");

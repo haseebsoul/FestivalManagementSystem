@@ -1,0 +1,23 @@
+.fms-participant-navigation {
+  margin-top: 27px;
+  isolation: isolate;
+}
+
+.fms-participant-navigation > a[aria-current="page"] {
+  color: var(--oat-050);
+}
+
+.fms-participant-navigation > a:focus-visible {
+  outline-color: var(--coral-400);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fms-participant-navigation .fms-dashboard-nav__active-pill,
+  .fms-participant-navigation > a {
+    transition: none;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

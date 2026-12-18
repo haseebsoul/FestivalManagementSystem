@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import Logo from "../../components/ui/Logo";
 import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
+import ParticipantNavigation from "../../components/layout/ParticipantNavigation";
 import "./DashboardLayout.css";
 
 const NAVIGATION={
@@ -126,25 +127,34 @@ export default function DashboardLayout({children}){
           <span className="fms-dashboard-role fms-mono">{ROLE_LABELS[role]||"Festival account"}</span>
         </div>
 
-        <nav className="fms-dashboard-nav" aria-label="Workspace sections" style={{"--fms-active-index":activeIndex}}>
-          <span className="fms-dashboard-nav__label fms-mono">WORKSPACE</span>
-          <span className="fms-dashboard-nav__active-pill" aria-hidden="true"/>
-          {navigation.map((item,index)=>{
-            const [path,query]=item.to.split("?");
-            const active=location.pathname===path&&(query?new URLSearchParams(location.search).toString()===query:!location.search||!navigation.some(other=>other.to.startsWith(path+"?")));
-            return <Link
-              key={item.label}
-              to={item.to}
-              className={active?"is-active":""}
-              aria-current={active?"page":undefined}
-              onClick={()=>setDrawerOpen(false)}
-              style={{"--fms-item-index":index}}
-            >
-              <Icon name={item.icon} size={18}/>
-              <span>{item.label}</span>
-            </Link>;
-          })}
-        </nav>
+        {role==="participant" ? (
+          <ParticipantNavigation
+            items={navigation}
+            location={location}
+            activeIndex={activeIndex}
+            onNavigate={()=>setDrawerOpen(false)}
+          />
+        ) : (
+          <nav className="fms-dashboard-nav" aria-label="Workspace sections" style={{"--fms-active-index":activeIndex}}>
+            <span className="fms-dashboard-nav__label fms-mono">WORKSPACE</span>
+            <span className="fms-dashboard-nav__active-pill" aria-hidden="true"/>
+            {navigation.map((item,index)=>{
+              const [path,query]=item.to.split("?");
+              const active=location.pathname===path&&(query?new URLSearchParams(location.search).toString()===query:!location.search||!navigation.some(other=>other.to.startsWith(path+"?")));
+              return <Link
+                key={item.label}
+                to={item.to}
+                className={active?"is-active":""}
+                aria-current={active?"page":undefined}
+                onClick={()=>setDrawerOpen(false)}
+                style={{"--fms-item-index":index}}
+              >
+                <Icon name={item.icon} size={18}/>
+                <span>{item.label}</span>
+              </Link>;
+            })}
+          </nav>
+        )}
 
         <div className="fms-dashboard-sidebar__account">
           <span className="fms-dashboard-sidebar__account-eyebrow fms-mono">SIGNED IN AS</span>

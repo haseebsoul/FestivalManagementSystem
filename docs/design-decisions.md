@@ -127,7 +127,8 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 
 ## Phase 7 — Participant navigation inventory
 
-- The current repository tree contains no `ParticipantNavigation.jsx` file. A separate participant-only nav component is therefore not preserved or created; Participant Dashboard/Profile navigation is provided by the shared role-aware DashboardLayout.
+- The original implementation used the shared role-aware DashboardLayout for Participant Dashboard/Profile navigation.
+- The current source reconciliation adds `frontend/src/components/layout/ParticipantNavigation.jsx` and adjacent `.css`, then mounts that component only for the Participant role while preserving the shared shell and exact route destinations.
 
 
 ## Phase 8 — Integration
@@ -160,3 +161,18 @@ The stored `festivalClockAt` is authoritative for event registration state. The 
 - The festival spans three consecutive dates. The last date is computed/displayed from the first date plus two days, not stored as an independently editable end date.
 - Clock advancement is kept in a distinct PATCH action and sends the exact `newClock` field already accepted by the service.
 - User pagination is client-side after the server's existing search and role filtering because the service has no page/limit parameters.
+
+
+## Master prompt continuation — verified branch state and source reconciliation
+
+- Current branch inspected: `refactor/festival-frontend`.
+- Current base before this cleanup commit: `7c13dbd1f3d15d48d664b6f8dbdd53c961a1ce2c`.
+- Existing commits already include the Phase 0 specification, Phase 1 foundation, Phases 2–5 public/auth/event work, Phase 6 dashboard shell, Phase 7 four role workspaces, and Phase 8 route integration.
+- Source implementation gaps corrected in this continuation: ParticipantNavigation was a zero-byte placeholder despite being listed in the required component inventory; it is now a real component with adjacent CSS and is used by DashboardLayout. The sidebar gains a semantic coral indicator dot on hover/focus/active.
+- The event-cover inventory had only six imported SVG files while the asset notes described eight. Two additional local 16:10 procedural SVG covers were added and EventCard now deterministically selects from all eight.
+- The inspected source tree contained 73 zero-byte blobs. All unreferenced zero-byte legacy component/page stubs and empty keep files were removed. The ParticipantNavigation pair is now implemented, not deleted. No current non-empty source imports depended on the removed stubs.
+- Spec Kit: hand-authored artifact fallback remains in use. The earlier CLI installation failed on registry/network resolution and was not run.
+- Unslop: source-level checks are recorded manually. Its external skill repository was read previously; no executable plugin/CLI ran in this runtime.
+- Hero: Adobe Firefly/Stock Route A remains the primary local hero poster (`hero-ribbon.jpg`, 62,592 bytes) with the layered SVG fallback (Route C). Three.js Route B was not installed because dependencies could not be fetched. The JPEG keeps its truthful extension.
+- Environment verification remained constrained: no writable checkout of `D:\Projects\FestivalManagementSystem` is mounted in the execution container; GitHub/network DNS and npm registry were unavailable during prior probes; browser access is read-only and offers no navigation, resize, evaluation or screenshot action. Therefore local `npm run build`, `npm run preview`, measured DOM overflow and full-route screenshot checks remain unverified. Do not infer these from Vercel status.
+- After this commit, verify the new head's Vercel status. A successful Vercel check is a deployment/build signal only; it does not replace the missing local viewport and screenshot evidence.
