@@ -6,6 +6,7 @@ import organizerRoutes from "./routes/organizerRoutes.js";
 import festivalRoutes from "./routes/festivalRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import task2TeamRoutes from "./routes/task2/teamRoutes.js";
+import task2InvitationRoutes from "./routes/task2/invitationRoutes.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import express from "express";
 import cors from "cors";
@@ -13,14 +14,12 @@ import helmet from "helmet";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import mongoose from "mongoose";
-
 import { env } from "./config/env.js";
 import healthRoutes from "./routes/healthRoutes.js";
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-
   if (env.TRUST_PROXY) app.set("trust proxy", 1);
   app.use(helmet());
   app.use(cors({
@@ -37,7 +36,6 @@ export function createApp() {
     collectionName: "sessions",
     ttl: Math.floor(env.SESSION_MAX_AGE_MS / 1000)
   });
-
   app.use(session({
     name: env.SESSION_NAME,
     secret: env.SESSION_SECRET,
@@ -58,6 +56,7 @@ export function createApp() {
   app.use("/api/admin", adminRoutes);
   app.use("/api/participant", participantRoutes);
   app.use("/api/participant/task2/teams", task2TeamRoutes);
+  app.use("/api/participant/task2/invitations", task2InvitationRoutes);
   app.use("/api/judge", judgeRoutes);
   app.use("/api/auth", authRoutes);
   app.use("/api/admin/festival", festivalRoutes);
@@ -77,6 +76,5 @@ export function createApp() {
       ? "Internal server error." : error.message || "Something went wrong.";
     return res.status(statusCode).json({ success: false, message });
   });
-
   return app;
 }
