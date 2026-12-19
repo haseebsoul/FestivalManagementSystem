@@ -29,7 +29,7 @@ export function createApp() {
     origin: env.CLIENT_ORIGIN,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "X-CSRF-Token"]
+    allowedHeaders: ["Content-Type", "X-CSRF-Token", "Idempotency-Key"]
   }));
   app.use(express.json({ limit: "20kb" }));
   app.use(express.urlencoded({ extended: false, limit: "20kb" }));
