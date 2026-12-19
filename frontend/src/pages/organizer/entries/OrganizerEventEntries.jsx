@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { ArrowLeft, UsersThree, WarningCircle, ShieldWarning } from "@phosphor-icons/react";
-import DashboardLayout from "../../../../layouts/dashboard/DashboardLayout";
-import Button from "../../../../components/ui/Button";
-import ConfirmDialog from "../../../../components/ui/ConfirmDialog";
-import { PktTime, Skeleton, StateBanner, StatusBadge, WarningCallout } from "../../../../components/ui/DataPrimitives";
-import { getOrganizerEventEntries, unwrapTask2, withdrawOrganizerEventEntry } from "../../../../services/task2Api";
-import { getId, isOfflineError, statusLabel } from "../../../../utils/task2Ui";
-import { useAuth } from "../../../../context/AuthContext";
+import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
+import Button from "../../../components/ui/Button";
+import ConfirmDialog from "../../../components/ui/ConfirmDialog";
+import { PktTime, Skeleton, StateBanner, StatusBadge, WarningCallout } from "../../../components/ui/DataPrimitives";
+import { getOrganizerEventEntries, unwrapTask2, withdrawOrganizerEventEntry } from "../../../services/task2Api";
+import { getId, isOfflineError, statusLabel } from "../../../utils/task2Ui";
+import { useAuth } from "../../../context/AuthContext";
 import "./OrganizerEventEntries.css";
 
 export default function OrganizerEventEntries() {

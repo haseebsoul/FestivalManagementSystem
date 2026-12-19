@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { ArrowClockwise, Clock, Scroll, WarningCircle } from "@phosphor-icons/react";
-import DashboardLayout from "../../../../layouts/dashboard/DashboardLayout";
-import Button from "../../../../components/ui/Button";
-import ConfirmDialog from "../../../../components/ui/ConfirmDialog";
-import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../../../components/ui/DataPrimitives";
-import { getParticipantEntries, unwrapTask2, withdrawParticipantEntry, describeTask2Conflict } from "../../../../services/task2Api";
-import { getId, getUserId, isOfflineError, statusLabel } from "../../../../utils/task2Ui";
-import { useAuth } from "../../../../context/AuthContext";
+import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
+import Button from "../../../components/ui/Button";
+import ConfirmDialog from "../../../components/ui/ConfirmDialog";
+import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../../components/ui/DataPrimitives";
+import { getParticipantEntries, unwrapTask2, withdrawParticipantEntry, describeTask2Conflict } from "../../../services/task2Api";
+import { getId, getUserId, isOfflineError, statusLabel } from "../../../utils/task2Ui";
+import { useAuth } from "../../../context/AuthContext";
 import "./EntryHistoryPage.css";
 
 export default function EntryHistoryPage() {

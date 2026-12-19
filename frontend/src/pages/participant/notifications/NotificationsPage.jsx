@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BellSimple, Check, CheckCircle, ArrowClockwise } from "@phosphor-icons/react";
-import DashboardLayout from "../../../../layouts/dashboard/DashboardLayout";
-import Button from "../../../../components/ui/Button";
-import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../../../components/ui/DataPrimitives";
+import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
+import Button from "../../../components/ui/Button";
+import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../../components/ui/DataPrimitives";
 import {
   getParticipantNotifications, markAllParticipantNotificationsRead,
   markParticipantNotificationRead, unwrapTask2
-} from "../../../../services/task2Api";
-import { getId, isOfflineError, statusLabel } from "../../../../utils/task2Ui";
+} from "../../../services/task2Api";
+import { getId, isOfflineError, statusLabel } from "../../../utils/task2Ui";
 import "./NotificationsPage.css";
 
 const PAGE_SIZE = 20;

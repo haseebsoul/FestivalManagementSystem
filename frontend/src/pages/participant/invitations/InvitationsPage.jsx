@@ -3,16 +3,16 @@ import { Link, useSearchParams } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { ArrowClockwise, EnvelopeSimple, ShieldWarning, CheckCircle, XCircle } from "@phosphor-icons/react";
-import DashboardLayout from "../../../../layouts/dashboard/DashboardLayout";
-import Button from "../../../../components/ui/Button";
-import ConfirmDialog from "../../../../components/ui/ConfirmDialog";
-import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../../../components/ui/DataPrimitives";
+import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
+import Button from "../../../components/ui/Button";
+import ConfirmDialog from "../../../components/ui/ConfirmDialog";
+import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../../components/ui/DataPrimitives";
 import {
   acceptParticipantInvitation, declineParticipantInvitation, getParticipantInvitations,
   revokeParticipantInvitation, unwrapTask2
-} from "../../../../services/task2Api";
-import { getId, getUserId, invitationConflictMessage, isOfflineError, statusLabel } from "../../../../utils/task2Ui";
-import { useAuth } from "../../../../context/AuthContext";
+} from "../../../services/task2Api";
+import { getId, getUserId, invitationConflictMessage, isOfflineError, statusLabel } from "../../../utils/task2Ui";
+import { useAuth } from "../../../context/AuthContext";
 import "./InvitationsPage.css";
 
 export default function InvitationsPage() {

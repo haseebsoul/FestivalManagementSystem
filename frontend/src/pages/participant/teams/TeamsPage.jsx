@@ -6,19 +6,19 @@ import {
   ArrowClockwise, Crown, LockSimple, SignOut,
   UserPlus, UserSwitch, UsersThree, WarningCircle
 } from "@phosphor-icons/react";
-import DashboardLayout from "../../../../layouts/dashboard/DashboardLayout";
-import Button from "../../../../components/ui/Button";
-import ConfirmDialog from "../../../../components/ui/ConfirmDialog";
+import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
+import Button from "../../../components/ui/Button";
+import ConfirmDialog from "../../../components/ui/ConfirmDialog";
 import {
   FormField, PktTime, Skeleton, StateBanner, StatusBadge, WarningCallout
-} from "../../../../components/ui/DataPrimitives";
+} from "../../../components/ui/DataPrimitives";
 import {
   createParticipantTeam, createTeamInvitation, describeTask2Conflict,
   getParticipantTeams, leaveParticipantTeam, submitParticipantEntry,
   transferTeamCaptain, unwrapTask2
-} from "../../../../services/task2Api";
-import { getId, getUserId, isOfflineError } from "../../../../utils/task2Ui";
-import { useAuth } from "../../../../context/AuthContext";
+} from "../../../services/task2Api";
+import { getId, getUserId, isOfflineError } from "../../../utils/task2Ui";
+import { useAuth } from "../../../context/AuthContext";
 import "./TeamsPage.css";
 
 export default function TeamsPage() {
