@@ -1,4 +1,4 @@
-﻿import mongoose from "mongoose";
+import mongoose from "mongoose";
 import User from "../models/User.js";
 import Event from "../models/Event.js";
 import Festival from "../models/Festival.js";
@@ -67,7 +67,7 @@ export async function updateParticipantProfile(userId, data) {
   const user = await User.findOneAndUpdate(
     { _id: userId, role: "participant" },
     { $set: updates },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   ).select("name email role university academicDivision");
 
   if (!user) throw httpError("Participant account not found.", 404);
@@ -120,7 +120,7 @@ export async function registerForEvent(participantId, eventCode) {
           ]
         },
         { $inc: { registrationCount: 1 } },
-        { new: true, session }
+        { returnDocument: "after", session }
       );
 
       if (!updatedEvent) {

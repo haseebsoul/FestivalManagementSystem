@@ -69,7 +69,7 @@ export async function touchEventWrites(eventId, session) {
   const event = await Event.findOneAndUpdate(
     { _id: eventId },
     { $inc: { task2Revision: 1 } },
-    { new: true, session }
+    { returnDocument: "after", session }
   );
 
   if (!event) throw httpError("Event not found.", 404);
@@ -86,7 +86,7 @@ export async function allocateEventSequence(eventId, session) {
   const event = await Event.findOneAndUpdate(
     { _id: eventId },
     { $inc: { task2EntrySequence: 1, task2Revision: 1 } },
-    { new: true, session, projection: { task2EntrySequence: 1 } }
+    { returnDocument: "after", session, projection: { task2EntrySequence: 1 } }
   );
 
   if (!event) throw httpError("Event not found.", 404);

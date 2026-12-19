@@ -15,7 +15,7 @@ export async function lockTeamForEntry(teamId, entryId, clock, session) {
         unlockedAt: null
       }
     },
-    { new: true, session }
+    { returnDocument: "after", session }
   );
   if (!team) throw Object.assign(new Error("Team roster is already locked or unavailable."), { statusCode: 409 });
   return team;
@@ -32,7 +32,7 @@ export async function unlockTeamForEntry(teamId, entryId, clock, session) {
         unlockedAt: clock
       }
     },
-    { new: true, session }
+    { returnDocument: "after", session }
   );
 }
 
