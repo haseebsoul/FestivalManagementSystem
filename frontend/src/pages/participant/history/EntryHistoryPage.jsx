@@ -47,7 +47,7 @@ export default function EntryHistoryPage() {
   ].sort((a, b) => new Date(b._time || 0) - new Date(a._time || 0)), [entries, legacy]);
 
   async function withdraw() {
-    if (!selected || busy || reason.trim().length < 10) return;
+    if (!selected || busy) return;
     setBusy(true); setMutationError(null);
     try {
       const response = await withdrawParticipantEntry(getId(selected), reason.trim() || undefined);
@@ -137,14 +137,14 @@ export default function EntryHistoryPage() {
         title="Withdraw this entry?"
         confirmLabel="Withdraw entry"
         danger
-        confirmDisabled={busy || reason.trim().length < 10}
+        confirmDisabled={busy}
         confirmLoading={busy}
         onClose={() => !busy && setSelected(null)}
         onConfirm={withdraw}
       >
-        <p>This is a final action for the current entry. Enter a reason of at least 10 characters. If it is Confirmed, a place is released and the server may promote an eligible waiting claim. A new request would receive a new entry record.</p>
-        <label className="fms-task2-dialog-label" htmlFor="fms-task2-withdraw-reason">Withdrawal reason (minimum 10 characters)</label>
-        <textarea id="fms-task2-withdraw-reason" value={reason} onChange={event => setReason(event.target.value)} minLength={10} maxLength={1000} required placeholder="Explain why you are withdrawing this entry."/>
+        <p>This is a final action for the current entry. You may provide an optional reason. If it is Confirmed, a place is released and the server may promote an eligible waiting claim. A new request would receive a new entry record.</p>
+        <label className="fms-task2-dialog-label" htmlFor="fms-task2-withdraw-reason">Withdrawal reason (optional)</label>
+        <textarea id="fms-task2-withdraw-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={1000} placeholder="Explain why you are withdrawing this entry."/>
       </ConfirmDialog>
     </DashboardLayout>
   );

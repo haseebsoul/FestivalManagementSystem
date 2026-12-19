@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { BellSimple, ClockCounterClockwise, EnvelopeSimple, UsersThree } from "@phosphor-icons/react";
 import { apiRequest } from "../../../services/api";
+import { getParticipantAllowance, unwrapTask2 } from "../../../services/task2Api";
 import { useAuth } from "../../../context/AuthContext";
 import { unwrap } from "../../../utils/publicPageUtils";
 import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
@@ -17,15 +18,26 @@ function isOffline(error){
 export default function ParticipantDashboard(){
   const {user}=useAuth();
   const [dashboard,setDashboard]=useState(null);
+  const [allowance,setAllowance]=useState(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [offline,setOffline]=useState(false);
 
   const loadDashboard=useCallback(async(signal)=>{
-    setLoading(true);setError("");setOffline(false);
+    setLoading(true);setError("");setOffline(false);setAllowance(null);
     try{
       const response=await apiRequest("/participant/dashboard",{signal});
       setDashboard(unwrap(response)||null);
+
+      // Fetch the existing Task 2 allowance endpoint independently.
+      // An allowance failure must not hide the legacy participant dashboard.
+      try {
+        const allowanceResponse = await getParticipantAllowance({ signal });
+        setAllowance(unwrapTask2(allowanceResponse) || null);
+      } catch (allowanceError) {
+        if (allowanceError.name === "AbortError") return;
+        setAllowance(null);
+      }
     }catch(requestError){
       if(requestError.name==="AbortError")return;
       setError(requestError.message||"Participant registrations could not be loaded.");
@@ -43,6 +55,9 @@ export default function ParticipantDashboard(){
   const events=Array.isArray(raw)?raw:[];
   const registrationCount=dashboard?.totalRegistrations??events.length;
   const upcomingCount=events.filter(event=>event.state==="Upcoming").length;
+  const confirmedCount=Number.isFinite(allowance?.confirmedCount)?allowance.confirmedCount:null;
+  const allowanceLimit=Number.isFinite(allowance?.limit)?allowance.limit:5;
+  const remainingAllowance=Number.isFinite(allowance?.remaining)?allowance.remaining:null;
 
   return (
     <DashboardLayout>
@@ -68,6 +83,14 @@ export default function ParticipantDashboard(){
           <section className="fms-participant-stats" aria-label="Registration summary">
             <StatBlock label="Registered events" value={registrationCount}/>
             <StatBlock label="Upcoming windows" value={upcomingCount}/>
+            <StatBlock
+              label="Confirmed entries / limit"
+              value={confirmedCount===null?"Unavailable":confirmedCount+" / "+allowanceLimit}
+            />
+            <StatBlock
+              label="Remaining allowance"
+              value={remainingAllowance===null?"Unavailable":remainingAllowance}
+            />
             <div className="fms-participant-stats__context"><span className="fms-mono">ACCOUNT</span><strong>{user?.email||"Authenticated participant"}</strong></div>
           </section>
 

@@ -31,7 +31,7 @@ export async function sendCompetitionInvitationEmail({
   if (!mailer) return { status: "not-configured", errorCode: null };
 
   const baseUrl = env.APP_BASE_URL.replace(/\/+$/, "");
-  const invitationUrl = baseUrl + "/participant/invitations/accept?token=" + encodeURIComponent(token);
+  const invitationUrl = baseUrl + "/participant/invitations?token=" + encodeURIComponent(token);
   const expiry = new Intl.DateTimeFormat("en-PK", {
     timeZone: "Asia/Karachi",
     dateStyle: "medium",
@@ -50,6 +50,35 @@ export async function sendCompetitionInvitationEmail({
         + "This invitation expires at " + expiry + " PKT.\n"
         + "If you were not expecting this invitation, you can ignore this message.\n"
     });
+    return { status: "sent", errorCode: null };
+  } catch (error) {
+    return {
+      status: "failed",
+      errorCode: String(error?.code || "SMTP_SEND_FAILED").slice(0, 80)
+    };
+  }
+}
+
+export async function sendInvitationRevokedEmail({
+  recipientEmail,
+  recipientName,
+  teamName,
+  eventCode
+}) {
+  const mailer = getTransport();
+  if (!mailer) return { status: "not-configured", errorCode: null };
+
+  try {
+    await mailer.sendMail({
+      from: env.SMTP_FROM,
+      to: recipientEmail,
+      subject: "Competition invitation revoked (" + eventCode + ")",
+      text:
+        "Hello " + (recipientName || "participant") + ",\n\n"
+        + "Your invitation to join " + teamName + " for Competition " + eventCode + " has been revoked by the current team captain.\n"
+        + "You can review the updated invitation information in your participant workspace.\n"
+    });
+
     return { status: "sent", errorCode: null };
   } catch (error) {
     return {

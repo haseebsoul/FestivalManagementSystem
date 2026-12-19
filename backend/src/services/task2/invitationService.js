@@ -16,7 +16,7 @@ import {
   isDuplicateKeyError
 } from "./transactionService.js";
 import { createTask2Notice } from "./notificationService.js";
-import { sendCompetitionInvitationEmail } from "./emailService.js";
+import { sendCompetitionInvitationEmail, sendInvitationRevokedEmail } from "./emailService.js";
 
 function httpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -196,25 +196,54 @@ export async function listParticipantInvitations(participantId, direction = "all
   return items;
 }
 
-export async function revokeInvitation(captainId, invitationId) {
-  if (!mongoose.isValidObjectId(invitationId)) throw httpError("Invalid invitation identifier.", 400);
-  return withTransaction(async (session) => {
+export async function revokeInvitation(
+  captainId,
+  invitationId,
+  { sendEmail = sendInvitationRevokedEmail } = {}
+) {
+  if (!mongoose.isValidObjectId(invitationId)) {
+    throw httpError("Invalid invitation identifier.", 400);
+  }
+
+  const committed = await withTransaction(async (session) => {
     const invitation = await Invitation.findById(invitationId).session(session);
-    if (!invitation) throw httpError("Invitation not found.", 404);
-    const team = await Team.findById(invitation.teamId).session(session);
-    if (!team || String(team.captainId) !== String(captainId) || String(invitation.senderId) !== String(captainId)) {
-      throw httpError("Only the captain who sent this invitation may revoke it.", 403);
+
+    if (!invitation) {
+      throw httpError("Invitation not found.", 404);
     }
-    if (invitation.status !== "pending") throw httpError("Only an outstanding invitation can be revoked.", 409);
+
+    const team = await Team.findById(invitation.teamId).session(session);
+
+    // The current captain owns revocation authority.
+    // The original sender may no longer be captain after a transfer.
+    if (!team || String(team.captainId) !== String(captainId)) {
+      throw httpError("Only the current team captain may revoke this invitation.", 403);
+    }
+
+    if (invitation.status !== "pending") {
+      throw httpError("Only an outstanding invitation can be revoked.", 409);
+    }
+
     const event = await Event.findById(invitation.eventId).session(session);
     const clock = await festivalClock(session);
+
     assertOpenCompetition(event, clock);
-    await touchParticipantWrites([captainId, invitation.recipientId], session);
+
+    const recipient = await User.findById(invitation.recipientId)
+      .select("name email")
+      .session(session);
+
+    await touchParticipantWrites(
+      [captainId, invitation.recipientId],
+      session
+    );
+
     await touchEventWrites(event._id, session);
 
     invitation.status = "revoked";
     invitation.revokedAt = clock;
     invitation.outcomeActorId = captainId;
+
     await invitation.save({ session });
 
     await createTask2Notice({
@@ -228,10 +257,41 @@ export async function revokeInvitation(captainId, invitationId) {
       message: "Your invitation to join " + team.name + " for " + event.code + " was revoked.",
       session
     });
-    return safeInvitation(invitation);
-  });
-}
 
+    return {
+      invitation: safeInvitation(invitation),
+      recipientEmail: recipient?.email || invitation.recipientEmail,
+      recipientName: recipient?.name || "participant",
+      teamName: team.name,
+      eventCode: event.code
+    };
+  });
+
+  // The database transaction and persistent notice have committed.
+  // Email delivery failure must never roll back the revocation.
+  try {
+    const delivery = await sendEmail({
+      recipientEmail: committed.recipientEmail,
+      recipientName: committed.recipientName,
+      teamName: committed.teamName,
+      eventCode: committed.eventCode
+    });
+
+    if (delivery?.status === "failed") {
+      console.warn(
+        "Invitation revocation email delivery failed:",
+        delivery.errorCode
+      );
+    }
+  } catch (emailError) {
+    console.warn(
+      "Invitation revocation email delivery failed:",
+      String(emailError?.code || "SMTP_SEND_FAILED").slice(0, 80)
+    );
+  }
+
+  return committed.invitation;
+}
 async function loadRecipientInvitation(token, recipientId, session) {
   if (typeof token !== "string" || token.length < 32 || token.length > 256) {
     throw httpError("Invalid invitation token.", 400);

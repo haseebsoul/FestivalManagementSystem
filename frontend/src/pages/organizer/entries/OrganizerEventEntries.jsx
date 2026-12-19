@@ -78,7 +78,7 @@ export default function OrganizerEventEntries() {
   }, [isOrganizer, loadInspection]);
 
   async function confirmWithdraw() {
-    if (!withdrawTarget || busy || reason.trim().length < 10) return;
+    if (!withdrawTarget || busy || !reason.trim()) return;
 
     setBusy(true);
     setWithdrawResult(null);
@@ -426,7 +426,7 @@ export default function OrganizerEventEntries() {
         title="Withdraw this participant entry?"
         confirmLabel="Confirm final withdrawal"
         danger
-        confirmDisabled={busy || reason.trim().length < 10}
+        confirmDisabled={busy || !reason.trim()}
         confirmLoading={busy}
         onClose={() => !busy && setWithdrawTarget(null)}
         onConfirm={confirmWithdraw}
@@ -447,24 +447,20 @@ export default function OrganizerEventEntries() {
         )}
 
         <label className="fms-task2-dialog-label" htmlFor="fms-task2-owner-reason">
-          Withdrawal reason (minimum 10 characters)
+          Withdrawal reason (required)
         </label>
 
         <textarea
           id="fms-task2-owner-reason"
           value={reason}
           onChange={event => setReason(event.target.value)}
-          minLength={10}
+
           maxLength={1000}
           required
           placeholder="Explain why the event owner is withdrawing this entry."
         />
 
-        {reason.trim().length > 0 && reason.trim().length < 10 && (
-          <small className="fms-task2-reason-error">
-            Enter at least 10 characters.
-          </small>
-        )}
+
       </ConfirmDialog>
     </DashboardLayout>
   );
