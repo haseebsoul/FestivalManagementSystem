@@ -41,6 +41,7 @@ export default function NotificationsPage() {
     setBusyKey(id);
     try {
       await markParticipantNotificationRead(id);
+      window.dispatchEvent(new Event("task2:notifications-updated"));
       await loadInbox(page);
       toast.success("Notification marked as read.");
     } catch (requestError) {
@@ -54,6 +55,7 @@ export default function NotificationsPage() {
     setBusyKey("all");
     try {
       await markAllParticipantNotificationsRead();
+      window.dispatchEvent(new Event("task2:notifications-updated"));
       await loadInbox(page);
       toast.success("All notifications marked as read.");
     } catch (requestError) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../context/AuthContext";
 import Logo from "../../components/ui/Logo";
@@ -91,20 +91,21 @@ export default function DashboardLayout({children}){
     return ()=>window.clearInterval(interval);
   },[]);
 
+  const refreshUnreadCount=useCallback(async()=>{
+    if(role!=="participant"){setUnreadCount(null);return;}
+    try{
+      const response=await getParticipantNotifications({page:1,limit:1});
+      const data=unwrapTask2(response);
+      setUnreadCount(Number.isFinite(Number(data?.unreadCount))?Number(data.unreadCount):null);
+    }catch{setUnreadCount(null);}
+  },[role]);
+
+  useEffect(()=>{refreshUnreadCount();},[refreshUnreadCount,location.pathname,location.search]);
+
   useEffect(()=>{
-    let active=true;
-    if(role!=="participant"){
-      setUnreadCount(null);
-      return ()=>{active=false;};
-    }
-    getParticipantNotifications({page:1,limit:1})
-      .then(response=>{
-        const data=unwrapTask2(response);
-        if(active)setUnreadCount(Number.isFinite(Number(data?.unreadCount))?Number(data.unreadCount):null);
-      })
-      .catch(()=>{if(active)setUnreadCount(null);});
-    return ()=>{active=false;};
-  },[role,location.pathname,location.search]);
+    window.addEventListener("task2:notifications-updated",refreshUnreadCount);
+    return ()=>window.removeEventListener("task2:notifications-updated",refreshUnreadCount);
+  },[refreshUnreadCount]);
 
   useEffect(()=>{setDrawerOpen(false);},[location.pathname,location.search]);
 

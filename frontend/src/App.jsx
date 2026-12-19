@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
-import StateRoute from "./components/ui/DataPrimitives";
 import "./App.css";
 import "./styles/design-system.css";
 

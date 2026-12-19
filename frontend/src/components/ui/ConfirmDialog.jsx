@@ -5,7 +5,7 @@ import "./ConfirmDialog.css";
 
 export default function ConfirmDialog({
   open=false,title="Confirm this action",children,confirmLabel="Confirm",
-  cancelLabel="Cancel",requiredText="",onConfirm,onClose,danger=false
+  cancelLabel="Cancel",requiredText="",onConfirm,onClose,danger=false,confirmDisabled=false,confirmLoading=false
 }){
   const dialogRef=useRef(null);
   const previousFocus=useRef(null);
@@ -44,7 +44,7 @@ export default function ConfirmDialog({
         </label>}
         <div className="fms-dialog__actions">
           <Button variant="ghost" onClick={onClose}>{cancelLabel}</Button>
-          <Button variant={danger?"danger":"secondary"} disabled={requiredText?typed!==requiredText:false} onClick={()=>onConfirm?.()}>{confirmLabel}</Button>
+          <Button variant={danger?"danger":"secondary"} disabled={confirmDisabled || (requiredText ? typed!==requiredText : false)} loading={confirmLoading} onClick={()=>onConfirm?.()}>{confirmLabel}</Button>
         </div>
       </section>
     </div>

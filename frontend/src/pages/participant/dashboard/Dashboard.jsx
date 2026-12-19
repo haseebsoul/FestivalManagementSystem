@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { BellSimple, ClockCounterClockwise, EnvelopeSimple, UsersThree } from "@phosphor-icons/react";
 import { apiRequest } from "../../../services/api";
 import { useAuth } from "../../../context/AuthContext";
 import { unwrap } from "../../../utils/publicPageUtils";
@@ -54,10 +55,10 @@ export default function ParticipantDashboard(){
 
         <section className="fms-participant-task2-links" aria-label="Task 2 participant workspace">
           <div><span className="fms-mono">TASK 2 WORKSPACE</span><strong>Manage entries, teams and notices.</strong></div>
-          <Link to="/participant/teams"><Icon name="users" size={17}/> Teams</Link>
-          <Link to="/participant/invitations"><Icon name="book" size={17}/> Invitations</Link>
-          <Link to="/participant/history"><Icon name="calendarDays" size={17}/> Entry history</Link>
-          <Link to="/participant/notifications"><Icon name="chart" size={17}/> Notifications</Link>
+          <Link to="/participant/teams"><UsersThree size={17} weight="duotone"/> Teams</Link>
+          <Link to="/participant/invitations"><EnvelopeSimple size={17} weight="duotone"/> Invitations</Link>
+          <Link to="/participant/history"><ClockCounterClockwise size={17} weight="duotone"/> Entry history</Link>
+          <Link to="/participant/notifications"><BellSimple size={17} weight="duotone"/> Notifications</Link>
         </section>
 
         {loading&&<div className="fms-workspace-loading" aria-label="Loading participant dashboard"><Skeleton width="35%" height={11}/><Skeleton width="100%" height={64}/><Skeleton width="100%" height={190}/></div>}

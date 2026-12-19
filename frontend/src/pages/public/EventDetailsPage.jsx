@@ -41,6 +41,7 @@ export default function EventDetailsPage() {
   const [availability, setAvailability] = useState(null);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState("");
+  const [availabilityOffline, setAvailabilityOffline] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [registrationFeedback, setRegistrationFeedback] = useState(null);
 
@@ -73,6 +74,7 @@ export default function EventDetailsPage() {
     }
     setAvailabilityLoading(true);
     setAvailabilityError("");
+    setAvailabilityOffline(false);
     try {
       const response = await getParticipantAvailability(code, { signal });
       setAvailability(unwrapTask2(response) || null);
@@ -80,6 +82,7 @@ export default function EventDetailsPage() {
       if (requestError.name === "AbortError") return;
       setAvailability(null);
       setAvailabilityError(requestError.message || "Your event availability could not be loaded.");
+      setAvailabilityOffline(isTask2Offline(requestError));
     } finally {
       if (!signal?.aborted) setAvailabilityLoading(false);
     }
@@ -205,7 +208,7 @@ export default function EventDetailsPage() {
                   )}
                   {user?.role === "participant" && availabilityLoading && <Skeleton height={36}/>}
                   {user?.role === "participant" && availabilityError && (
-                    <StateBanner type={isTask2Offline({message: availabilityError}) ? "offline" : "error"} title="Availability is unavailable" onRetry={() => loadAvailability()}>{availabilityError}</StateBanner>
+                    <StateBanner type={availabilityOffline ? "offline" : "error"} title="Availability is unavailable" onRetry={() => loadAvailability()}>{availabilityError}</StateBanner>
                   )}
                   <p className="fms-event-details-timezone">All event registration windows use Asia/Karachi (UTC+05:00).</p>
 

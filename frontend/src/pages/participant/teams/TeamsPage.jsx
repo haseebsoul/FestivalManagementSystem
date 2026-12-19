@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import {
-  ArrowClockwise, ArrowUpRight, Crown, LockSimple, SignOut,
+  ArrowClockwise, Crown, LockSimple, SignOut,
   UserPlus, UserSwitch, UsersThree, WarningCircle
 } from "@phosphor-icons/react";
 import DashboardLayout from "../../../../layouts/dashboard/DashboardLayout";
@@ -182,7 +182,7 @@ export default function TeamsPage() {
         <section className="fms-task2-section" aria-labelledby="fms-task2-teams-title">
           <div className="fms-task2-section-head">
             <div><span className="fms-mono">YOUR COMPETITIONS</span><h2 id="fms-task2-teams-title">Team workspace</h2></div>
-            <Button variant="outline" size="sm" icon="refresh" onClick={loadTeams} disabled={loading}>Refresh</Button>
+            <Button variant="outline" size="sm" onClick={loadTeams} disabled={loading}><ArrowClockwise size={17} weight="duotone"/> Refresh</Button>
           </div>
           {loading && <div className="fms-task2-skeletons" aria-label="Loading teams"><Skeleton height={20} width="30%"/><Skeleton height={116}/><Skeleton height={116}/></div>}
           {!loading && error && <StateBanner type={offline ? "offline" : "error"} title={offline ? "Team service is unreachable" : "Teams could not be loaded"} onRetry={loadTeams}>{error}</StateBanner>}
@@ -199,7 +199,6 @@ export default function TeamsPage() {
                 const isCaptain = getId(team.captainId) === participantId;
                 const members = Array.isArray(team.memberSnapshots) ? team.memberSnapshots : [];
                 const captain = members.find(member => getId(member.participantId) === getId(team.captainId));
-                const pending = busyKey.endsWith(id);
                 const status = team.registrationStatus || (team.locked ? "locked" : "assembling");
                 return (
                   <article className="fms-task2-team" key={id}>
@@ -237,18 +236,18 @@ export default function TeamsPage() {
                         <FormField label="Invite registered participant by email" htmlFor={"fms-invite-"+id}>
                           <input id={"fms-invite-"+id} type="email" value={inviteEmails[id] || ""} onChange={event => setInviteEmails(current => ({...current, [id]: event.target.value}))} placeholder="participant@example.com" disabled={members.length >= 4 || Boolean(busyKey)}/>
                         </FormField>
-                        <Button size="sm" loading={busyKey === "invite:"+id} disabled={Boolean(busyKey) || members.length >= 4 || !(inviteEmails[id] || "").trim()} onClick={() => invite(team)} icon={<UserPlus size={17} weight="duotone"/>}>Send invitation</Button>
+                        <Button size="sm" loading={busyKey === "invite:"+id} disabled={Boolean(busyKey) || members.length >= 4 || !(inviteEmails[id] || "").trim()} onClick={() => invite(team)}><UserPlus size={17} weight="duotone"/> Send invitation</Button>
                         <FormField label="Transfer captaincy" htmlFor={"fms-captain-"+id}>
                           <select id={"fms-captain-"+id} value={captainSelections[id] || ""} onChange={event => setCaptainSelections(current => ({...current, [id]: event.target.value}))} disabled={members.length < 2 || Boolean(busyKey)}>
                             <option value="">Choose an accepted member</option>
                             {members.filter(member => getId(member.participantId) !== participantId).map(member => <option key={getId(member.participantId)} value={getId(member.participantId)}>{member.name}</option>)}
                           </select>
                         </FormField>
-                        <Button variant="outline" size="sm" loading={busyKey === "transfer:"+id} disabled={Boolean(busyKey) || !captainSelections[id]} onClick={() => transfer(team)} icon={<UserSwitch size={17} weight="duotone"/>}>Transfer captain</Button>
+                        <Button variant="outline" size="sm" loading={busyKey === "transfer:"+id} disabled={Boolean(busyKey) || !captainSelections[id]} onClick={() => transfer(team)}><UserSwitch size={17} weight="duotone"/> Transfer captain</Button>
                       </div>
                     )}
 
-                    {isCaptain && members.length >= 2 && !team.locked && !team.registrationStatus && (
+                    {isCaptain && members.length >= 2 && !team.locked && (!team.registrationStatus || ["withdrawn","expired"].includes(team.registrationStatus)) && (
                       <div className="fms-task2-team__submit">
                         <Button loading={busyKey === "entry:"+id} disabled={Boolean(busyKey)} onClick={() => submitEntry(team)}>Submit Competition entry</Button>
                         <small>Submitting sends the complete accepted roster and locks it as Confirmed or Waiting according to server capacity.</small>
