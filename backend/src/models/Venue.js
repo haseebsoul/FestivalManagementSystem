@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const venueSchema = new mongoose.Schema(
   {
+    code: { type: String, required: true, trim: true, uppercase: true, maxlength: 64 },
     name: {
       type: String,
       required: [true, "Venue name is required."],
@@ -43,12 +44,14 @@ const venueSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+      validate: { validator: Number.isInteger, message: "Venue version must be a whole number." },
       required: true
     }
   },
   { timestamps: true }
 );
 
+venueSchema.index({ code: 1 }, { unique: true, name: "unique_venue_code" });
 venueSchema.index({ name: 1 }, { unique: true, name: "unique_venue_name" });
 venueSchema.index({ active: 1, name: 1 }, { name: "active_venue_lookup" });
 

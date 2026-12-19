@@ -32,6 +32,7 @@ const sessionSchema = new Schema(
       type: Number,
       default: 0,
       min: 0,
+      validate: { validator: Number.isInteger, message: "Session version must be a whole number." },
       required: true
     }
   },
@@ -89,6 +90,7 @@ idempotencySchema.index(
   { key: 1 },
   { unique: true, name: "unique_schedule_idempotency_key" }
 );
+idempotencySchema.index({ createdAt: 1 }, { expireAfterSeconds: 86400, name: "schedule_idempotency_24h_ttl" });
 
 export const ScheduleIdempotency =
   mongoose.models.ScheduleIdempotency ||

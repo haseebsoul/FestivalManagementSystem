@@ -10,6 +10,7 @@ import task2InvitationRoutes from "./routes/task2/invitationRoutes.js";
 import task2EntryRoutes from "./routes/task2/entryRoutes.js";
 import task2NotificationRoutes from "./routes/task2/notificationRoutes.js";
 import task2OrganizerEntryRoutes from "./routes/task2/organizerEntryRoutes.js";
+import task3SchedulingRoutes from "./routes/task3/schedulingRoutes.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import express from "express";
 import cors from "cors";
@@ -67,6 +68,7 @@ export function createApp() {
   app.use("/api/admin/festival", festivalRoutes);
   app.use("/api/organizer", organizerRoutes);
   app.use("/api/organizer/task2", task2OrganizerEntryRoutes);
+  app.use("/api/task3/scheduling", task3SchedulingRoutes);
 
   app.use((req, res) => res.status(404).json({
     success: false,
@@ -80,7 +82,9 @@ export function createApp() {
     if (env.NODE_ENV !== "test") console.error(error);
     const message = statusCode === 500 && env.NODE_ENV === "production"
       ? "Internal server error." : error.message || "Something went wrong.";
-    return res.status(statusCode).json({ success: false, message });
+    const payload = { success: false, message };
+    if (error.code) payload.error = { code: error.code, message, ...(error.details ? { details: error.details } : {}) };
+    return res.status(statusCode).json(payload);
   });
   return app;
 }

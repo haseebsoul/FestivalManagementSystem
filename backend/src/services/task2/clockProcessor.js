@@ -14,6 +14,16 @@ function httpError(message, statusCode) {
   return error;
 }
 
+export async function getFestivalNow(session = null) {
+  let query = Festival.findOne({ profileId: "P27" }).select("festivalClockAt");
+  if (session) query = query.session(session);
+  const festival = await query.lean();
+  if (!festival || !(festival.festivalClockAt instanceof Date) || Number.isNaN(festival.festivalClockAt.getTime())) {
+    throw httpError("Festival has not been configured with a valid clock.", 503);
+  }
+  return new Date(festival.festivalClockAt);
+}
+
 function serializeFestival(festival) {
   return {
     id: festival._id,

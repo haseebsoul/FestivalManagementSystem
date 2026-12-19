@@ -1,16 +1,19 @@
 import mongoose from "mongoose";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import Event from "../../models/Event.js";
+import Entry from "../../models/Entry.js";
 import Festival from "../../models/Festival.js";
 import Venue from "../../models/Venue.js";
 import Session, { ScheduleIdempotency } from "../../models/Session.js";
 import { withTransaction } from "../task2/transactionService.js";
+import { createTask2Notice } from "../task2/notificationService.js";
 
-function httpError(message, statusCode = 400, code = null) {
+function httpError(message, statusCode = 400, code = null, details = null) {
   const error = new Error(message);
   error.statusCode = statusCode;
   if (code) error.code = code;
+  if (details) error.details = details;
   return error;
 }
 
@@ -21,6 +24,7 @@ function requireObjectId(value, label) {
 }
 
 function normalizeVenueInput(input = {}) {
+  const code = String(input.code || "").trim().toUpperCase();
   const name = String(input.name || "").trim();
   const location = String(input.location || "").trim();
   const capacity = Number(input.capacity);
@@ -28,6 +32,9 @@ function normalizeVenueInput(input = {}) {
     ? [...new Set(input.facilities.map((item) => String(item).trim()).filter(Boolean))]
     : [];
 
+  if (!/^[A-Z0-9][A-Z0-9_-]{1,63}$/.test(code)) {
+    throw httpError("Venue code must contain 2 to 64 uppercase letters, digits, underscores or hyphens.", 422, "INVALID_INPUT");
+  }
   if (name.length < 2 || name.length > 120) {
     throw httpError("Venue name must contain 2 to 120 characters.", 422);
   }
@@ -41,7 +48,7 @@ function normalizeVenueInput(input = {}) {
     throw httpError("A venue may have at most 30 facilities, each no longer than 80 characters.", 422);
   }
 
-  return { name, location, capacity, facilities };
+  return { code, name, location, capacity, facilities };
 }
 
 function parseScheduleInput(input = {}) {
@@ -110,15 +117,10 @@ async function saveIdempotentResult(
   { key, actorId, operation, requestHash, response },
   session
 ) {
-  await ScheduleIdempotency.create(
-    [{
-      key,
-      actorId,
-      operation,
-      requestHash,
-      response
-    }],
-    { session }
+  await ScheduleIdempotency.updateOne(
+    { key },
+    { $setOnInsert: { key, actorId, operation, requestHash, response } },
+    { upsert: true, session }
   );
 }
 
@@ -141,6 +143,52 @@ function assertWithinFestivalDates(startsAt, endsAt, festival) {
   }
 }
 
+function pktParts(value) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(value));
+  return Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+}
+function assertVenueHours(startsAt, endsAt) {
+  const start = pktParts(startsAt), end = pktParts(endsAt);
+  if (Number(start.minute) % 30 !== 0 || Number(end.minute) % 30 !== 0) {
+    throw httpError("Session times must use 00 or 30 minute increments in Pakistan time.", 422, "INVALID_TIME_INCREMENT");
+  }
+  const startMinutes = Number(start.hour) * 60 + Number(start.minute);
+  const endMinutes = Number(end.hour) * 60 + Number(end.minute);
+  const sameDay = start.year === end.year && start.month === end.month && start.day === end.day;
+  if (!sameDay || startMinutes < 540 || startMinutes > 1080 || endMinutes < 540 || endMinutes > 1080) {
+    throw httpError("Sessions must start and end between 09:00 and 18:00 PKT on the same festival day.", 422, "OUTSIDE_VENUE_HOURS");
+  }
+}
+async function assertNoParticipantOverlap(event, startsAt, endsAt, session) {
+  const entries = await Entry.find({ eventId: event._id, status: "confirmed" }).select("memberIds").session(session).lean();
+  const memberIds = [...new Set(entries.flatMap((entry) => entry.memberIds.map(String)))];
+  if (!memberIds.length) return;
+  const otherEntries = await Entry.find({ eventId: { $ne: event._id }, status: "confirmed", memberIds: { $in: memberIds } })
+    .select("eventId").session(session).lean();
+  const eventIds = [...new Set(otherEntries.map((entry) => String(entry.eventId)))];
+  if (!eventIds.length) return;
+  const conflict = await Session.findOne({ eventId: { $in: eventIds }, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } })
+    .select("_id startsAt endsAt").session(session).lean();
+  if (conflict) throw httpError("A confirmed participant is already scheduled during this time.", 409, "PARTICIPANT_TIME_CONFLICT", {
+    conflictSessionId: String(conflict._id), startsAt: conflict.startsAt, endsAt: conflict.endsAt
+  });
+}
+async function notifyConfirmedRoster(event, operation, session) {
+  const entries = await Entry.find({ eventId: event._id, status: "confirmed" }).select("_id memberIds").session(session).lean();
+  const changeId = randomUUID();
+  for (const entry of entries) for (const recipientId of entry.memberIds) {
+    await createTask2Notice({
+      recipientId, eventId: event._id, eventCode: event.code, entryId: entry._id, changeId,
+      action: operation === "schedule" ? "scheduled" : "rescheduled",
+      title: operation === "schedule" ? "Event scheduled" : "Event schedule updated",
+      message: operation === "schedule" ? "Your confirmed event " + event.code + " has been added to the festival program." : "The schedule for your confirmed event " + event.code + " has changed.",
+      session
+    });
+  }
+}
 function requiredVenueSeats(event) {
   return event.format === "Competition"
     ? event.capacity * 4
@@ -227,7 +275,7 @@ async function bumpVenueVersion(venueId, expectedVersion, session) {
     throw httpError(
       "The venue allocation changed. Reload the schedule and try again.",
       409,
-      "STALE_ALLOCATION_VERSION"
+      "STALE_VERSION"
     );
   }
 
@@ -302,6 +350,8 @@ async function allocateEvent({
     const event = await findPublishedOwnedEvent(eventId, organizerId, session);
     const festival = await getFestival(session);
     assertWithinFestivalDates(schedule.startsAt, schedule.endsAt, festival);
+    assertVenueHours(schedule.startsAt, schedule.endsAt);
+    await assertNoParticipantOverlap(event, schedule.startsAt, schedule.endsAt, session);
 
     const currentSession = await Session.findOne({ eventId }).session(session);
     if (operation === "schedule" && currentSession) {
@@ -314,14 +364,14 @@ async function allocateEvent({
       throw httpError(
         "The event allocation changed. Reload the schedule and try again.",
         409,
-        "STALE_ALLOCATION_VERSION"
+        "STALE_VERSION"
       );
     }
     if (!currentSession && version !== 0) {
       throw httpError(
         "A new event allocation must start with expectedVersion 0.",
         409,
-        "STALE_ALLOCATION_VERSION"
+        "STALE_VERSION"
       );
     }
 
@@ -376,7 +426,7 @@ async function allocateEvent({
         throw httpError(
           "The event allocation changed. Reload the schedule and try again.",
           409,
-          "STALE_ALLOCATION_VERSION"
+          "STALE_VERSION"
         );
       }
     } else {
@@ -393,6 +443,8 @@ async function allocateEvent({
       );
       savedSession = created[0];
     }
+
+    await notifyConfirmedRoster(event, operation, session);
 
     const response = {
       session: serializeSession(savedSession, event, lockedTargetVenue),
@@ -418,7 +470,9 @@ export async function createVenue(input) {
     return await Venue.create(venueData);
   } catch (error) {
     if (error?.code === 11000) {
-      throw httpError("A venue with this name already exists.", 409, "DUPLICATE_VENUE_NAME");
+      const duplicateCode = String(error.message || "").includes("unique_venue_code") || Boolean(error.keyPattern?.code);
+      throw httpError(duplicateCode ? "A venue with this code already exists." : "A venue with this name already exists.", 409,
+        duplicateCode ? "DUPLICATE_VENUE_CODE" : "DUPLICATE_VENUE_NAME");
     }
     throw error;
   }
@@ -435,32 +489,26 @@ export async function updateVenue(venueId, input, expectedVersion) {
   const venueData = normalizeVenueInput(input);
 
   try {
-    const venue = await Venue.findOneAndUpdate(
-      { _id: venueId, version },
-      {
-        $set: venueData,
-        $inc: { version: 1 }
-      },
-      { new: true, runValidators: true }
-    );
-
-    if (!venue) {
-      throw httpError(
-        "The venue changed. Reload it before saving again.",
-        409,
-        "STALE_ALLOCATION_VERSION"
-      );
-    }
-
-    const allocatedSession = await Session.findOne({ venueId }).lean();
-    if (allocatedSession && venue.capacity < 1) {
-      throw httpError("A venue with an allocation cannot have invalid capacity.", 409);
-    }
-
-    return venue;
+    return await withTransaction(async (session) => {
+      const allocations = await Session.find({ venueId }).populate("eventId", "format capacity").session(session);
+      for (const allocation of allocations) {
+        const event = allocation.eventId;
+        const required = event ? requiredVenueSeats(event) : Number.POSITIVE_INFINITY;
+        if (venueData.capacity < required) throw httpError("Venue capacity cannot be reduced below an existing allocation requirement.", 409, "VENUE_CAPACITY_IN_USE");
+      }
+      const venue = await Venue.findOneAndUpdate({ _id: venueId, version },
+        { $set: venueData, $inc: { version: 1 } }, { new: true, runValidators: true, session });
+      if (!venue) throw httpError("The venue changed. Reload it before saving again.", 409, "STALE_VERSION");
+      return venue;
+    });
   } catch (error) {
     if (error?.code === 11000) {
-      throw httpError("A venue with this name already exists.", 409, "DUPLICATE_VENUE_NAME");
+      const duplicateCode = String(error.message || "").includes("unique_venue_code") || Boolean(error.keyPattern?.code);
+      throw httpError(
+        duplicateCode ? "A venue with this code already exists." : "A venue with this name already exists.",
+        409,
+        duplicateCode ? "DUPLICATE_VENUE_CODE" : "DUPLICATE_VENUE_NAME"
+      );
     }
     throw error;
   }
@@ -493,7 +541,7 @@ export async function deactivateVenue(venueId, expectedVersion) {
       throw httpError(
         "The venue changed. Reload it before trying again.",
         409,
-        "STALE_ALLOCATION_VERSION"
+        "STALE_VERSION"
       );
     }
 
