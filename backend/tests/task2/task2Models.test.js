@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
@@ -16,26 +16,37 @@ const ids = {
   eventA: new mongoose.Types.ObjectId(),
   eventB: new mongoose.Types.ObjectId()
 };
-
 function snapshot(participantId, name, email, division = "B") {
   return { participantId, name, email, division };
 }
-
 before(async () => {
   replicaSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(replicaSet.getUri());
   await Promise.all([Entry.init(), Team.init(), Invitation.init(), Notification.init()]);
 });
-
+beforeEach(async () => {
+  await Promise.all([
+    Notification.deleteMany({}), Invitation.deleteMany({}),
+    Entry.deleteMany({}), Team.deleteMany({})
+  ]);
+});
 after(async () => {
   await mongoose.disconnect();
   await replicaSet?.stop();
 });
-
 describe("Task 2 model indexes", () => {
   it("prevents one participant from appearing in two active entries for the same event", async () => {
+    const team = await Team.create({
+      eventId: ids.eventA, eventCode: "COMP01", name: "Index Fixture",
+      captainId: ids.participantA,
+      memberIds: [ids.participantA, ids.participantB],
+      memberSnapshots: [
+        snapshot(ids.participantA, "A", "a@example.test"),
+        snapshot(ids.participantB, "B", "b@example.test")
+      ]
+    });
     const common = {
-      eventId: ids.eventA, eventCode: "COMP01", format: "Competition",
+      eventId: ids.eventA, eventCode: "COMP01", format: "Competition", teamId: team._id,
       memberIds: [ids.participantA, ids.participantB],
       originalRoster: [
         snapshot(ids.participantA, "A", "a@example.test"),
@@ -57,7 +68,6 @@ describe("Task 2 model indexes", () => {
       sequence: 2
     }), (error) => error?.code === 11000);
   });
-
   it("allows the same participant to join a team in a different competition", async () => {
     const first = await Team.create({
       eventId: ids.eventA, eventCode: "COMP01", name: "North Stars",
@@ -71,7 +81,6 @@ describe("Task 2 model indexes", () => {
     });
     assert.notEqual(String(first._id), String(second._id));
   });
-
   it("prevents one participant captaining two teams in the same competition", async () => {
     await Team.create({
       eventId: ids.eventA, eventCode: "COMP01", name: "First Team",
@@ -84,7 +93,6 @@ describe("Task 2 model indexes", () => {
       memberSnapshots: [snapshot(ids.participantA, "A", "a@example.test")]
     }), (error) => error?.code === 11000);
   });
-
   it("allows only one pending invitation per team and recipient", async () => {
     const team = await Team.create({
       eventId: ids.eventA, eventCode: "COMP01", name: "Invite Team",
@@ -101,7 +109,6 @@ describe("Task 2 model indexes", () => {
     await assert.rejects(Invitation.create({ ...invitation, tokenHash: "second-token-hash" }),
       (error) => error?.code === 11000);
   });
-
   it("deduplicates one notice per change and recipient", async () => {
     const notice = {
       recipientId: ids.participantA, eventId: ids.eventA, eventCode: "COMP01",
