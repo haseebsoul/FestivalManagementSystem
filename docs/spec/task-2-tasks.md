@@ -73,3 +73,31 @@ Status values: [ ] pending, [x] completed as documented, [!] blocked/not run. A 
 - [x] Verify protected files unchanged — their recorded hashes remain unchanged; `8483c3f` changes only `ParticipantNavigation.css`.
 - [ ] Verify Task 1 behavior and production database untouched.
 - [ ] Prepare final deployment and private access pack after owner approval.
+
+## C7-C9 API verification record
+
+**Recorded:** 2026-12-18 20:25:25 -08:00
+
+### Automated regression acceptance
+
+- Backend Node TAP: 10 suites, 45 tests, 45 passed, 0 failed, 0 cancelled and 0 skipped.
+- Frontend Vitest: 6 test files and 30 passing tests.
+- Frontend production build: passed. Vite production build completed successfully; 5183 modules transformed.
+
+### API coverage and maintenance
+
+- C7 covers authentication/session security, authorization and resource ownership, core admin/organizer/participant APIs, and Task 2 participant/organizer workflows.
+- C8 updates Mongoose update options to `returnDocument: 'after'` and uses the named Express `rateLimit` export.
+- The detailed C7-C9 verification evidence is recorded in `docs/verification/c7-c9-verification.md`.
+
+### Manual acceptance still outstanding
+
+- Role-specific direct-route access, refresh behavior and session lifecycle.
+- Organizer-to-organizer resource isolation and organizer entry inspection.
+- Participant Workshop and Competition flows.
+- Team creation, invitation acceptance/rejection, entry history and notifications.
+- Keyboard navigation, focus handling, dialog behavior, screen-reader announcements and reduced-motion behavior.
+- Browser console/network inspection and responsive checks at 375, 768, 1280 and 1440 pixels.
+- Live HTTPS and private assessment access.
+
+Automated API tests and a frontend production build are necessary quality gates but do not establish that these manual acceptance checks have passed.

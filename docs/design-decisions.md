@@ -84,3 +84,15 @@
 - A 10-character withdrawal reason is a frontend validation requirement for both participant and organizer forms; Batch 1 validates a non-empty owner reason.
 - The sonner Toaster is mounted once in App.jsx for transient messages. Persistent notices and unread counts are always read from the notification API.
 - Batch 2 adds no dependencies and does not modify protected auth/router/API/bootstrap/page-style files.
+
+## API quality gates: C7-C9
+
+**Recorded:** 2026-12-18 20:25:25 -08:00
+
+The C7-C9 verification sequence establishes automated API regression coverage alongside frontend regression and production-build checks.
+
+- C7 added focused API coverage for authentication, session security, role authorization, resource ownership, core user workflows, Task 2 entries, teams, invitations and notices.
+- C8 replaced deprecated Mongoose update options with `returnDocument: 'after'` and corrected the Express rate-limit middleware to use the named `rateLimit` export.
+- C9 reruns the backend TAP suite, frontend Vitest suite and frontend production build before recording the verification evidence.
+
+The automated gates are regression evidence. They do not substitute for manual browser acceptance, accessibility checks, production verification or deployment approval. The C9 verification record is maintained in `docs/verification/c7-c9-verification.md`.
