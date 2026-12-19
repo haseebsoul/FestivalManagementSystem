@@ -4,7 +4,7 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, "Name is required."], trim: true, minlength: 2, maxlength: 100 },
     email: { type: String, required: [true, "Email is required."], trim: true, lowercase: true, maxlength: 254 },
-    normalizedEmail: { type: String, required: true, unique: true, select: false },
+    normalizedEmail: { type: String, required: true, select: false },
     passwordHash: { type: String, required: [true, "Password hash is required."], select: false },
     role: { type: String, required: true, enum: ["participant", "organizer", "admin", "judge"], default: "participant" },
     university: { type: String, trim: true, maxlength: 150, default: null },
