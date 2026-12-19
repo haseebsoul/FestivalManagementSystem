@@ -14,7 +14,7 @@
 .fms-task2-filter-tabs button{min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--ink-600);font:700 12px var(--fms-font-body);cursor:pointer}
 .fms-task2-filter-tabs button.is-active{border-bottom-color:var(--coral-500);color:var(--emerald-950)}
 .fms-task2-filter-tabs button:focus-visible{outline:2px solid var(--emerald-700);outline-offset:2px}
-.fms-task2-invitation-list{display:grid;min-width:0}
+.fms-task2-invitation-list{display:grid;min-width:0;max-height:70vh;overflow:auto;overscroll-behavior:contain}
 .fms-task2-invitation{display:grid;gap:12px;padding:17px 0;border-bottom:1px solid var(--oat-300)}
 .fms-task2-invitation__main{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .fms-task2-invitation__identity{min-width:0}

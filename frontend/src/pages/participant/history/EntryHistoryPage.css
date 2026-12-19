@@ -1,4 +1,4 @@
-.fms-task2-history-list{display:grid;min-width:0}
+.fms-task2-history-list{display:grid;min-width:0;max-height:70vh;overflow:auto;overscroll-behavior:contain}
 .fms-task2-history-item{display:grid;grid-template-columns:18px minmax(0,1fr);gap:14px;min-width:0;padding:18px 0;border-bottom:1px solid var(--oat-300)}
 .fms-task2-history-item__rail{position:relative;display:flex;justify-content:center}
 .fms-task2-history-item__rail::before{content:"";position:absolute;top:9px;bottom:-26px;width:1px;background:var(--oat-300)}

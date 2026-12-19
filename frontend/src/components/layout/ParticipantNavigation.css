@@ -3,7 +3,7 @@
   isolation: isolate;
 }
 
-.fms-participant-navigation > a[aria-current="page"] {
+.fms-participant-navigation > a {\n  min-height: 44px;\n}\n\n.fms-participant-navigation > a[aria-current="page"] {
   color: var(--oat-050);
 }
 

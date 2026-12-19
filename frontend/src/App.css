@@ -7,3 +7,6 @@
 .fms-route-loading__mark{width:24px;height:24px;border:2px solid var(--emerald-200);border-top-color:var(--coral-500);border-radius:50%;animation:fms-route-spin .8s linear infinite}
 @keyframes fms-route-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.fms-route-loading__mark{animation:none}}
+
+/* Task 2 action controls retain the 44px minimum touch target. */
+.fms-task2-page .fms-button--sm{min-height:44px}
