@@ -12,6 +12,10 @@
 .fms-event-card h2 a:hover{color:var(--emerald-700)}
 .fms-event-card__window{display:grid;gap:5px;padding-block:13px;border-top:1px solid var(--oat-200);border-bottom:1px solid var(--oat-200)}
 .fms-event-card__window>span{font-size:9px;letter-spacing:.08em;color:var(--ink-400)}
+.fms-event-card__availability{display:grid;gap:5px;padding:12px 0;border-bottom:1px solid var(--oat-200)}
+.fms-event-card__availability>span{font-size:9px;letter-spacing:.08em;color:var(--emerald-700)}
+.fms-event-card__availability strong{font-size:12px;color:var(--ink-900)}
+.fms-event-card__availability small{font-size:10px;color:var(--ink-600)}
 .fms-event-card__bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:15px;margin-top:auto;font-size:12px;font-weight:700}
 .fms-event-card__bottom>a{color:var(--emerald-700);text-decoration:none}
 .fms-event-card__bottom>a:hover{text-decoration:underline;text-underline-offset:4px}

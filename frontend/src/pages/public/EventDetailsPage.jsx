@@ -144,6 +144,17 @@ export default function EventDetailsPage() {
         : "Registration is not currently available for this event."
     : "";
 
+  // Participants retain their personalized availability response and myEntry
+  // state. Visitors and other roles use the public event-detail snapshot.
+  const displayedAvailability =
+    user?.role === "participant" && availability
+      ? availability
+      : event;
+
+  const hasAvailabilityCounts =
+    Number.isFinite(displayedAvailability?.occupied) &&
+    Number.isFinite(displayedAvailability?.vacancies);
+
   return (
     <PublicLayout>
       <div className="fms-event-details-page">
@@ -199,13 +210,22 @@ export default function EventDetailsPage() {
                   <div className="fms-event-fact"><small>Registration opens</small><PktTime value={event.openingAt}/></div>
                   <div className="fms-event-fact"><small>Registration closes</small><PktTime value={event.closingAt}/></div>
 
-                  {user?.role === "participant" && availability && (
+                  {hasAvailabilityCounts && (
                     <div className="fms-event-fact fms-task2-availability" aria-label="Current registration availability">
-                      <small>Places / queue · server snapshot</small>
-                      <strong>{availability.occupied ?? "—"} occupied · {availability.vacancies ?? "—"} vacant</strong>
-                      <span>{availability.queueSize === undefined ? "Queue count not supplied" : availability.queueSize + " waiting claims"}</span>
+                      <small>
+                        Places / queue · {user?.role === "participant" && availability
+                          ? "participant snapshot"
+                          : "public snapshot"}
+                      </small>
+                      <strong>
+                        {displayedAvailability.occupied} occupied · {displayedAvailability.vacancies} vacant
+                      </strong>
+                      <span>
+                        {displayedAvailability.queueSize ?? 0} waiting claims
+                      </span>
                     </div>
                   )}
+
                   {user?.role === "participant" && availabilityLoading && <Skeleton height={36}/>}
                   {user?.role === "participant" && availabilityError && (
                     <StateBanner type={availabilityOffline ? "offline" : "error"} title="Availability is unavailable" onRetry={() => loadAvailability()}>{availabilityError}</StateBanner>

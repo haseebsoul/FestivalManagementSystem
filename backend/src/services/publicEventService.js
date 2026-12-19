@@ -1,4 +1,6 @@
-﻿import Event from "../models/Event.js";
+import Event from "../models/Event.js";
+import Entry from "../models/Entry.js";
+import Registration from "../models/Registration.js";
 import Festival from "../models/Festival.js";
 import User from "../models/User.js";
 
@@ -46,6 +48,123 @@ function formatPakistanDateTime(value) {
   return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
 }
 
+/**
+ * One aggregation pipeline obtains public availability for every matched
+ * event. Legacy Task 1 registrations and active Task 2 entries both occupy
+ * capacity. Only active waiting entries contribute to the public queue.
+ */
+function publicAvailabilityStages() {
+  return [
+    {
+      $lookup: {
+        from: Registration.collection.name,
+        let: { publicEventId: "$_id" },
+        pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ["$eventId", "$$publicEventId"] }
+            }
+          },
+          { $count: "count" }
+        ],
+        as: "_legacyRegistrationCounts"
+      }
+    },
+    {
+      $lookup: {
+        from: Entry.collection.name,
+        let: { publicEventId: "$_id" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$eventId", "$$publicEventId"] },
+                  { $eq: ["$status", "confirmed"] },
+                  { $eq: ["$active", true] }
+                ]
+              }
+            }
+          },
+          { $count: "count" }
+        ],
+        as: "_confirmedEntryCounts"
+      }
+    },
+    {
+      $lookup: {
+        from: Entry.collection.name,
+        let: { publicEventId: "$_id" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$eventId", "$$publicEventId"] },
+                  { $eq: ["$status", "waiting"] },
+                  { $eq: ["$active", true] }
+                ]
+              }
+            }
+          },
+          { $count: "count" }
+        ],
+        as: "_waitingEntryCounts"
+      }
+    },
+    {
+      $addFields: {
+        _legacyCount: {
+          $ifNull: [
+            { $arrayElemAt: ["$_legacyRegistrationCounts.count", 0] },
+            0
+          ]
+        },
+        _confirmedCount: {
+          $ifNull: [
+            { $arrayElemAt: ["$_confirmedEntryCounts.count", 0] },
+            0
+          ]
+        },
+        _waitingCount: {
+          $ifNull: [
+            { $arrayElemAt: ["$_waitingEntryCounts.count", 0] },
+            0
+          ]
+        }
+      }
+    },
+    {
+      $addFields: {
+        occupied: {
+          $add: ["$_legacyCount", "$_confirmedCount"]
+        },
+        queueSize: "$_waitingCount"
+      }
+    },
+    {
+      $addFields: {
+        vacancies: {
+          $max: [
+            0,
+            { $subtract: ["$capacity", "$occupied"] }
+          ]
+        }
+      }
+    },
+    {
+      $project: {
+        _legacyRegistrationCounts: 0,
+        _confirmedEntryCounts: 0,
+        _waitingEntryCounts: 0,
+        _legacyCount: 0,
+        _confirmedCount: 0,
+        _waitingCount: 0
+      }
+    }
+  ];
+}
+
 function serializePublicEvent(event, festivalClockAt) {
   return {
     id: event._id,
@@ -57,7 +176,10 @@ function serializePublicEvent(event, festivalClockAt) {
     fee: event.fee,
     openingAt: formatPakistanDateTime(event.openingAt),
     closingAt: formatPakistanDateTime(event.closingAt),
-    state: getEventState(event, festivalClockAt)
+    state: getEventState(event, festivalClockAt),
+    occupied: event.occupied ?? 0,
+    vacancies: event.vacancies ?? event.capacity,
+    queueSize: event.queueSize ?? 0
   };
 }
 
@@ -151,9 +273,11 @@ export async function getPublicEvents(query) {
     filter.title = expression;
   }
 
-  const events = await Event.find(filter)
-    .select("code title format fee openingAt closingAt")
-    .lean();
+  // One database aggregation for the entire public list request.
+  const events = await Event.aggregate([
+    { $match: filter },
+    ...publicAvailabilityStages()
+  ]);
 
   let results = events.map((event) => ({
     ...event,
@@ -210,10 +334,18 @@ export async function getPublicEvents(query) {
 export async function getPublicEventDetails(code) {
   const festival = await getFestival();
 
-  const event = await Event.findOne({
-    code: String(code).trim().toUpperCase(),
-    publicationStatus: "Published"
-  }).lean();
+  // One aggregation for the requested public event detail.
+  const events = await Event.aggregate([
+    {
+      $match: {
+        code: String(code).trim().toUpperCase(),
+        publicationStatus: "Published"
+      }
+    },
+    ...publicAvailabilityStages()
+  ]);
+
+  const event = events[0];
 
   if (!event) {
     const error = new Error("Published event not found.");
