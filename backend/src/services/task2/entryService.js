@@ -318,24 +318,54 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
   return withTransaction(async (session) => {
     const entry = await Entry.findById(entryId).session(session);
     if (!entry) throw httpError("Entry not found.", 404);
-    if (entry.status === "withdrawn" || entry.status === "expired" || !entry.active) {
-      return { entry: entry.toObject(), unchanged: true, promotedEntries: 0 };
-    }
 
     const event = await Event.findById(entry.eventId).session(session);
     if (!event) throw httpError("Event not found.", 404);
-    const festival = await Festival.findOne({ profileId: "P27" }).session(session).lean();
-    if (!festival) throw httpError("Festival has not been configured.", 503);
-    const clock = festival.festivalClockAt;
-    if (clock < event.openingAt || clock >= event.closingAt) {
-      throw httpError("An active entry may be withdrawn only before registration closes.", 409);
+
+    // Authorization must precede inactive-entry handling and time-window checks.
+    const isOwner = Boolean(
+      ownerId && String(event.organizerId) === String(ownerId)
+    );
+    const isParticipant =
+      String(entry.originalCaptainId) === String(actorId);
+
+    if (!isOwner && !isParticipant) {
+      throw httpError(
+        "Only the workshop entrant, recorded team captain or event owner may withdraw this entry.",
+        403
+      );
     }
 
-    const isOwner = ownerId && String(event.organizerId) === String(ownerId);
-    const isParticipant = String(entry.originalCaptainId) === String(actorId);
-    if (!isOwner && !isParticipant) {
-      throw httpError("Only the workshop entrant, recorded team captain or event owner may withdraw this entry.", 403);
+    // An authorized repeat request receives only a minimal, privacy-safe result.
+    if (
+      entry.status === "withdrawn" ||
+      entry.status === "expired" ||
+      !entry.active
+    ) {
+      return {
+        id: String(entry._id),
+        status: entry.status,
+        unchanged: true
+      };
     }
+
+    const festival = await Festival.findOne({ profileId: "P27" })
+      .session(session)
+      .lean();
+
+    if (!festival) {
+      throw httpError("Festival has not been configured.", 503);
+    }
+
+    const clock = festival.festivalClockAt;
+
+    if (clock < event.openingAt || clock >= event.closingAt) {
+      throw httpError(
+        "An active entry may be withdrawn only before registration closes.",
+        409
+      );
+    }
+
     if (isOwner && !normalizedReason) {
       throw httpError("The event owner must provide a withdrawal reason.", 422);
     }
