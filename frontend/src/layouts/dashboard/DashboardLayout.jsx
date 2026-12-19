@@ -5,12 +5,17 @@ import Logo from "../../components/ui/Logo";
 import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import ParticipantNavigation from "../../components/layout/ParticipantNavigation";
+import { getParticipantNotifications, unwrapTask2 } from "../../services/task2Api";
 import "./DashboardLayout.css";
 
 const NAVIGATION={
   participant:[
     {label:"Dashboard",to:"/participant/dashboard",icon:"home"},
-    {label:"Profile",to:"/participant/profile",icon:"user"}
+    {label:"Profile",to:"/participant/profile",icon:"user"},
+    {label:"Teams",to:"/participant/teams",phosphor:"teams"},
+    {label:"Invitations",to:"/participant/invitations",phosphor:"invitations"},
+    {label:"Entry history",to:"/participant/history",phosphor:"history"},
+    {label:"Notifications",to:"/participant/notifications",phosphor:"notifications",badgeKey:"unread"}
   ],
   organizer:[
     {label:"Dashboard",to:"/organizer/dashboard",icon:"home"},
@@ -30,6 +35,10 @@ const ROLE_LABELS={participant:"Participant",organizer:"Organizer",admin:"Admini
 const PAGE_TITLES={
   "/participant/dashboard":"Dashboard",
   "/participant/profile":"My profile",
+  "/participant/teams":"Competition teams",
+  "/participant/invitations":"Invitations",
+  "/participant/history":"Entry history",
+  "/participant/notifications":"Notifications",
   "/organizer/dashboard":"Dashboard",
   "/organizer/events":"Manage events",
   "/admin/dashboard":"Dashboard",
@@ -57,11 +66,14 @@ export default function DashboardLayout({children}){
   const location=useLocation();
   const [drawerOpen,setDrawerOpen]=useState(false);
   const [now,setNow]=useState(()=>new Date());
+  const [unreadCount,setUnreadCount]=useState(null);
   const sidebarRef=useRef(null);
   const menuButtonRef=useRef(null);
 
   const role=String(user?.role||"").toLowerCase();
-  const navigation=NAVIGATION[role]||[];
+  const navigation=(NAVIGATION[role]||[]).map(item =>
+    item.badgeKey==="unread" ? {...item,badge:unreadCount} : item
+  );
   const pageTitle=useMemo(()=>{
     if(location.pathname==="/organizer/events"&&new URLSearchParams(location.search).get("new")==="1")return "Create new event";
     return PAGE_TITLES[location.pathname]||"Festival workspace";
@@ -78,6 +90,21 @@ export default function DashboardLayout({children}){
     const interval=window.setInterval(()=>setNow(new Date()),1000);
     return ()=>window.clearInterval(interval);
   },[]);
+
+  useEffect(()=>{
+    let active=true;
+    if(role!=="participant"){
+      setUnreadCount(null);
+      return ()=>{active=false;};
+    }
+    getParticipantNotifications({page:1,limit:1})
+      .then(response=>{
+        const data=unwrapTask2(response);
+        if(active)setUnreadCount(Number.isFinite(Number(data?.unreadCount))?Number(data.unreadCount):null);
+      })
+      .catch(()=>{if(active)setUnreadCount(null);});
+    return ()=>{active=false;};
+  },[role,location.pathname,location.search]);
 
   useEffect(()=>{setDrawerOpen(false);},[location.pathname,location.search]);
 

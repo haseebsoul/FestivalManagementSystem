@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useMemo,useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { apiRequest } from "../../../services/api";
 import { unwrap } from "../../../utils/publicPageUtils";
 import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
@@ -90,6 +90,7 @@ export default function ManageEventsPage(){
             <div className="fms-manage-event-row__status"><StatusBadge status={event.publicationStatus||"Unknown"}/><StatusBadge status={event.state||"Unknown"}/></div>
             <div className="fms-manage-event-row__registrations fms-mono">{event.registrationCount??"—"}</div>
             <div className="fms-manage-event-row__actions"><Button variant="outline" size="sm" disabled={editorLoading} onClick={()=>editEvent(event)}>Edit</Button>
+              <Button as={Link} to={"/organizer/events/"+encodeURIComponent(event.code)+"/entries"} variant="outline" size="sm">Entries</Button>
               {published?<Button variant="ghost" size="sm" disabled={cannotUnpublish||Boolean(busyId&&busyId!==String(id))} loading={busyId===String(id)} onClick={()=>publication(event,"unpublish")}>Unpublish</Button>
               :<Button variant="secondary" size="sm" disabled={blocked||Boolean(busyId)} loading={busyId===String(id)} onClick={()=>publication(event,"publish")}>Publish</Button>}</div>
             {blocked&&<div className="fms-manage-event-row__warning"><WarningCallout title="Workshop overlap limit reached">This registration window overlaps {overlaps} published Workshop windows. Adjust the draft or unpublish an existing Workshop before its opening time.</WarningCallout></div>}

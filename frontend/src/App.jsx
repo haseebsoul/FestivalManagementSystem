@@ -1,7 +1,9 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
-import { AuthProvider } from "./context/AuthContext";
+import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Toaster } from "sonner";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import StateRoute from "./components/ui/DataPrimitives";
 import "./App.css";
 import "./styles/design-system.css";
 
@@ -14,8 +16,13 @@ const NotFoundPage = lazy(() => import("./pages/public/NotFoundPage"));
 
 const ParticipantDashboard = lazy(() => import("./pages/participant/dashboard/Dashboard"));
 const ParticipantProfile = lazy(() => import("./pages/participant/profile/Profile"));
+const TeamsPage = lazy(() => import("./pages/participant/teams/TeamsPage"));
+const InvitationsPage = lazy(() => import("./pages/participant/invitations/InvitationsPage"));
+const EntryHistoryPage = lazy(() => import("./pages/participant/history/EntryHistoryPage"));
+const NotificationsPage = lazy(() => import("./pages/participant/notifications/NotificationsPage"));
 const OrganizerDashboard = lazy(() => import("./pages/organizer/dashboard/OrganizerDashboard"));
 const ManageEventsPage = lazy(() => import("./pages/organizer/events/ManageEventsPage"));
+const OrganizerEventEntries = lazy(() => import("./pages/organizer/entries/OrganizerEventEntries"));
 const AdminDashboard = lazy(() => import("./pages/admin/dashboard/AdminDashboard"));
 const AdminFestival = lazy(() => import("./pages/admin/festival/AdminFestival"));
 const AdminUsers = lazy(() => import("./pages/admin/users/AdminUsers"));
@@ -30,11 +37,25 @@ function RouteLoading() {
   );
 }
 
+function InvitationAccessRoute() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <RouteLoading/>;
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search + location.hash }}/>;
+  }
+  if (user.role !== "participant") {
+    return <Navigate to={user.role === "organizer" ? "/organizer/dashboard" : user.role === "admin" ? "/admin/dashboard" : "/"} replace/>;
+  }
+  return <InvitationsPage/>;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <Suspense fallback={<RouteLoading/>}>
         <div className="p27-app">
+          <Toaster position="top-right" closeButton richColors/>
           <Routes>
             <Route path="/" element={<HomePage/>}/>
             <Route path="/welcome" element={<HomePage/>}/>
@@ -46,6 +67,14 @@ export default function App() {
             <Route element={<ProtectedRoute allowedRoles={["participant"]}/>}>
               <Route path="/participant/dashboard" element={<ParticipantDashboard/>}/>
               <Route path="/participant/profile" element={<ParticipantProfile/>}/>
+              <Route path="/participant/teams" element={<TeamsPage/>}/>
+              <Route path="/participant/history" element={<EntryHistoryPage/>}/>
+              <Route path="/participant/notifications" element={<NotificationsPage/>}/>
+            </Route>
+            <Route path="/participant/invitations" element={<InvitationAccessRoute/>}/>
+
+            <Route element={<ProtectedRoute allowedRoles={["participant","organizer"]}/>}>
+              <Route path="/organizer/events/:code/entries" element={<OrganizerEventEntries/>}/>
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["organizer"]}/>}>

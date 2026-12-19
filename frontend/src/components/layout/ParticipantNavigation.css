@@ -12,6 +12,20 @@
   outline-offset: 2px;
 }
 
+.fms-participant-nav-badge {
+  min-width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--fms-radius-pill);
+  background: var(--coral-500);
+  color: var(--ink-900);
+  font: 700 10px var(--fms-font-mono);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fms-participant-navigation .fms-dashboard-nav__active-pill,
   .fms-participant-navigation > a {

@@ -8,6 +8,10 @@ import { eventCoverFor } from "../../components/events/EventCard";
 import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../components/ui/DataPrimitives";
+import {
+  describeTask2Conflict, getParticipantAvailability, isTask2Offline,
+  submitParticipantEntry, unwrapTask2
+} from "../../services/task2Api";
 import "./EventDetailsPage.css";
 
 function moneyLabel(fee) {
@@ -34,6 +38,9 @@ export default function EventDetailsPage() {
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [availability, setAvailability] = useState(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
   const [registering, setRegistering] = useState(false);
   const [registrationFeedback, setRegistrationFeedback] = useState(null);
 
@@ -57,6 +64,27 @@ export default function EventDetailsPage() {
     }
   }, [code]);
 
+  const loadAvailability = useCallback(async (signal) => {
+    if (user?.role !== "participant") {
+      setAvailability(null);
+      setAvailabilityError("");
+      setAvailabilityLoading(false);
+      return;
+    }
+    setAvailabilityLoading(true);
+    setAvailabilityError("");
+    try {
+      const response = await getParticipantAvailability(code, { signal });
+      setAvailability(unwrapTask2(response) || null);
+    } catch (requestError) {
+      if (requestError.name === "AbortError") return;
+      setAvailability(null);
+      setAvailabilityError(requestError.message || "Your event availability could not be loaded.");
+    } finally {
+      if (!signal?.aborted) setAvailabilityLoading(false);
+    }
+  }, [code, user?.role]);
+
   useEffect(() => {
     const controller = new AbortController();
     setRegistrationFeedback(null);
@@ -64,36 +92,51 @@ export default function EventDetailsPage() {
     return () => controller.abort();
   }, [loadEvent]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    loadAvailability(controller.signal);
+    return () => controller.abort();
+  }, [loadAvailability]);
+
   async function registerForEvent() {
-    if (user?.role !== "participant" || event?.state !== "Open" || registering) return;
+    if (user?.role !== "participant" || event?.format !== "Workshop" ||
+        availability?.state !== "Open" || registering || availability?.myEntry) return;
     setRegistering(true);
     setRegistrationFeedback(null);
     try {
-      const response = await apiRequest(
-        "/participant/events/" + encodeURIComponent(code) + "/register",
-        { method: "POST", body: {} }
-      );
-      const data = unwrap(response);
+      const idempotencyKey = globalThis.crypto?.randomUUID?.();
+      const response = await submitParticipantEntry(code, {}, idempotencyKey);
+      const data = unwrapTask2(response);
+      const status = data?.entry?.status;
       setRegistrationFeedback({
         kind: "success",
-        message: data?.message || response?.message || "Your registration was received by the festival service."
+        message: status === "waiting"
+          ? "Your Workshop entry is on the waiting list."
+          : status === "confirmed"
+            ? "Your Workshop entry is confirmed."
+            : "The festival service recorded your entry request."
       });
+      await loadAvailability();
     } catch (requestError) {
+      const conflict = describeTask2Conflict(requestError, "The Workshop entry could not be completed.");
       setRegistrationFeedback({
         kind: "error",
-        message: requestError.message || "The registration could not be completed."
+        title: conflict.title,
+        message: conflict.message
       });
+      if ([403, 409, 422].includes(requestError.status)) await loadAvailability();
     } finally {
       setRegistering(false);
     }
   }
 
-  const isOpen = event?.state === "Open";
-  const canRegister = user?.role === "participant" && isOpen;
-  const registrationUnavailable = event && !isOpen
-    ? event.state === "Closed"
+  const isOpen = availability?.state === "Open";
+  const canRegister = user?.role === "participant" && event?.format === "Workshop" &&
+    isOpen && !availability?.myEntry;
+  const registrationUnavailable = availability && !isOpen
+    ? availability.state === "Closed"
       ? "Registration has closed for this event."
-      : event.state === "Upcoming"
+      : availability.state === "Upcoming"
         ? "Registration has not opened yet."
         : "Registration is not currently available for this event."
     : "";
@@ -130,7 +173,7 @@ export default function EventDetailsPage() {
                   <span className="fms-mono">{event.code} / {event.format}</span>
                   <h1 className="fms-display">{event.title}</h1>
                 </div>
-                <StatusBadge status={event.state || "Status unavailable"}/>
+                <StatusBadge status={availability?.state || event.state || "Status unavailable"}/>
               </header>
 
               <div className="fms-event-details-layout">
@@ -152,12 +195,37 @@ export default function EventDetailsPage() {
                   <div className="fms-event-fact"><small>Maximum capacity</small><strong>{event.capacity ?? "Not supplied"}</strong></div>
                   <div className="fms-event-fact"><small>Registration opens</small><PktTime value={event.openingAt}/></div>
                   <div className="fms-event-fact"><small>Registration closes</small><PktTime value={event.closingAt}/></div>
+
+                  {user?.role === "participant" && availability && (
+                    <div className="fms-event-fact fms-task2-availability" aria-label="Current registration availability">
+                      <small>Places / queue · server snapshot</small>
+                      <strong>{availability.occupied ?? "—"} occupied · {availability.vacancies ?? "—"} vacant</strong>
+                      <span>{availability.queueSize === undefined ? "Queue count not supplied" : availability.queueSize + " waiting claims"}</span>
+                    </div>
+                  )}
+                  {user?.role === "participant" && availabilityLoading && <Skeleton height={36}/>}
+                  {user?.role === "participant" && availabilityError && (
+                    <StateBanner type={isTask2Offline({message: availabilityError}) ? "offline" : "error"} title="Availability is unavailable" onRetry={() => loadAvailability()}>{availabilityError}</StateBanner>
+                  )}
                   <p className="fms-event-details-timezone">All event registration windows use Asia/Karachi (UTC+05:00).</p>
 
                   {canRegister && (
                     <Button variant="primary" size="lg" block loading={registering} onClick={registerForEvent} iconAfter="arrow-up-right">
-                      Register for this event
+                      Register for this Workshop
                     </Button>
+                  )}
+
+                  {user?.role === "participant" && event.format === "Competition" && isOpen && (
+                    <Button as={Link} to={"/participant/teams?eventCode=" + encodeURIComponent(code)} variant="primary" size="lg" iconAfter="arrow-up-right">
+                      Open Competition teams
+                    </Button>
+                  )}
+
+                  {user?.role === "participant" && availability?.myEntry && (
+                    <div className="fms-event-registration-note">
+                      <Icon name="lock" size={16}/>
+                      Your current entry status is <strong>{availability.myEntry.status}</strong>. Review it in <Link to="/participant/history">Entry history</Link>.
+                    </div>
                   )}
 
                   {!user && (
@@ -169,11 +237,11 @@ export default function EventDetailsPage() {
                   {user && user.role !== "participant" && (
                     <div className="fms-event-registration-note">
                       <Icon name="lock" size={16}/>
-                      Participant accounts are required to register for events.
+                      Participant accounts are required to enter events.
                     </div>
                   )}
 
-                  {registrationUnavailable && user?.role === "participant" && (
+                  {registrationUnavailable && user?.role === "participant" && !availability?.myEntry && (
                     <div className="fms-event-registration-note">
                       <Icon name="clock" size={16}/>
                       {registrationUnavailable}
@@ -183,7 +251,7 @@ export default function EventDetailsPage() {
                   {registrationFeedback && (
                     <div className={"fms-event-registration-feedback fms-event-registration-feedback--" + registrationFeedback.kind} role={registrationFeedback.kind === "error" ? "alert" : "status"} aria-live="polite">
                       <Icon name={registrationFeedback.kind === "success" ? "check" : "warning"} size={17}/>
-                      <span>{registrationFeedback.message}</span>
+                      <span>{registrationFeedback.title && <strong>{registrationFeedback.title}: </strong>}{registrationFeedback.message}</span>
                     </div>
                   )}
                 </aside>

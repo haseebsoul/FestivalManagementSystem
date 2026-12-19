@@ -52,6 +52,14 @@ export default function ParticipantDashboard(){
           <p>{user?.name?"Welcome back, "+user.name+". ":""}Review your registrations and their official Pakistan-time windows.</p>
         </header>
 
+        <section className="fms-participant-task2-links" aria-label="Task 2 participant workspace">
+          <div><span className="fms-mono">TASK 2 WORKSPACE</span><strong>Manage entries, teams and notices.</strong></div>
+          <Link to="/participant/teams"><Icon name="users" size={17}/> Teams</Link>
+          <Link to="/participant/invitations"><Icon name="book" size={17}/> Invitations</Link>
+          <Link to="/participant/history"><Icon name="calendarDays" size={17}/> Entry history</Link>
+          <Link to="/participant/notifications"><Icon name="chart" size={17}/> Notifications</Link>
+        </section>
+
         {loading&&<div className="fms-workspace-loading" aria-label="Loading participant dashboard"><Skeleton width="35%" height={11}/><Skeleton width="100%" height={64}/><Skeleton width="100%" height={190}/></div>}
         {!loading&&error&&<StateBanner type={offline?"offline":"error"} title="Participant data is unavailable" onRetry={()=>loadDashboard()}>{error}</StateBanner>}
 
