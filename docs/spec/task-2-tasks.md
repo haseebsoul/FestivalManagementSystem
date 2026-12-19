@@ -10,7 +10,7 @@ Status values: [ ] pending, [x] completed as documented, [!] blocked/not run. A 
 - [x] Add Spec-Kit-style Task 2 plan and dependency-ordered tasks.
 - [x] Commit architecture-only unit and inspect branch diff (8f073670ad2db106aa0856bc989ca1b4d395d005).
 - [x] Clarify Task 2 exception to the original frontend-only constitution (separate documentation follow-up).
-- [!] Local checkout, backend baseline tests and frontend build: not run because this session has no writable checkout; git clone failed resolving github.com.
+- [x] Owner-local verification subsequently completed: backend `npm ci` and `npm test` pass (13/13) on `ae6963e`; frontend `npm ci` and `npm run build` pass after `8483c3f`. Frontend Vitest has no test files; details and Vercel result are recorded in `docs/task-2-critic-loop.md`.
 
 ## Unit 1 — Models and indexes
 - [ ] Add schema validation tests for Entry, Team, Invitation and Notification.
@@ -67,9 +67,9 @@ Status values: [ ] pending, [x] completed as documented, [!] blocked/not run. A 
 - [ ] Commit UI only after build and browser checks.
 
 ## Final release gate
-- [ ] Run complete backend test suite.
-- [ ] Run frontend npm run build.
+- [x] Run complete backend test suite — 13/13 current backend tests passed on `ae6963e`; backend source unchanged in `8483c3f`.
+- [x] Run frontend `npm run build` — passed after the CSS correction on `8483c3f`.
 - [ ] Verify all 48 acceptance matrix rows.
-- [ ] Verify protected files unchanged.
+- [x] Verify protected files unchanged — their recorded hashes remain unchanged; `8483c3f` changes only `ParticipantNavigation.css`.
 - [ ] Verify Task 1 behavior and production database untouched.
 - [ ] Prepare final deployment and private access pack after owner approval.
