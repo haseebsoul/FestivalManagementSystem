@@ -1,0 +1,19 @@
+.fms-task2-notice-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fms-task2-unread-count{padding:7px 9px;border:1px solid var(--coral-400);border-radius:var(--fms-radius-pill);background:var(--coral-100);color:var(--coral-600);font-size:9px;white-space:nowrap}
+.fms-task2-notice-list{display:grid;min-width:0}
+.fms-task2-notice{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:start;gap:14px;min-width:0;padding:18px 0;border-bottom:1px solid var(--oat-300)}
+.fms-task2-notice__mark{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--emerald-100);color:var(--emerald-900)}
+.fms-task2-notice.is-unread .fms-task2-notice__mark{background:var(--coral-100);color:var(--coral-600)}
+.fms-task2-notice__content{display:grid;gap:8px;min-width:0}
+.fms-task2-notice__top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fms-task2-notice__top>div{min-width:0}
+.fms-task2-notice__top .fms-mono{color:var(--emerald-700);font-size:9px}
+.fms-task2-notice__top h3{margin:3px 0 0;font-size:15px;overflow-wrap:anywhere}
+.fms-task2-notice__content>p{margin:0;color:var(--ink-600);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.fms-task2-notice__content>p.fms-task2-notice__reason{padding:8px 10px;border-left:2px solid var(--coral-500);background:var(--coral-100);color:var(--ink-900)}
+.fms-task2-notice__meta{display:flex;gap:10px 18px;flex-wrap:wrap;color:var(--ink-600);font-size:10px}
+.fms-task2-notice__meta code{font-family:var(--fms-font-mono);color:var(--emerald-700)}
+.fms-task2-notice.is-read .fms-task2-notice__content{opacity:.78}
+.fms-task2-pagination{display:flex;align-items:center;justify-content:center;gap:16px;padding-top:18px}
+.fms-task2-pagination>span{color:var(--ink-600);font-size:10px}
+@media(max-width:700px){.fms-task2-notice{grid-template-columns:30px minmax(0,1fr);gap:10px}.fms-task2-notice__mark{width:28px;height:28px}.fms-task2-notice>button{grid-column:2;justify-self:start}.fms-task2-notice__top{display:grid}.fms-task2-section-head{align-items:flex-start;flex-direction:column}.fms-task2-notice-tools{width:100%}.fms-task2-pagination{gap:8px}}
