@@ -70,3 +70,17 @@
 - The GitHub repository connector can create and inspect commits, but this session has no writable local repository checkout.
 - A direct git clone was attempted and failed because github.com could not be resolved by the container.
 - Backend test execution, frontend npm build, dependency install and Playwright viewport checks are therefore not claimed as run here.
+
+
+## Task 2 Batch 2 UI contract decisions
+
+- Task 2 screens call only the routes present in the Batch 1 route files. The public Events directory does not display occupancy, vacancies or queue counts because its response does not contain those fields. Participant Event Details fetches the dedicated availability endpoint instead.
+- Competition team disband and captain-only member removal controls are omitted because Batch 1 has no corresponding routes. Captain leave remains blocked by the server until captaincy transfers.
+- Team lock UI renders locked/unlocked state and the server lockedAt timestamp. It does not create a client countdown because the team response does not contain a lock deadline.
+- Invitation history uses the durable status returned by the list API. The token landing view submits accept/decline to the server, never displays/logs the token, and removes it from the URL after success or terminal 400/404/409 responses. A wrong-account 403 retains the link so the visitor can sign into the intended account. The endpoint's common 409 response does not distinguish expired, revoked and already-used tokens.
+- Entry status labels preserve actual Batch 1 values: confirmed, waiting, withdrawn and expired. The UI does not substitute registered, queued or settled when those values are not in the model.
+- Schedule overlap is not inferred from registration-window overlap because no session start/end or overlap field is exposed by the Task 2 invitation/entry APIs.
+- Organizer withdrawal renders only the returned unchanged and promotedEntries fields. It does not infer that a participant notice was created because that flag is absent.
+- A 10-character withdrawal reason is a frontend validation requirement for both participant and organizer forms; Batch 1 validates a non-empty owner reason.
+- The sonner Toaster is mounted once in App.jsx for transient messages. Persistent notices and unread counts are always read from the notification API.
+- Batch 2 adds no dependencies and does not modify protected auth/router/API/bootstrap/page-style files.
