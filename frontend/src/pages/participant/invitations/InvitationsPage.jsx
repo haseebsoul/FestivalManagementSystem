@@ -78,6 +78,7 @@ export default function InvitationsPage() {
       toast.success(action === "accept" ? "Invitation accepted." : "Invitation declined.");
       await loadInvitations();
     } catch (requestError) {
+      if ([400, 404, 409].includes(requestError.status)) removeTokenFromAddress();
       setTokenError(true);
       setTokenMessage(invitationConflictMessage(requestError));
       await loadInvitations();
