@@ -1,0 +1,105 @@
+import mongoose from "mongoose";
+import User from "../../models/User.js";
+import Event from "../../models/Event.js";
+
+function httpError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+/**
+ * Runs a Task 2 business operation in a MongoDB transaction.
+ * The driver's withTransaction implementation retries transient transaction
+ * errors and unknown commit results. Callbacks must keep external side effects
+ * (email, logging with irreversible effects) outside this function.
+ */
+export async function withTransaction(operation, options = {}) {
+  if (typeof operation !== "function") {
+    throw new TypeError("A transaction operation callback is required.");
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(
+      () => operation(session),
+      {
+        readConcern: { level: "snapshot" },
+        writeConcern: { w: "majority" },
+        readPreference: "primary",
+        maxCommitTimeMS: 10000,
+        ...options
+      }
+    );
+  } finally {
+    await session.endSession();
+  }
+}
+
+/**
+ * Serializes allowance and membership decisions for the same participant.
+ * Sorting IDs gives concurrent multi-member operations a deterministic lock
+ * order and avoids avoidable lock-order inversions.
+ */
+export async function touchParticipantWrites(participantIds, session) {
+  if (!session) throw new TypeError("A MongoDB session is required.");
+  const ids = [...new Set((participantIds || []).map(String))].sort();
+
+  for (const id of ids) {
+    const result = await User.updateOne(
+      { _id: id, role: "participant" },
+      { $inc: { task2ParticipationRevision: 1, task2MembershipRevision: 1 } },
+      { session }
+    );
+
+    if (result.matchedCount !== 1) {
+      throw httpError("A registered participant in this operation was not found.", 404);
+    }
+  }
+
+  return ids;
+}
+
+/**
+ * Serializes capacity and queue changes for one event. This write is required
+ * even when the event's visible capacity or registrationCount is unchanged.
+ */
+export async function touchEventWrites(eventId, session) {
+  if (!session) throw new TypeError("A MongoDB session is required.");
+  const event = await Event.findOneAndUpdate(
+    { _id: eventId },
+    { $inc: { task2Revision: 1 } },
+    { new: true, session }
+  );
+
+  if (!event) throw httpError("Event not found.", 404);
+  return event;
+}
+
+/**
+ * Allocates a strictly increasing sequence number within an event. Because
+ * this is a write inside the caller's transaction, concurrent claims cannot
+ * receive the same event sequence.
+ */
+export async function allocateEventSequence(eventId, session) {
+  if (!session) throw new TypeError("A MongoDB session is required.");
+  const event = await Event.findOneAndUpdate(
+    { _id: eventId },
+    { $inc: { task2EntrySequence: 1, task2Revision: 1 } },
+    { new: true, session, projection: { task2EntrySequence: 1 } }
+  );
+
+  if (!event) throw httpError("Event not found.", 404);
+  return event.task2EntrySequence;
+}
+
+export function isDuplicateKeyError(error) {
+  return error?.code === 11000 || error?.code === 11001;
+}
+
+export function toConflictError(error, fallbackMessage = "The request conflicts with current festival state.") {
+  if (isDuplicateKeyError(error)) {
+    return httpError(fallbackMessage, 409);
+  }
+  return error;
+}
