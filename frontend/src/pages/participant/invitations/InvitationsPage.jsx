@@ -31,6 +31,8 @@ export default function InvitationsPage() {
   const [revokeTarget, setRevokeTarget] = useState(null);
   const currentUserId = getUserId(user);
 
+  function refreshNotificationBadge() { window.dispatchEvent(new Event("task2:notifications-updated")); }
+
   useEffect(() => {
     const value = searchParams.get("token");
     if (value) setToken(value);
@@ -68,6 +70,7 @@ export default function InvitationsPage() {
     try {
       if (action === "accept") await acceptParticipantInvitation(token);
       else await declineParticipantInvitation(token);
+      refreshNotificationBadge();
       removeTokenFromAddress();
       setTokenMessage(action === "accept"
         ? "Invitation accepted. The accepted roster is now part of your Teams workspace."
@@ -87,6 +90,7 @@ export default function InvitationsPage() {
     setBusyKey("revoke:" + id);
     try {
       await revokeParticipantInvitation(id);
+      refreshNotificationBadge();
       setRevokeTarget(null);
       await loadInvitations();
       toast.success("Invitation revoked.");
@@ -194,6 +198,8 @@ export default function InvitationsPage() {
         title="Revoke this invitation?"
         confirmLabel="Revoke invitation"
         danger
+        confirmDisabled={Boolean(busyKey)}
+        confirmLoading={busyKey.startsWith("revoke:")}
         onClose={() => !busyKey && setRevokeTarget(null)}
         onConfirm={revoke}
       >

@@ -38,6 +38,8 @@ export default function TeamsPage() {
   const [leaveTarget, setLeaveTarget] = useState(null);
   const participantId = getUserId(user);
 
+  function refreshNotificationBadge() { window.dispatchEvent(new Event("task2:notifications-updated")); }
+
   const loadTeams = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -71,6 +73,7 @@ export default function TeamsPage() {
     setMutationError(null);
     try {
       await createParticipantTeam({ eventCode: eventCode.trim().toUpperCase(), name: teamName.trim() });
+      refreshNotificationBadge();
       await loadTeams();
       setTeamName("");
       toast.success("Competition team created.");
@@ -88,6 +91,7 @@ export default function TeamsPage() {
     setMutationError(null);
     try {
       const response = await createTeamInvitation(id, email);
+      refreshNotificationBadge();
       const data = unwrapTask2(response);
       setInviteEmails(current => ({ ...current, [id]: "" }));
       await loadTeams();
@@ -106,6 +110,7 @@ export default function TeamsPage() {
     setMutationError(null);
     try {
       await transferTeamCaptain(id, newCaptainId);
+      refreshNotificationBadge();
       await loadTeams();
       toast.success("Captaincy transferred.");
     } catch (requestError) {
@@ -121,6 +126,7 @@ export default function TeamsPage() {
     setMutationError(null);
     try {
       await leaveParticipantTeam(id);
+      refreshNotificationBadge();
       setLeaveTarget(null);
       await loadTeams();
       toast.success("You left the team.");
@@ -137,6 +143,7 @@ export default function TeamsPage() {
     setMutationError(null);
     try {
       const response = await submitParticipantEntry(team.eventCode, { teamId: id }, globalThis.crypto?.randomUUID?.());
+      refreshNotificationBadge();
       const data = unwrapTask2(response);
       await loadTeams();
       toast.success(data?.entry?.status === "waiting" ? "Your team is on the waiting list." : "Your team entry was submitted.");
@@ -287,6 +294,8 @@ export default function TeamsPage() {
         title="Leave this Competition team?"
         confirmLabel="Leave team"
         danger
+        confirmDisabled={Boolean(busyKey)}
+        confirmLoading={busyKey.startsWith("leave:")}
         onClose={() => !busyKey && setLeaveTarget(null)}
         onConfirm={leave}
       >

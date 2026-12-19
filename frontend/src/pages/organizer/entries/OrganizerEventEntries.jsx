@@ -45,6 +45,7 @@ export default function OrganizerEventEntries() {
     try {
       const response = await withdrawOrganizerEventEntry(code, getId(withdrawTarget), reason.trim());
       const data = unwrapTask2(response);
+      window.dispatchEvent(new Event("task2:notifications-updated"));
       setWithdrawResult(data || null);
       setWithdrawTarget(null);
       setReason("");

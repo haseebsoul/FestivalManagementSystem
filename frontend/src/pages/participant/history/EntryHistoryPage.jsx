@@ -52,6 +52,7 @@ export default function EntryHistoryPage() {
     try {
       const response = await withdrawParticipantEntry(getId(selected), reason.trim() || undefined);
       const data = unwrapTask2(response);
+      window.dispatchEvent(new Event("task2:notifications-updated"));
       setSelected(null); setReason("");
       await loadHistory();
       toast.success(data?.unchanged ? "This entry was already inactive." : "Entry withdrawn.");
