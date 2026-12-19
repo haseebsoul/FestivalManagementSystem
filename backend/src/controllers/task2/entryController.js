@@ -1,6 +1,6 @@
 import {
   getParticipantAllowance,
-  getParticipantAvailability,
+  getParticipantEventAvailability,
   getParticipantEntryHistory,
   getParticipantTask2Overview,
   submitEventEntry,
@@ -13,7 +13,7 @@ export async function overview(req, res, next) {
 }
 
 export async function availability(req, res, next) {
-  try { res.json({ success: true, data: await getParticipantAvailability(req.user._id, req.params.code) }); }
+  try { res.json({ success: true, data: await getParticipantEventAvailability(req.user._id, req.params.code) }); }
   catch (error) { next(error); }
 }
 
