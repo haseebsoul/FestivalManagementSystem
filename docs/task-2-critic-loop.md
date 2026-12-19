@@ -151,6 +151,30 @@ Items below 9 are not all safely fixable in this frontend-only batch:
 - Item 7 cannot confirm notice creation from an organizer withdrawal because the response does not expose a notice-created flag.
 - Item 9 organizer ownership failure is returned as 404 by design, not 403.
 - Items 10, 11 and 12 need local build, browser keyboard/accessibility review, screenshots and measured overflow at all four required widths.
-- The latest remote Vercel check is failure. Its detailed log was not accessible through the linked GitHub API.
+- Earlier commits had failing Vercel checks, but the corrected CSS commit `8483c3fed23b87124495571dafda272a4739be26` has a successful Vercel status. Its detailed deployment log was not needed to diagnose the local CSS defect.
 
 Final status: INCOMPLETE: OWNER VERIFICATION REQUIRED.
+
+
+## 10. Owner-run verification update — commit 8483c3f
+
+The owner supplied local Windows command output after pulling the feature branch.
+
+| Check | Result | Evidence / qualification |
+|---|---|---|
+| Backend dependency installation | PASS | `npm ci` completed; audit reported zero vulnerabilities. |
+| Backend complete current test suite | PASS | `npm test`: 13 tests passed, 0 failed, 0 cancelled, across four Task 2 test suites, on commit `ae6963e`. The subsequent `8483c3f` commit changes only frontend CSS, so backend sources are unchanged. Mongoose `new` option deprecation warnings remain non-fatal. |
+| Frontend dependency installation | PASS | `npm ci` completed; audit reported zero vulnerabilities. |
+| Frontend production build | PASS | `npm run build` using Vite 8.4.4 transformed 5,183 modules and generated `dist`. Dependency-level `use client` directive warnings were non-fatal. |
+| Frontend Vitest command | NO TEST FILES | `npm test -- --run` exited 1 because Vitest found no matching test files. A recursive inspection of the frontend source tree found no `*.test.*` or `*.spec.*` files. No frontend test assertions ran; this is not recorded as a test pass or assertion failure. |
+| Corrected navigation stylesheet | PASS | Commit `8483c3f` replaces literal escaped newline sequences with real CSS line breaks in `ParticipantNavigation.css`. The subsequent local production build passed. |
+| Vercel status for `8483c3f` | SUCCESS | https://vercel.com/haseebsouls-projects/festival-management-system/DojZxn7rBJ1u74tKJT8hDjCwupYE |
+| Branch safety | PASS | Feature head is `8483c3fed23b87124495571dafda272a4739be26`; main remains `1e4ae14ddaff8df931ce27f12475eb99f9cb7ae9`. The feature branch is 35 commits ahead and zero behind; no merge to main occurred. |
+
+### Remaining acceptance gaps
+
+The 13 backend tests cover model-index uniqueness, selected waiting-list settlement ordering/retention, clock closing behavior and transaction serialization. They do not, by themselves, demonstrate all 48 acceptance-matrix rows. Additional row-mapped backend/API tests remain necessary for the entry, team, invitation, notification, organizer authorization, legacy-registration, idempotency and negative-path contracts.
+
+The browser checks for direct links, refresh behavior, role/owner restrictions, keyboard interaction, screenshots and measured overflow at 375px, 768px, 1280px and 1440px remain not run.
+
+Final status remains: **INCOMPLETE: ACCEPTANCE / OWNER VERIFICATION REQUIRED**.
