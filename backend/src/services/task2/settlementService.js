@@ -1,0 +1,106 @@
+import Event from "../../models/Event.js";
+import Entry from "../../models/Entry.js";
+import Registration from "../../models/Registration.js";
+import { touchEventWrites, touchParticipantWrites } from "./transactionService.js";
+import { getEntryMemberAllowances } from "./allowanceService.js";
+import { createTask2Notice } from "./notificationService.js";
+
+function compareText(left, right) {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
+async function getEventOccupancy(eventId, session) {
+  const [legacyCount, confirmedCount] = await Promise.all([
+    Registration.countDocuments({ eventId }).session(session),
+    Entry.countDocuments({ eventId, status: "confirmed" }).session(session)
+  ]);
+  return {
+    legacyCount,
+    confirmedCount,
+    occupied: legacyCount + confirmedCount
+  };
+}
+
+/**
+ * Settles every open event with a vacancy. Event precedence is fee descending,
+ * then code ascending by direct text comparison. Within an event, stored
+ * division rank, submittedAt and the allocated sequence form the queue order.
+ *
+ * Must be called inside the caller's MongoDB transaction.
+ */
+export async function settleWaitingClaims(session, festivalClockAt) {
+  if (!session) throw new TypeError("A MongoDB session is required for settlement.");
+  const clock = new Date(festivalClockAt);
+  const events = await Event.find({
+    publicationStatus: "Published",
+    openingAt: { $lte: clock },
+    closingAt: { $gt: clock }
+  }).session(session);
+
+  events.sort((a, b) => Number(b.fee) - Number(a.fee) || compareText(a.code, b.code));
+
+  let promotedEntries = 0;
+  const promotedIds = [];
+
+  for (const event of events) {
+    await touchEventWrites(event._id, session);
+
+    while (true) {
+      const occupancy = await getEventOccupancy(event._id, session);
+      if (occupancy.occupied >= event.capacity) break;
+
+      const waiting = await Entry.find({
+        eventId: event._id,
+        status: "waiting",
+        active: true
+      }).sort({
+        divisionRankSnapshot: 1,
+        submittedAt: 1,
+        sequence: 1
+      }).session(session);
+
+      let promoted = false;
+      for (const claim of waiting) {
+        await touchParticipantWrites(claim.memberIds, session);
+        const allowances = await getEntryMemberAllowances(claim.memberIds, session);
+        if (allowances.some((item) => item.blocked)) {
+          // Keep this claim in place. A later eligible claim may use the vacancy.
+          continue;
+        }
+
+        claim.status = "confirmed";
+        claim.active = true;
+        claim.confirmedAt = clock;
+        claim.lastChangeId = "promotion:" + String(claim._id);
+        await claim.save({ session });
+
+        for (const memberId of claim.memberIds) {
+          await createTask2Notice({
+            recipientId: memberId,
+            eventId: event._id,
+            eventCode: event.code,
+            entryId: claim._id,
+            teamId: claim.teamId,
+            changeId: claim.lastChangeId,
+            action: "promoted",
+            title: "Waiting-list place confirmed",
+            message: "Your waiting-list entry for " + event.code + " has been promoted to Confirmed.",
+            session
+          });
+        }
+
+        promotedEntries += 1;
+        promotedIds.push(claim._id);
+        promoted = true;
+        break;
+      }
+
+      if (!promoted) break;
+    }
+  }
+
+  return { promotedEntries, promotedIds };
+}
+
+export { getEventOccupancy };

@@ -7,6 +7,9 @@ import festivalRoutes from "./routes/festivalRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import task2TeamRoutes from "./routes/task2/teamRoutes.js";
 import task2InvitationRoutes from "./routes/task2/invitationRoutes.js";
+import task2EntryRoutes from "./routes/task2/entryRoutes.js";
+import task2NotificationRoutes from "./routes/task2/notificationRoutes.js";
+import task2OrganizerEntryRoutes from "./routes/task2/organizerEntryRoutes.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import express from "express";
 import cors from "cors";
@@ -55,12 +58,15 @@ export function createApp() {
   app.use("/api", publicEventRoutes);
   app.use("/api/admin", adminRoutes);
   app.use("/api/participant", participantRoutes);
+  app.use("/api/participant/task2", task2EntryRoutes);
   app.use("/api/participant/task2/teams", task2TeamRoutes);
   app.use("/api/participant/task2/invitations", task2InvitationRoutes);
+  app.use("/api/participant/task2/notifications", task2NotificationRoutes);
   app.use("/api/judge", judgeRoutes);
   app.use("/api/auth", authRoutes);
   app.use("/api/admin/festival", festivalRoutes);
   app.use("/api/organizer", organizerRoutes);
+  app.use("/api/organizer/task2", task2OrganizerEntryRoutes);
 
   app.use((req, res) => res.status(404).json({
     success: false,
