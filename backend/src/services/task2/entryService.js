@@ -113,8 +113,11 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
       if (idempotencyKey) {
         const prior = await Entry.findOne({ idempotencyKey }).session(session).lean();
         if (prior) {
-          if (String(prior.originalCaptainId) !== String(participantId)) {
-            throw httpError("Idempotency key is already associated with another entry.", 409);
+          const sameCaptain = String(prior.originalCaptainId) === String(participantId);
+          const sameEvent = String(prior.eventCode) === code;
+          const sameTeam = String(prior.teamId || "") === String(body.teamId || "");
+          if (!sameCaptain || !sameEvent || !sameTeam) {
+            throw httpError("Idempotency key is already associated with a different entry request.", 409);
           }
           return { entry: prior, idempotentReplay: true };
         }
@@ -233,10 +236,7 @@ export async function getParticipantAvailability(participantId, eventCode) {
   ]);
   if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Published event not found.", 404);
-  return getAvailabilityInSession(event, participantId, festival.festivalClockAt, {
-    // Read-only query adapter is supplied by this read path below.
-    _isMongooseSession: false
-  });
+  return readAvailability(event, participantId, festival.festivalClockAt);
 }
 
 async function readAvailability(event, participantId, clock) {
