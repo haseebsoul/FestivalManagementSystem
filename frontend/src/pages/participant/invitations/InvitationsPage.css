@@ -28,3 +28,38 @@
 .fms-task2-invitation__actions{display:flex;justify-content:flex-end}
 .fms-task2-invitation__hint{margin:0;color:var(--ink-600);font-size:11px;line-height:1.5}
 @media(max-width:640px){.fms-task2-token-panel{padding:16px}.fms-task2-invitation__main{display:grid}.fms-task2-invitation__status{justify-items:start}.fms-task2-invitation__actions{justify-content:flex-start}}
+
+/* Task 2 responsive layout guard: prevent flex/grid intrinsic sizing overflow. */
+.fms-task2-page,
+.fms-task2-page :where(section,article,header,div,aside,form),
+.fms-task2-page :where(.fms-task2-section-head,.fms-task2-team__top,.fms-task2-invitation__main,.fms-task2-notice__top,.fms-task2-history-item__top,.fms-task2-inspection-row__head,.fms-task2-organizer-event__heading) {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-task2-page :where(h1,h2,h3,p,span,strong,small,a,code,time,li) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.fms-task2-page :where(.fms-task2-section-head,.fms-task2-team__top,.fms-task2-invitation__main,.fms-task2-notice__top,.fms-task2-history-item__top,.fms-task2-inspection-row__head,.fms-task2-organizer-event__heading,.fms-task2-inspection-row__roster,.fms-task2-inspection-row__meta,.fms-task2-history-item__facts,.fms-task2-history-item__times,.fms-task2-invitation__meta,.fms-task2-notice__meta,.fms-task2-team__meta) {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.fms-task2-page .fms-status-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .fms-task2-page .fms-task2-inspection-row__head,
+  .fms-task2-page .fms-task2-history-item__top,
+  .fms-task2-page .fms-task2-invitation__main,
+  .fms-task2-page .fms-task2-notice__top,
+  .fms-task2-page .fms-task2-legacy-list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

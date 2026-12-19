@@ -17,3 +17,38 @@
 .fms-task2-pagination{display:flex;align-items:center;justify-content:center;gap:16px;padding-top:18px}
 .fms-task2-pagination>span{color:var(--ink-600);font-size:10px}
 @media(max-width:700px){.fms-task2-notice{grid-template-columns:30px minmax(0,1fr);gap:10px}.fms-task2-notice__mark{width:28px;height:28px}.fms-task2-notice>button{grid-column:2;justify-self:start}.fms-task2-notice__top{display:grid}.fms-task2-section-head{align-items:flex-start;flex-direction:column}.fms-task2-notice-tools{width:100%}.fms-task2-pagination{gap:8px}}
+
+/* Task 2 responsive layout guard: prevent flex/grid intrinsic sizing overflow. */
+.fms-task2-page,
+.fms-task2-page :where(section,article,header,div,aside,form),
+.fms-task2-page :where(.fms-task2-section-head,.fms-task2-team__top,.fms-task2-invitation__main,.fms-task2-notice__top,.fms-task2-history-item__top,.fms-task2-inspection-row__head,.fms-task2-organizer-event__heading) {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-task2-page :where(h1,h2,h3,p,span,strong,small,a,code,time,li) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.fms-task2-page :where(.fms-task2-section-head,.fms-task2-team__top,.fms-task2-invitation__main,.fms-task2-notice__top,.fms-task2-history-item__top,.fms-task2-inspection-row__head,.fms-task2-organizer-event__heading,.fms-task2-inspection-row__roster,.fms-task2-inspection-row__meta,.fms-task2-history-item__facts,.fms-task2-history-item__times,.fms-task2-invitation__meta,.fms-task2-notice__meta,.fms-task2-team__meta) {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.fms-task2-page .fms-status-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .fms-task2-page .fms-task2-inspection-row__head,
+  .fms-task2-page .fms-task2-history-item__top,
+  .fms-task2-page .fms-task2-invitation__main,
+  .fms-task2-page .fms-task2-notice__top,
+  .fms-task2-page .fms-task2-legacy-list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

@@ -247,7 +247,9 @@ export default function EventDetailsPage() {
                   {user?.role === "participant" && availability?.myEntry && (
                     <div className="fms-event-registration-note">
                       <Icon name="lock" size={16}/>
-                      Your current entry status is <strong>{availability.myEntry.status}</strong>. Review it in <Link to="/participant/history">Entry history</Link>.
+                      <span>
+                        Your current entry status is <strong>{availability.myEntry.status}</strong>. Review it in <Link to="/participant/history">Entry history</Link>.
+                      </span>
                     </div>
                   )}
 

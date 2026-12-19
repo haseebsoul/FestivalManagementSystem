@@ -59,7 +59,7 @@ export default function EventCard({ event }) {
             <span>PUBLIC AVAILABILITY</span>
             <strong>{event.occupied} / {event.capacity} occupied</strong>
             <small>
-              {event.vacancies} places vacant
+              {event.vacancies} {event.vacancies === 1 ? "place" : "places"} vacant
               {" · "}
               {event.queueSize ?? 0} waiting claims
             </small>

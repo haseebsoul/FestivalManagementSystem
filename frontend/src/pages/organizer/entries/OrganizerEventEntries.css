@@ -33,3 +33,36 @@
 .fms-task2-reason-error{display:block;color:var(--coral-600);font-size:11px}
 @media(max-width:720px){.fms-task2-organizer-event{padding:16px}.fms-task2-organizer-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}.fms-task2-organizer-stats>div:nth-child(2){border:0}.fms-task2-organizer-stats>div:nth-child(3){padding-left:0}}
 @media(max-width:480px){.fms-task2-organizer-event__heading{display:grid}.fms-task2-organizer-stats>div{padding-inline:9px}.fms-task2-inspection-row__head{display:grid}}
+
+/* Task 2 organizer inspection: prevent long data and status rows from widening the page. */
+.fms-task2-organizer,.fms-task2-organizer-event,.fms-task2-organizer-event__heading,.fms-task2-organizer-event__heading > div,.fms-task2-organizer-stats,.fms-task2-organizer-stats > div,.fms-task2-inspection-list,.fms-task2-inspection-row,.fms-task2-inspection-row__head,.fms-task2-inspection-row__head > div,.fms-task2-inspection-row__roster,.fms-task2-inspection-row__meta,.fms-task2-legacy-list,.fms-task2-legacy-list > div,.fms-task2-organizer > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-task2-organizer :where(h1,h2,h3,p,span,strong,small,a,code,time) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.fms-task2-organizer-event__heading > div { flex: 1 1 0; }
+.fms-task2-inspection-row__head,.fms-task2-inspection-row__roster,.fms-task2-inspection-row__meta,.fms-task2-legacy-list > div { flex-wrap: wrap; }
+textarea#fms-task2-owner-reason {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  resize: vertical;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .fms-task2-organizer-event__heading,.fms-task2-inspection-row__head,.fms-task2-legacy-list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .fms-task2-organizer-event__heading > .fms-status-badge,.fms-task2-inspection-row__head > .fms-status-badge { justify-self: start; }
+  .fms-task2-organizer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fms-task2-organizer-stats strong { font-size: clamp(19px, 6vw, 27px); overflow-wrap: anywhere; }
+}

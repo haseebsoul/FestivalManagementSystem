@@ -267,7 +267,7 @@ export default function OrganizerEventEntries() {
                   <span className="fms-mono">CONFIRMED</span>
                   <h2 id="fms-task2-organizer-confirmed">Confirmed entries</h2>
                 </div>
-                <StatusBadge status={String(confirmed.length) + " entries"}/>
+                <StatusBadge status={String(confirmed.length) + (confirmed.length === 1 ? " entry" : " entries")}/>
               </div>
 
               {confirmed.length === 0 ? (

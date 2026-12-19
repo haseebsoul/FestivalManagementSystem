@@ -20,3 +20,11 @@
 .fms-event-card__bottom>a{color:var(--emerald-700);text-decoration:none}
 .fms-event-card__bottom>a:hover{text-decoration:underline;text-underline-offset:4px}
 @media(prefers-reduced-motion:reduce){.fms-event-card,.fms-event-card__cover img{transition:none}.fms-event-card:hover{transform:none}.fms-event-card:hover .fms-event-card__cover img{transform:none}}
+
+/* Event cards: allow long event names and availability text to wrap. */
+.fms-event-card,.fms-event-card__body,.fms-event-card__meta,.fms-event-card__window,.fms-event-card__availability,.fms-event-card__bottom {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-event-card :where(h2,h2 a,strong,small,span) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.fms-event-card__meta,.fms-event-card__bottom { flex-wrap: wrap; }

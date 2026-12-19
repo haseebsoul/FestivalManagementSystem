@@ -84,3 +84,16 @@
 .fms-dashboard-content :focus-visible{outline-offset:2px}
 .fms-dashboard-content [role="alert"]{overflow-wrap:anywhere}
 @media(max-width:640px){.fms-dashboard-content{gap:18px}.fms-dashboard-content h1{font-size:clamp(1.4rem,6vw,1.8rem)}}
+
+/* Task 2 dashboard shell: keep nested flex/grid content inside the viewport. */
+.fms-dashboard-shell,.fms-dashboard-main,.fms-dashboard-content,.fms-dashboard-content__inner,.fms-dashboard-content__inner > *,.fms-dashboard-topbar,.fms-dashboard-topbar__left,.fms-dashboard-topbar__right,.fms-dashboard-breadcrumb {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-dashboard-breadcrumb > strong { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .fms-dashboard-topbar { align-items: flex-start; flex-wrap: wrap; }
+  .fms-dashboard-topbar__left { flex: 1 1 150px; min-width: 0; }
+  .fms-dashboard-topbar__right { flex: 1 1 100%; min-width: 0; justify-content: flex-end; flex-wrap: wrap; }
+  .fms-dashboard-clock,.fms-dashboard-breadcrumb > strong { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+}

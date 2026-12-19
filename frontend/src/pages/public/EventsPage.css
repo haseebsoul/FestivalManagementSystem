@@ -32,3 +32,13 @@
 @media(max-width:1150px){.fms-events-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.fms-events-search{grid-column:1/-1}.fms-events-clear{justify-self:start;padding-inline:18px}}
 @media(max-width:900px){.fms-events-page{padding:54px 0 70px}.fms-events-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.fms-events-page{padding:40px 0 56px}.fms-events-heading h1{font-size:clamp(42px,12vw,64px)}.fms-events-heading p{font-size:13px}.fms-events-toolbar{grid-template-columns:minmax(0,1fr);padding-block:16px}.fms-events-search{grid-column:auto}.fms-events-filter-group>div{gap:4px}.fms-events-grid{grid-template-columns:minmax(0,1fr);gap:14px}.fms-events-foot{align-items:flex-start;flex-direction:column;margin-top:38px}.fms-events-pagination{gap:8px}.fms-events-pagination>div>button{min-width:34px;height:38px}}
+
+/* Public event directory: keep filters and cards within responsive grid tracks. */
+.fms-events-page,.fms-events-page .fms-container,.fms-events-heading,.fms-events-toolbar,.fms-events-results,.fms-events-grid,.fms-events-grid > *,.fms-events-foot,.fms-events-pagination {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-events-results,.fms-events-foot,.fms-events-pagination { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .fms-events-results { align-items: flex-start; flex-direction: column; gap: 6px; }
+}

@@ -22,3 +22,28 @@
 .fms-task2-dialog-label{display:block;margin-top:12px;font-size:12px;font-weight:700}
 .fms-task2-history textarea{width:100%;min-height:82px;padding:10px;border:1px solid var(--oat-300);border-radius:var(--fms-radius-control);background:var(--oat-050);color:var(--ink-900);font:12px var(--fms-font-body);resize:vertical}
 @media(max-width:560px){.fms-task2-history-item{grid-template-columns:12px minmax(0,1fr);gap:9px}.fms-task2-history-item__top{display:grid}.fms-task2-history-item__actions{justify-content:flex-start}}
+
+/* Task 2 history layout and full-width withdrawal reason field. */
+.fms-task2-history,.fms-task2-history-list,.fms-task2-history-item,.fms-task2-history-item__content,.fms-task2-history-item__top,.fms-task2-history-item__facts,.fms-task2-history-item__times,.fms-task2-history-item__actions {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-task2-history :where(h1,h2,h3,p,span,strong,small,a,code,time) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+textarea#fms-task2-withdraw-reason {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  resize: vertical;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .fms-task2-history-item__top { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .fms-task2-history-item__actions,.fms-task2-history-item__facts,.fms-task2-history-item__times { flex-wrap: wrap; justify-content: flex-start; gap: 8px 12px; }
+}

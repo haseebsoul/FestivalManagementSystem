@@ -37,3 +37,11 @@
 .fms-event-detail-skeleton>div:last-child{display:grid;gap:16px;max-width:800px}
 @media(max-width:860px){.fms-event-details-layout{grid-template-columns:minmax(0,1fr)}.fms-event-details-facts{max-width:none}}
 @media(max-width:650px){.fms-event-details-page{padding:38px 0 60px}.fms-event-details-cover{aspect-ratio:16/10}.fms-event-details-cover__code,.fms-event-details-cover__format{bottom:12px;padding:6px 9px;font-size:9px}.fms-event-details-cover__code{left:12px}.fms-event-details-cover__format{right:12px}.fms-event-details-heading{align-items:flex-start;flex-direction:column;gap:14px;margin:26px 0 20px}.fms-event-details-heading h1{font-size:clamp(40px,12vw,62px)}.fms-event-details-description,.fms-event-details-facts{padding:20px}.fms-event-details-description h2{font-size:23px}}
+
+/* Event details and registration notices remain a single readable row. */
+.fms-event-details-page,.fms-event-details-page .fms-container,.fms-event-details-heading,.fms-event-details-heading > div,.fms-event-details-layout,.fms-event-details-description,.fms-event-details-facts,.fms-event-fact {
+  min-width: 0;
+  max-width: 100%;
+}
+.fms-event-registration-note,.fms-event-registration-feedback { width: 100%; min-width: 0; max-width: 100%; }
+.fms-event-registration-note > span,.fms-event-registration-feedback > span { flex: 1 1 0; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
