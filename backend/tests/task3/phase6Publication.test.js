@@ -13,6 +13,7 @@ import JudgeAssignment from "../../src/models/JudgeAssignment.js";
 import EvaluationVersion from "../../src/models/EvaluationVersion.js";
 import PublicationVersion from "../../src/models/PublicationVersion.js";
 import Notification from "../../src/models/Notification.js";
+import AuditLog from "../../src/models/AuditLog.js";
 import IdempotencyKey from "../../src/models/IdempotencyKey.js";
 import {saveEvaluationDraft,submitJudgeEvaluation} from "../../src/services/task3/evaluationService.js";
 import {publishEventResults,getPublicResults,roundDisplayScore} from "../../src/services/task3/publicationService.js";

@@ -9,6 +9,7 @@ import { withTransaction } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { createTask2Notice } from "../task2/notificationService.js";
 import { runIdempotent } from "./idempotencyService.js";
+import { appendAuditLog } from "./auditService.js";
 
 const CRITERIA = ["design", "execution", "impact"];
 function httpError(message, statusCode = 400, code = "INVALID_INPUT") {
@@ -75,7 +76,7 @@ function buildResults({ attendances, entries, assignments, evaluations }) {
     };
   });
   excluded.sort((a, b) => a.sequence - b.sequence);
-  return [...ranked, ...excluded].map(({ sequence, ...item }) => item);
+  return [...ranked, ...excluded].map(({ sequence, ...item }) => ({ ...item, submissionSequence: sequence }));
 }
 async function getPublicationInput(eventId, session) {
   const event = await Event.findById(eventId).session(session);
@@ -135,6 +136,12 @@ export async function publishEventResults({ eventId, actor, idempotencyKey }) {
       const [publication] = await PublicationVersion.create([{
         eventId, version: 1, reason: "initial", publishedAt, publishedBy: actor._id, results
       }], { session });
+      await appendAuditLog({
+        actorType: "user", actorId: actor._id, action: "results.published",
+        resourceType: "PublicationVersion", resourceId: publication._id,
+        after: { eventId: String(eventId), version: publication.version, reason: publication.reason },
+        metadata: { eventId: String(eventId), publicationId: String(publication._id) }, session
+      });
       for (const result of results) {
         if (!result.qualified) continue;
         const entry = await Entry.findById(result.entryId).select("memberIds teamId").session(session).lean();
