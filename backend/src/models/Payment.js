@@ -11,6 +11,7 @@ const paymentSchema = new mongoose.Schema({
   verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   verifiedAt: { type: Date, default: null },
   rejectedAt: { type: Date, default: null },
+  voidedAt: { type: Date, default: null },
   rejectionReason: { type: String, trim: true, maxlength: 1000, default: null },
   version: { type: Number, default: 0, min: 0, validate: Number.isInteger, required: true }
 }, { timestamps: true });

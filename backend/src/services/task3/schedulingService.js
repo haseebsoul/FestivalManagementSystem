@@ -8,6 +8,7 @@ import Venue from "../../models/Venue.js";
 import Session, { ScheduleIdempotency } from "../../models/Session.js";
 import { withTransaction } from "../task2/transactionService.js";
 import { createTask2Notice } from "../task2/notificationService.js";
+import { settleOpenEventsAfterScheduleChange } from "./settlementTask3Service.js";
 
 function httpError(message, statusCode = 400, code = null, details = null) {
   const error = new Error(message);
@@ -444,6 +445,7 @@ async function allocateEvent({
       savedSession = created[0];
     }
 
+    await settleOpenEventsAfterScheduleChange(session);
     await notifyConfirmedRoster(event, operation, session);
 
     const response = {

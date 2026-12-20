@@ -11,6 +11,11 @@ const invoiceSchema = new mongoose.Schema({
   confirmedAt: { type: Date, required: true, immutable: true },
   earlyBirdEligible: { type: Boolean, required: true, immutable: true },
   settledAt: { type: Date, default: null },
+  refundEntitlementPaisa: { type: Number, default: 0, min: 0, validate: Number.isInteger },
+  refundedPaisa: { type: Number, default: 0, min: 0, validate: Number.isInteger },
+  withdrawalType: { type: String, enum: ["voluntary", "organizer", "admin", "cancellation", null], default: null },
+  withdrawnAt: { type: Date, default: null },
+  voidReason: { type: String, trim: true, maxlength: 1000, default: null },
   version: { type: Number, default: 0, min: 0, validate: Number.isInteger, required: true }
 }, { timestamps: true });
 

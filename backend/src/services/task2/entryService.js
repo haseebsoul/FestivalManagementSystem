@@ -14,6 +14,7 @@ import { getEventOccupancy, settleWaitingClaims } from "./settlementService.js";
 import { lockTeamForEntry, unlockTeamForEntry } from "./rosterLockService.js";
 import { createTask2Notice } from "./notificationService.js";
 import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
+import { settleEntryWithdrawal, settleOpenEventsAfterWithdrawal } from "../task3/settlementTask3Service.js";
 
 function httpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -374,6 +375,7 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
 
     await touchParticipantWrites(entry.memberIds, session);
     await touchEventWrites(event._id, session);
+    await settleEntryWithdrawal({ entryId: entry._id, withdrawalType: isOwner ? "organizer" : "voluntary", session, reason: normalizedReason || null });
     entry.status = "withdrawn";
     entry.active = false;
     entry.withdrawnAt = clock;
@@ -402,7 +404,7 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
       });
     }
 
-    const settlement = await settleWaitingClaims(session, clock);
+    const settlement = await settleOpenEventsAfterWithdrawal(session, clock);
     return {
       entry: entry.toObject(),
       unchanged: false,

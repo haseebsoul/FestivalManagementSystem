@@ -3,6 +3,7 @@ import Entry from "../../models/Entry.js";
 import Event from "../../models/Event.js";
 import Invoice from "../../models/Invoice.js";
 import Payment from "../../models/Payment.js";
+import RefundInstallment from "../../models/RefundInstallment.js";
 import { withTransaction } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { runIdempotent } from "./idempotencyService.js";
@@ -246,7 +247,8 @@ export async function getEntryStatement(entryId, actorId) {
   }
   if (!invoice) throw httpError("No invoice exists for this entry.", 404, "NOT_FOUND");
   const [payments, refunds] = await Promise.all([
-    Payment.find({ entryId }).sort({ createdAt: 1, _id: 1 }).lean()
+    Payment.find({ entryId }).sort({ createdAt: 1, _id: 1 }).lean(),
+    RefundInstallment.find({ entryId }).sort({ issuedAt: 1, _id: 1 }).lean()
   ]);
-  return { entry: { id: String(entry._id), eventCode: entry.eventCode, status: entry.status }, invoice, payments, refunds: [] };
+  return { entry: { id: String(entry._id), eventCode: entry.eventCode, status: entry.status }, invoice, payments, refunds };
 }
