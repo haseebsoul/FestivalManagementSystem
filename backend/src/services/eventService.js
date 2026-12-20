@@ -208,6 +208,7 @@ export async function createEvent(organizerId, data) {
     const event = await Event.create({
       code,
       ...normalized,
+      feePaisa: normalized.fee * 100,
       organizerId,
       publicationStatus: "Draft",
       publishedAt: null
@@ -328,6 +329,7 @@ export async function updateEvent(eventId, organizerId, data) {
         const normalized = normalizeEventInput(data, true);
 
         Object.assign(event, normalized);
+        if (Object.hasOwn(normalized, "fee")) event.feePaisa = normalized.fee * 100;
 
         validateEventWindow(
           {

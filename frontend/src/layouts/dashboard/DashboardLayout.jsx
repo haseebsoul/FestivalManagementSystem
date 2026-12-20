@@ -20,12 +20,15 @@ const NAVIGATION={
   organizer:[
     {label:"Dashboard",to:"/organizer/dashboard",icon:"home"},
     {label:"Manage Events",to:"/organizer/events",icon:"calendarDays"},
-    {label:"New Event",to:"/organizer/events?new=1",icon:"plus"}
+    {label:"New Event",to:"/organizer/events?new=1",icon:"plus"},
+    {label:"Program schedule",to:"/organizer/program",icon:"calendarDays"},
+    {label:"Results & publish",to:"/organizer/results",icon:"chart"}
   ],
   admin:[
     {label:"Dashboard",to:"/admin/dashboard",icon:"home"},
     {label:"Users",to:"/admin/users",icon:"users"},
-    {label:"Festival",to:"/admin/festival",icon:"settings"}
+    {label:"Festival",to:"/admin/festival",icon:"settings"},
+    {label:"Venues",to:"/admin/venues",icon:"settings"}
   ],
   judge:[
     {label:"Judge Workspace",to:"/judge",icon:"book"}
@@ -41,9 +44,12 @@ const PAGE_TITLES={
   "/participant/notifications":"Notifications",
   "/organizer/dashboard":"Dashboard",
   "/organizer/events":"Manage events",
+  "/organizer/program":"Program schedule",
+  "/organizer/results":"Results & publish",
   "/admin/dashboard":"Dashboard",
   "/admin/users":"User directory",
   "/admin/festival":"Festival settings",
+  "/admin/venues":"Venue management",
   "/judge":"Judge workspace"
 };
 

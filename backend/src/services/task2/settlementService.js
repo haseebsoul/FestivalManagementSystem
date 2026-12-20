@@ -1,9 +1,15 @@
 import Event from "../../models/Event.js";
 import Entry from "../../models/Entry.js";
 import Registration from "../../models/Registration.js";
-import { touchEventWrites, touchParticipantWrites } from "./transactionService.js";
+import {
+  touchEventWrites,
+  touchParticipantWrites,
+  touchFestivalScheduleWrites
+} from "./transactionService.js";
+import { findParticipantScheduleConflict } from "../task3/participantScheduleService.js";
 import { getEntryMemberAllowances } from "./allowanceService.js";
 import { createTask2Notice } from "./notificationService.js";
+import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
 
 function compareText(left, right) {
   if (left === right) return 0;
@@ -11,10 +17,8 @@ function compareText(left, right) {
 }
 
 async function getEventOccupancy(eventId, session) {
-  const [legacyCount, confirmedCount] = await Promise.all([
-    Registration.countDocuments({ eventId }).session(session),
-    Entry.countDocuments({ eventId, status: "confirmed" }).session(session)
-  ]);
+  const legacyCount = await Registration.countDocuments({ eventId }).session(session);
+  const confirmedCount = await Entry.countDocuments({ eventId, status: "confirmed" }).session(session);
   return {
     legacyCount,
     confirmedCount,
@@ -31,9 +35,13 @@ async function getEventOccupancy(eventId, session) {
  */
 export async function settleWaitingClaims(session, festivalClockAt) {
   if (!session) throw new TypeError("A MongoDB session is required for settlement.");
+
+  await touchFestivalScheduleWrites(session);
+
   const clock = new Date(festivalClockAt);
   const events = await Event.find({
     publicationStatus: "Published",
+    cancelledAt: null,
     openingAt: { $lte: clock },
     closingAt: { $gt: clock }
   }).session(session);
@@ -63,6 +71,18 @@ export async function settleWaitingClaims(session, festivalClockAt) {
       let promoted = false;
       for (const claim of waiting) {
         await touchParticipantWrites(claim.memberIds, session);
+
+        const scheduleConflict = await findParticipantScheduleConflict(
+          event._id,
+          claim.memberIds,
+          session
+        );
+
+        if (scheduleConflict) {
+          // Preserve queue position; try the next eligible claim.
+          continue;
+        }
+
         const allowances = await getEntryMemberAllowances(claim.memberIds, session);
         if (allowances.some((item) => item.blocked)) {
           // Keep this claim in place. A later eligible claim may use the vacancy.
@@ -74,6 +94,7 @@ export async function settleWaitingClaims(session, festivalClockAt) {
         claim.confirmedAt = clock;
         claim.lastChangeId = "promotion:" + String(claim._id);
         await claim.save({ session });
+        await ensureInvoiceForConfirmedEntry(claim._id, session);
 
         for (const memberId of claim.memberIds) {
           await createTask2Notice({

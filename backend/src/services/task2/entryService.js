@@ -1,18 +1,28 @@
 import mongoose from "mongoose";
 
 import Event from "../../models/Event.js";
-import Festival from "../../models/Festival.js";
 import User from "../../models/User.js";
 import Team from "../../models/Team.js";
 import Entry from "../../models/Entry.js";
+import { findParticipantScheduleConflict } from "../task3/participantScheduleService.js";
 import Registration from "../../models/Registration.js";
 import Invitation from "../../models/Invitation.js";
 import Notification from "../../models/Notification.js";
-import { withTransaction, allocateEventSequence, touchParticipantWrites, touchEventWrites, isDuplicateKeyError } from "./transactionService.js";
+import {
+  withTransaction,
+  allocateEventSequence,
+  touchParticipantWrites,
+  touchEventWrites,
+  touchFestivalScheduleWrites,
+  isDuplicateKeyError
+} from "./transactionService.js";
 import { getParticipantConfirmedCount, getEntryMemberAllowances } from "./allowanceService.js";
 import { getEventOccupancy, settleWaitingClaims } from "./settlementService.js";
 import { lockTeamForEntry, unlockTeamForEntry } from "./rosterLockService.js";
 import { createTask2Notice } from "./notificationService.js";
+import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
+import { settleEntryWithdrawal, settleOpenEventsAfterWithdrawal } from "../task3/settlementTask3Service.js";
+import { getFestivalNow } from "./clockProcessor.js";
 
 function httpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -22,14 +32,8 @@ function httpError(message, statusCode = 400) {
 
 const DIVISION_RANK = { B: 0, A: 1, C: 2 };
 
-async function getClock(session) {
-  const festival = await Festival.findOne({ profileId: "P27" }).session(session).lean();
-  if (!festival) throw httpError("Festival has not been configured.", 503);
-  return festival.festivalClockAt;
-}
-
 function assertOpen(event, clock) {
-  if (!event || event.publicationStatus !== "Published") throw httpError("Published event not found.", 404);
+  if (!event || event.publicationStatus !== "Published" || event.cancelledAt) throw httpError("Published event not found or the event has been cancelled.", 404);
   if (clock < event.openingAt || clock >= event.closingAt) throw httpError("Registration is not open for this event.", 409);
 }
 
@@ -123,8 +127,8 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
         }
       }
 
-      const clock = await getClock(session);
-      const event = await Event.findOne({ code, publicationStatus: "Published" }).session(session);
+      const clock = await getFestivalNow(session);
+      const event = await Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).session(session);
       assertOpen(event, clock);
 
       let team = null;
@@ -146,15 +150,15 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
         throw httpError("Workshop entries are individual and cannot include a team.", 422);
       }
 
+      await touchFestivalScheduleWrites(session);
       await touchParticipantWrites(memberIds, session);
       const roster = await buildEntryMembers(memberIds, session);
       const captainSnapshot = roster.find((member) => String(member.participantId) === String(captainId));
       if (!captainSnapshot) throw httpError("Entry captain is not part of the roster.", 422);
 
-      const [legacyDuplicate, activeDuplicate] = await Promise.all([
-        Registration.exists({ eventId: event._id, participantId: { $in: memberIds } }).session(session),
-        Entry.exists({ eventId: event._id, memberIds: { $in: memberIds }, active: true }).session(session)
-      ]);
+
+      const legacyDuplicate = await Registration.exists({ eventId: event._id, participantId: { $in: memberIds } }).session(session);
+      const activeDuplicate = await Entry.exists({ eventId: event._id, memberIds: { $in: memberIds }, active: true }).session(session);
       if (legacyDuplicate || activeDuplicate) {
         throw httpError("A member already has an active entry for this event.", 409);
       }
@@ -168,6 +172,24 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
 
       if (hasVacancy && allowances.some((item) => item.blocked)) {
         throw httpError("A member has already reached the five confirmed-entry allowance.", 409);
+      }
+
+      if (hasVacancy) {
+        const scheduleConflict = await findParticipantScheduleConflict(
+          event._id,
+          memberIds,
+          session
+        );
+
+        if (scheduleConflict) {
+          const error = httpError(
+            "A participant is already committed to an overlapping scheduled event.",
+            409
+          );
+          error.code = "PARTICIPANT_TIME_CONFLICT";
+          error.details = scheduleConflict;
+          throw error;
+        }
       }
 
       const sequence = await allocateEventSequence(event._id, session);
@@ -192,6 +214,7 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
       };
       const created = await Entry.create([entryData], { session });
       const entry = created[0];
+      if (status === "confirmed") await ensureInvoiceForConfirmedEntry(entry._id, session);
 
       if (team) {
         await lockTeamForEntry(team._id, entry._id, clock, session);
@@ -230,13 +253,12 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
 
 export async function getParticipantAvailability(participantId, eventCode) {
   const code = String(eventCode || "").trim().toUpperCase();
-  const [festival, event] = await Promise.all([
-    Festival.findOne({ profileId: "P27" }).lean(),
-    Event.findOne({ code, publicationStatus: "Published" }).lean()
+  const [clock, event] = await Promise.all([
+    getFestivalNow(),
+    Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).lean()
   ]);
-  if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Published event not found.", 404);
-  return readAvailability(event, participantId, festival.festivalClockAt);
+  return readAvailability(event, participantId, clock);
 }
 
 async function readAvailability(event, participantId, clock) {
@@ -263,13 +285,12 @@ async function readAvailability(event, participantId, clock) {
 
 export async function getParticipantEventAvailability(participantId, eventCode) {
   const code = String(eventCode || "").trim().toUpperCase();
-  const [festival, event] = await Promise.all([
-    Festival.findOne({ profileId: "P27" }).lean(),
-    Event.findOne({ code, publicationStatus: "Published" }).lean()
+  const [clock, event] = await Promise.all([
+    getFestivalNow(),
+    Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).lean()
   ]);
-  if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Published event not found.", 404);
-  return readAvailability(event, participantId, festival.festivalClockAt);
+  return readAvailability(event, participantId, clock);
 }
 
 export async function getParticipantAllowance(participantId) {
@@ -311,7 +332,7 @@ export async function getParticipantTask2Overview(participantId) {
   };
 }
 
-export async function withdrawEntry({ entryId, actorId, ownerId = null, reason = null }) {
+export async function withdrawEntry({ entryId, actorId, ownerId = null, adminId = null, reason = null }) {
   if (!mongoose.isValidObjectId(entryId)) throw httpError("Invalid entry identifier.", 400);
   const normalizedReason = String(reason || "").trim();
 
@@ -328,8 +349,9 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
     );
     const isParticipant =
       String(entry.originalCaptainId) === String(actorId);
+    const isAdmin = Boolean(adminId);
 
-    if (!isOwner && !isParticipant) {
+    if (!isOwner && !isParticipant && !isAdmin) {
       throw httpError(
         "Only the workshop entrant, recorded team captain or event owner may withdraw this entry.",
         403
@@ -349,15 +371,7 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
       };
     }
 
-    const festival = await Festival.findOne({ profileId: "P27" })
-      .session(session)
-      .lean();
-
-    if (!festival) {
-      throw httpError("Festival has not been configured.", 503);
-    }
-
-    const clock = festival.festivalClockAt;
+    const clock = await getFestivalNow(session);
 
     if (clock < event.openingAt || clock >= event.closingAt) {
       throw httpError(
@@ -366,12 +380,18 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
       );
     }
 
-    if (isOwner && !normalizedReason) {
-      throw httpError("The event owner must provide a withdrawal reason.", 422);
+    if ((isOwner || isAdmin) && !normalizedReason) {
+      throw httpError("An organizer or administrator must provide a withdrawal reason.", 422);
     }
 
+    await touchFestivalScheduleWrites(session);
     await touchParticipantWrites(entry.memberIds, session);
     await touchEventWrites(event._id, session);
+    await settleEntryWithdrawal({
+      entryId: entry._id,
+      withdrawalType: isAdmin ? "admin" : isOwner ? "organizer" : "voluntary",
+      session, reason: normalizedReason || null
+    });
     entry.status = "withdrawn";
     entry.active = false;
     entry.withdrawnAt = clock;
@@ -391,16 +411,18 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
         teamId: entry.teamId,
         changeId,
         action: "withdrawn",
-        reason: isOwner ? normalizedReason : null,
+        reason: isOwner || isAdmin ? normalizedReason : null,
         title: "Festival entry withdrawn",
-        message: isOwner
-          ? "Your entry for " + event.code + " was withdrawn by the event owner. Reason: " + normalizedReason
-          : "Your entry for " + event.code + " was withdrawn.",
+        message: isAdmin
+          ? "Your entry for " + event.code + " was withdrawn by a festival administrator. Reason: " + normalizedReason
+          : isOwner
+            ? "Your entry for " + event.code + " was withdrawn by the event owner. Reason: " + normalizedReason
+            : "Your entry for " + event.code + " was withdrawn.",
         session
       });
     }
 
-    const settlement = await settleWaitingClaims(session, clock);
+    const settlement = await settleOpenEventsAfterWithdrawal(session, clock);
     return {
       entry: entry.toObject(),
       unchanged: false,
@@ -411,11 +433,10 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
 
 export async function getOrganizerEventEntryInspection(organizerId, eventCode) {
   const code = String(eventCode || "").trim().toUpperCase();
-  const [festival, event] = await Promise.all([
-    Festival.findOne({ profileId: "P27" }).lean(),
+  const [clock, event] = await Promise.all([
+    getFestivalNow(),
     Event.findOne({ code, organizerId }).lean()
   ]);
-  if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Event not found or you do not own it.", 404);
 
   const [legacyCount, confirmed, waiting, legacyEntries] = await Promise.all([
@@ -454,8 +475,8 @@ export async function getOrganizerEventEntryInspection(organizerId, eventCode) {
       format: event.format,
       capacity: event.capacity,
       fee: event.fee,
-      state: festival.festivalClockAt < event.openingAt ? "Upcoming"
-        : festival.festivalClockAt < event.closingAt ? "Open" : "Closed"
+      state: clock < event.openingAt ? "Upcoming"
+        : clock < event.closingAt ? "Open" : "Closed"
     },
     capacity: event.capacity,
     occupied,

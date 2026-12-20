@@ -48,3 +48,19 @@ export async function withdraw(req, res, next) {
     res.status(200).json({ success: true, message: data.unchanged ? "Entry was already inactive." : "Entry withdrawn.", data });
   } catch (error) { next(error); }
 }
+
+export async function adminWithdraw(req, res, next) {
+  try {
+    const data = await withdrawEntry({
+      entryId: req.params.entryId,
+      actorId: req.user._id,
+      adminId: req.user._id,
+      reason: req.body?.reason
+    });
+    res.status(200).json({
+      success: true,
+      message: data.unchanged ? "Entry was already inactive." : "Entry withdrawn with full verified-payment refund entitlement.",
+      data
+    });
+  } catch (error) { next(error); }
+}

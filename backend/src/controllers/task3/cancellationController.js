@@ -1,0 +1,2 @@
+import {cancelPublishedEvent} from "../../services/task3/cancellationService.js";
+export async function cancel(req,res,next){try{const data=await cancelPublishedEvent({eventId:req.params.eventId,adminId:req.user._id,reason:req.body?.reason,idempotencyKey:req.get("Idempotency-Key")});res.json({success:true,message:"Event cancelled. Venue and judge allocations released.",data});}catch(error){next(error);}}

@@ -10,6 +10,14 @@ import task2InvitationRoutes from "./routes/task2/invitationRoutes.js";
 import task2EntryRoutes from "./routes/task2/entryRoutes.js";
 import task2NotificationRoutes from "./routes/task2/notificationRoutes.js";
 import task2OrganizerEntryRoutes from "./routes/task2/organizerEntryRoutes.js";
+import task3SchedulingRoutes from "./routes/task3/schedulingRoutes.js";
+import task3BillingRoutes from "./routes/task3/billingRoutes.js";
+import task3SettlementRoutes from "./routes/task3/settlementTask3Routes.js";
+import task3AttendanceRoutes from "./routes/task3/attendanceRoutes.js";
+import task3JudgeRoutes from "./routes/task3/judgeRoutes.js";
+import task3CancellationRoutes from "./routes/task3/cancellationRoutes.js";
+import task3EvaluationRoutes from "./routes/task3/evaluationRoutes.js";
+import task3AppealAuditRoutes from "./routes/task3/appealAuditRoutes.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import express from "express";
 import cors from "cors";
@@ -36,7 +44,7 @@ export function createApp() {
 
   const sessionStore = MongoStore.create({
     client: mongoose.connection.getClient(),
-    collectionName: "sessions",
+    collectionName: "web_sessions",
     ttl: Math.floor(env.SESSION_MAX_AGE_MS / 1000)
   });
   app.use(session({
@@ -67,11 +75,19 @@ export function createApp() {
   app.use("/api/admin/festival", festivalRoutes);
   app.use("/api/organizer", organizerRoutes);
   app.use("/api/organizer/task2", task2OrganizerEntryRoutes);
+  app.use("/api/task3/scheduling", task3SchedulingRoutes);
+  app.use("/api/task3/billing", task3BillingRoutes);
+  app.use("/api/task3/settlement", task3SettlementRoutes);
+  app.use("/api/task3/attendance", task3AttendanceRoutes);
+  app.use("/api/task3/judges", task3JudgeRoutes);
+  app.use("/api/task3/cancellations", task3CancellationRoutes);
+  app.use("/api/task3/evaluations", task3EvaluationRoutes);
+  app.use("/api/task3", task3AppealAuditRoutes);
 
-  app.use((req, res) => res.status(404).json({
-    success: false,
-    message: "Route not found: " + req.method + " " + req.originalUrl
-  }));
+  app.use((req, res) => {
+    const message = "Route not found: " + req.method + " " + req.originalUrl;
+    return res.status(404).json({ success: false, message, error: { code: "ROUTE_NOT_FOUND", message, details: null } });
+  });
 
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
@@ -80,7 +96,15 @@ export function createApp() {
     if (env.NODE_ENV !== "test") console.error(error);
     const message = statusCode === 500 && env.NODE_ENV === "production"
       ? "Internal server error." : error.message || "Something went wrong.";
-    return res.status(statusCode).json({ success: false, message });
+    const payload = {
+      success: false, message,
+      error: {
+        code: typeof error.code === "string" && error.code.trim() ? error.code : (statusCode >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR"),
+        message, details: error.details ?? null
+      }
+    };
+    if (error.errors) payload.errors = error.errors;
+    return res.status(statusCode).json(payload);
   });
   return app;
 }

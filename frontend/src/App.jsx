@@ -25,6 +25,10 @@ const OrganizerEventEntries = lazy(() => import("./pages/organizer/entries/Organ
 const AdminDashboard = lazy(() => import("./pages/admin/dashboard/AdminDashboard"));
 const AdminFestival = lazy(() => import("./pages/admin/festival/AdminFestival"));
 const AdminUsers = lazy(() => import("./pages/admin/users/AdminUsers"));
+const VenuesPage = lazy(() => import("./pages/admin/venues/VenuesPage"));
+const ProgramSchedule = lazy(() => import("./pages/organizer/program/ProgramSchedule"));
+const OrganizerResultsPage = lazy(() => import("./pages/organizer/results/OrganizerResultsPage"));
+const PublicResultsPage = lazy(() => import("./pages/public/results/PublicResultsPage"));
 const Judge = lazy(() => import("./pages/judge/Judge"));
 
 function RouteLoading() {
@@ -60,6 +64,7 @@ export default function App() {
             <Route path="/welcome" element={<HomePage/>}/>
             <Route path="/events" element={<EventsPage/>}/>
             <Route path="/events/:code" element={<EventDetailsPage/>}/>
+            <Route path="/results/:eventCode" element={<PublicResultsPage/>}/>
             <Route path="/login" element={<LoginPage/>}/>
             <Route path="/register" element={<RegistrationPage/>}/>
 
@@ -79,12 +84,15 @@ export default function App() {
             <Route element={<ProtectedRoute allowedRoles={["organizer"]}/>}>
               <Route path="/organizer/dashboard" element={<OrganizerDashboard/>}/>
               <Route path="/organizer/events" element={<ManageEventsPage/>}/>
+              <Route path="/organizer/program" element={<ProgramSchedule/>}/>
+              <Route path="/organizer/results" element={<OrganizerResultsPage/>}/>
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["admin"]}/>}>
               <Route path="/admin/dashboard" element={<AdminDashboard/>}/>
               <Route path="/admin/festival" element={<AdminFestival/>}/>
               <Route path="/admin/users" element={<AdminUsers/>}/>
+              <Route path="/admin/venues" element={<VenuesPage/>}/>
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["judge"]}/>}>
