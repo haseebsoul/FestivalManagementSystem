@@ -4,6 +4,7 @@ import Registration from "../../models/Registration.js";
 import { touchEventWrites, touchParticipantWrites } from "./transactionService.js";
 import { getEntryMemberAllowances } from "./allowanceService.js";
 import { createTask2Notice } from "./notificationService.js";
+import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
 
 function compareText(left, right) {
   if (left === right) return 0;
@@ -74,6 +75,7 @@ export async function settleWaitingClaims(session, festivalClockAt) {
         claim.confirmedAt = clock;
         claim.lastChangeId = "promotion:" + String(claim._id);
         await claim.save({ session });
+        await ensureInvoiceForConfirmedEntry(claim._id, session);
 
         for (const memberId of claim.memberIds) {
           await createTask2Notice({

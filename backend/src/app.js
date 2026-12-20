@@ -11,6 +11,7 @@ import task2EntryRoutes from "./routes/task2/entryRoutes.js";
 import task2NotificationRoutes from "./routes/task2/notificationRoutes.js";
 import task2OrganizerEntryRoutes from "./routes/task2/organizerEntryRoutes.js";
 import task3SchedulingRoutes from "./routes/task3/schedulingRoutes.js";
+import task3BillingRoutes from "./routes/task3/billingRoutes.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import express from "express";
 import cors from "cors";
@@ -69,6 +70,7 @@ export function createApp() {
   app.use("/api/organizer", organizerRoutes);
   app.use("/api/organizer/task2", task2OrganizerEntryRoutes);
   app.use("/api/task3/scheduling", task3SchedulingRoutes);
+  app.use("/api/task3/billing", task3BillingRoutes);
 
   app.use((req, res) => res.status(404).json({
     success: false,

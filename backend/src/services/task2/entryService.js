@@ -13,6 +13,7 @@ import { getParticipantConfirmedCount, getEntryMemberAllowances } from "./allowa
 import { getEventOccupancy, settleWaitingClaims } from "./settlementService.js";
 import { lockTeamForEntry, unlockTeamForEntry } from "./rosterLockService.js";
 import { createTask2Notice } from "./notificationService.js";
+import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
 
 function httpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -192,6 +193,7 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
       };
       const created = await Entry.create([entryData], { session });
       const entry = created[0];
+      if (status === "confirmed") await ensureInvoiceForConfirmedEntry(entry._id, session);
 
       if (team) {
         await lockTeamForEntry(team._id, entry._id, clock, session);

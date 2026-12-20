@@ -1,0 +1,44 @@
+import { createHash } from "node:crypto";
+import IdempotencyKey from "../../models/IdempotencyKey.js";
+
+function httpError(message, statusCode, code) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  error.code = code;
+  return error;
+}
+
+export function hashIdempotencyRequest(value) {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+export function validateClientKey(value) {
+  const key = String(value || "").trim();
+  if (!key || key.length > 128) throw httpError("A valid Idempotency-Key header is required.", 422, "INVALID_INPUT");
+  return key;
+}
+
+export async function runIdempotent({
+  session, operationType, scope, actorId, clientKey, request, execute
+}) {
+  if (!session) throw new TypeError("An active transaction session is required.");
+  const key = validateClientKey(clientKey);
+  const requestHash = hashIdempotencyRequest(request);
+  const identity = { operationType, scope, actorId, clientKey: key };
+  const prior = await IdempotencyKey.findOne(identity).session(session).lean();
+
+  if (prior) {
+    if (prior.requestHash !== requestHash) {
+      throw httpError("This idempotency key was already used for a different request.", 409, "IDEMPOTENCY_KEY_REUSED");
+    }
+    return { ...prior.response, idempotentReplay: true };
+  }
+
+  const response = await execute();
+  await IdempotencyKey.create([{
+    ...identity,
+    requestHash,
+    response
+  }], { session });
+  return { ...response, idempotentReplay: false };
+}
