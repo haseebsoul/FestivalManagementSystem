@@ -29,7 +29,7 @@ describe("Task 3 Phase 5 event cancellation",()=>{
   assert.equal((await Entry.findById(active._id)).status,"withdrawn");assert.equal((await Entry.findById(waiting._id)).status,"withdrawn");
   assert.equal((await Session.findById(session._id)),null);assert.equal((await Venue.findById(venue._id)).version,1);
   assert.equal((await JudgeAssignment.findOne({eventId:event._id})).status,"released");assert.equal((await Invitation.findOne({teamId:team._id})).status,"revoked");
-  assert.equal((await Payment.findOne({entryId:active._id,status:"pending"})).status,"void");
+  const voidedPayment=await Payment.findOne({entryId:active._id,reference:"PENDING-A"});assert.equal(voidedPayment.status,"void");assert.equal(voidedPayment.version,1);
   const summary=result.refundSummary.find(x=>x.entryId===String(active._id));assert.equal(summary.preCancellationVerifiedPaisa,1001);assert.equal(summary.preCancellationPendingPaisa,99);assert.equal(summary.refundEntitlementPaisa,1001);
   const program=await getProgram();assert.ok(program.cancellations.some(x=>x.eventId===String(event._id)));assert.equal(program.unscheduled.some(x=>x.id===String(event._id)),false);
   await assert.rejects(scheduleEvent({eventId:event._id,organizerId:owner._id,venueId:venue._id,startsAt:pkt(11),endsAt:pkt(12),expectedVersion:0,expectedVenueVersion:1,idempotencyKey:key()}),e=>e.statusCode===404);

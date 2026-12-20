@@ -5,6 +5,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 import User from "../../src/models/User.js";
 import Event from "../../src/models/Event.js";
+import Festival from "../../src/models/Festival.js";
 import Registration from "../../src/models/Registration.js";
 import Entry from "../../src/models/Entry.js";
 import Notification from "../../src/models/Notification.js";
@@ -18,14 +19,22 @@ let organizer;
 before(async () => {
   replicaSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(replicaSet.getUri());
-  await Promise.all([User.init(), Event.init(), Registration.init(), Entry.init(), Notification.init()]);
+  await Promise.all([User.init(), Event.init(), Festival.init(), Registration.init(), Entry.init(), Notification.init()]);
 });
 
 beforeEach(async () => {
   await Promise.all([
     Notification.deleteMany({}), Entry.deleteMany({}), Registration.deleteMany({}),
-    Event.deleteMany({}), User.deleteMany({})
+    Event.deleteMany({}), Festival.deleteMany({}), User.deleteMany({})
   ]);
+  await Festival.create({
+    profileId: "P27",
+    title: "Task 2 Settlement Test Festival",
+    firstFestivalDate: new Date("2027-05-08T00:00:00.000Z"),
+    festivalClockAt: new Date("2027-05-08T03:00:00.000Z"),
+    timezone: "Asia/Karachi"
+  });
+
   organizer = await User.create({
     name: "Settlement Organizer", email: "settlement-organizer@example.test",
     passwordHash: "test-only-hash", role: "organizer"

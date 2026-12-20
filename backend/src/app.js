@@ -44,7 +44,7 @@ export function createApp() {
 
   const sessionStore = MongoStore.create({
     client: mongoose.connection.getClient(),
-    collectionName: "sessions",
+    collectionName: "web_sessions",
     ttl: Math.floor(env.SESSION_MAX_AGE_MS / 1000)
   });
   app.use(session({

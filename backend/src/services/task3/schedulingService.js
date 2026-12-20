@@ -6,7 +6,13 @@ import Entry from "../../models/Entry.js";
 import Festival from "../../models/Festival.js";
 import Venue from "../../models/Venue.js";
 import Session, { ScheduleIdempotency } from "../../models/Session.js";
-import { withTransaction } from "../task2/transactionService.js";
+import {
+  withTransaction,
+  touchFestivalScheduleWrites,
+  touchEventWrites,
+  touchJudgeAssignmentWrites,
+  touchParticipantWrites
+} from "../task2/transactionService.js";
 import { createTask2Notice } from "../task2/notificationService.js";
 import { settleOpenEventsAfterScheduleChange } from "./settlementTask3Service.js";
 import Attendance from "../../models/Attendance.js";
@@ -22,7 +28,7 @@ function httpError(message, statusCode = 400, code = null, details = null) {
 
 function requireObjectId(value, label) {
   if (!mongoose.isValidObjectId(value)) {
-    throw httpError(\`Invalid \${label}.\`, 400, "INVALID_IDENTIFIER");
+    throw httpError(`Invalid ${label}.`, 400, "INVALID_IDENTIFIER");
   }
 }
 
@@ -250,7 +256,7 @@ async function findAvailableVenue(venueId, event, session) {
   const requiredSeats = requiredVenueSeats(event);
   if (venue.capacity < requiredSeats) {
     throw httpError(
-      \`This event requires a venue capacity of at least \${requiredSeats}.\`,
+      `This event requires a venue capacity of at least ${requiredSeats}.`,
       409,
       "VENUE_CAPACITY_INSUFFICIENT"
     );
@@ -336,6 +342,7 @@ async function allocateEvent({
   expectedVenueVersion,
   idempotencyKey
 }) {
+  requireObjectId(eventId, "event identifier");
   requireObjectId(organizerId, "organizer identifier");
 
   const key = requireIdempotencyKey(idempotencyKey);
@@ -367,10 +374,51 @@ async function allocateEvent({
     );
     if (replay) return replay;
 
+    // Serialize schedule changes against entry creation and queue promotion.
+    await touchFestivalScheduleWrites(session);
+
+    // Serialize this event against cancellation, registration and assignment mutations.
+    await touchEventWrites(eventId, session);
+
     const event = await findPublishedOwnedEvent(eventId, organizerId, session);
     const festival = await getFestival(session);
     assertWithinFestivalDates(schedule.startsAt, schedule.endsAt, festival);
     assertVenueHours(schedule.startsAt, schedule.endsAt);
+
+    // Snapshot the current conflict sets inside this transaction.
+    const confirmedEntries = await Entry.find({
+      eventId,
+      status: "confirmed"
+    })
+      .select("memberIds")
+      .session(session)
+      .lean();
+
+    const activeAssignments = await JudgeAssignment.find({
+      eventId,
+      status: "active"
+    })
+      .select("judgeId")
+      .session(session)
+      .lean();
+
+    const participantIds = [
+      ...new Set(
+        confirmedEntries.flatMap((entry) =>
+          (entry.memberIds || []).map(String)
+        )
+      )
+    ];
+
+    const judgeIds = activeAssignments.map((assignment) =>
+      String(assignment.judgeId)
+    );
+
+    // Match the established cancellation/assignment order: Event -> Judge -> Participant.
+    await touchJudgeAssignmentWrites(judgeIds, session);
+    await touchParticipantWrites(participantIds, session);
+
+    // Run overlap checks only after acquiring the shared write points.
     await assertNoParticipantOverlap(event, schedule.startsAt, schedule.endsAt, session);
     await assertNoJudgeOverlap(event, schedule.startsAt, schedule.endsAt, session);
 

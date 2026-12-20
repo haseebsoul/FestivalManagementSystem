@@ -21,7 +21,7 @@ async function collectReport() {
   const [events, invoices, payments, refunds] = await Promise.all([
     Event.find({}).select("code title cancelledAt publicationStatus").sort({ code: 1 }).lean(),
     Invoice.find({}).select("eventId entryId totalPaisa status").lean(),
-    Payment.find({}).select("entryId amountPaisa status createdAt").lean(),
+    Payment.find({}).select("entryId amountPaisa status createdAt voidedAt").lean(),
     RefundInstallment.find({}).select("entryId amountPaisa issuedAt").lean()
   ]);
   const entryIds = [...new Set([...payments, ...refunds].map(item => String(item.entryId)))];

@@ -6,7 +6,7 @@ import Entry from "../../models/Entry.js";
 import { withTransaction } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { settleWaitingClaims } from "../task2/settlementService.js";
-import { ensureInvoiceForConfirmedEntry, roundHalfUpPaisa } from "./billingService.js";
+import { ensureInvoiceForConfirmedEntry, roundHalfUpRatioPaisa } from "./billingService.js";
 import { runIdempotent } from "./idempotencyService.js";
 
 function httpError(message, statusCode = 400, code = "INVALID_INPUT", details = null) {
@@ -34,7 +34,7 @@ export async function settleEntryWithdrawal({ entryId, withdrawalType, session, 
     { $group: { _id: null, total: { $sum: "$amountPaisa" } } }
   ]).session(session);
   const verifiedPaisa = verified[0]?.total || 0;
-  const entitlementPaisa = roundHalfUpPaisa(verifiedPaisa * (withdrawalType === "voluntary" ? 0.90 : 1));
+  const entitlementPaisa = withdrawalType === "voluntary" ? roundHalfUpRatioPaisa(verifiedPaisa, 90, 100) : verifiedPaisa;
   const clock = await getFestivalNow(session);
 
   const updatedInvoice = await Invoice.findOneAndUpdate(
@@ -50,10 +50,12 @@ export async function settleEntryWithdrawal({ entryId, withdrawalType, session, 
 
   const pending = await Payment.find({ invoiceId: invoice._id, status: "pending" }).session(session);
   for (const payment of pending) {
-    payment.status = "void";
-    payment.voidedAt = clock;
-    payment.version += 1;
-    await payment.save({ session });
+    const updatedPayment = await Payment.findOneAndUpdate(
+      { _id: payment._id, status: "pending", version: payment.version },
+      { $set: { status: "void", voidedAt: clock }, $inc: { version: 1 } },
+      { returnDocument: "after", session, runValidators: true }
+    );
+    if (!updatedPayment) throw httpError("Payment changed during withdrawal settlement.", 409, "STALE_VERSION");
   }
   return { entitlementPaisa, voidedPayments: pending.length, verifiedPaisa };
 }

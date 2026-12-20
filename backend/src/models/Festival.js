@@ -29,6 +29,13 @@ const festivalSchema = new mongoose.Schema(
       required: [true, "Festival clock is required."]
     },
 
+    task3ScheduleRevision: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "Schedule revision must be a whole number." }
+    },
+
     timezone: {
       type: String,
       required: true,

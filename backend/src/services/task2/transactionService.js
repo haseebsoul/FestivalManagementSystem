@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import User from "../../models/User.js";
 import Event from "../../models/Event.js";
+import Festival from "../../models/Festival.js";
 
 function httpError(message, statusCode) {
   const error = new Error(message);
@@ -40,6 +41,28 @@ export async function withTransaction(operation, options = {}) {
  * Serializes allowance and membership decisions for the same participant.
  * Sorting IDs gives concurrent multi-member operations a deterministic lock
  * order and avoids avoidable lock-order inversions.
+ */
+/**
+ * Serializes scheduling, confirmed-entry creation and waiting-list promotion
+ * across the festival. All three operations must acquire this write point
+ * inside their transaction before checking participant schedule conflicts.
+ */
+export async function touchFestivalScheduleWrites(session) {
+  if (!session) throw new TypeError("A MongoDB session is required.");
+
+  const result = await Festival.updateOne(
+    { profileId: "P27" },
+    { $inc: { task3ScheduleRevision: 1 } },
+    { session }
+  );
+
+  if (result.matchedCount !== 1) {
+    throw httpError("Festival has not been configured.", 503);
+  }
+}
+
+/**
+ * Serializes allowance and membership decisions for the same participant.
  */
 export async function touchParticipantWrites(participantIds, session) {
   if (!session) throw new TypeError("A MongoDB session is required.");
@@ -81,6 +104,26 @@ export async function touchEventWrites(eventId, session) {
  * this is a write inside the caller's transaction, concurrent claims cannot
  * receive the same event sequence.
  */
+/**
+ * Serializes judge assignment decisions across events. Callers must acquire
+ * these per-judge write points in sorted order inside their transaction.
+ */
+export async function touchJudgeAssignmentWrites(judgeIds, session) {
+  if (!session) throw new TypeError("A MongoDB session is required.");
+  const ids = [...new Set((judgeIds || []).map(String))].sort();
+
+  for (const id of ids) {
+    const result = await User.updateOne(
+      { _id: id, role: "judge" },
+      { $inc: { task3JudgeAssignmentRevision: 1 } },
+      { session }
+    );
+    if (result.matchedCount !== 1) {
+      throw httpError("A registered judge in this operation was not found.", 404);
+    }
+  }
+  return ids;
+}
 export async function allocateEventSequence(eventId, session) {
   if (!session) throw new TypeError("A MongoDB session is required.");
   const event = await Event.findOneAndUpdate(

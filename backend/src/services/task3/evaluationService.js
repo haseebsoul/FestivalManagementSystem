@@ -6,7 +6,7 @@ import Attendance from "../../models/Attendance.js";
 import Session from "../../models/Session.js";
 import JudgeAssignment from "../../models/JudgeAssignment.js";
 import EvaluationVersion from "../../models/EvaluationVersion.js";
-import { withTransaction } from "../task2/transactionService.js";
+import { withTransaction, touchEventWrites, touchJudgeAssignmentWrites } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { runIdempotent } from "./idempotencyService.js";
 
@@ -22,12 +22,13 @@ function requireId(value, label) {
 }
 function normalizeScores(input, { allowIncomplete = false } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw httpError("Scores must be an object.", 422, "INVALID_INPUT");
+  const plainInput = typeof input?.toObject === "function" ? input.toObject() : input;
   const scores = {};
-  for (const key of Object.keys(input)) {
+  for (const key of Object.keys(plainInput)) {
     if (!CRITERIA.includes(key)) throw httpError("Only design, execution and impact scores are accepted.", 422, "INVALID_INPUT");
   }
   for (const criterion of CRITERIA) {
-    const value = input[criterion];
+    const value = plainInput[criterion];
     if (value === undefined || value === null || value === "") {
       if (!allowIncomplete) throw httpError("All three criteria are required before submission.", 422, "INCOMPLETE_EVALUATION");
       continue;
@@ -152,6 +153,10 @@ export async function submitJudgeEvaluation({ entryId, judgeId, scores, expected
     clientKey: idempotencyKey,
     request: { entryId: String(entryId), scores: normalized, expectedRevision: expectedRevision ?? null },
     execute: async () => {
+      const initialAttendance = await Attendance.findOne({ entryId }).select("eventId").session(session);
+      if (!initialAttendance) throw httpError("Attendance record not found for this entry.", 404, "NOT_FOUND");
+      await touchEventWrites(initialAttendance.eventId, session);
+      await touchJudgeAssignmentWrites([judgeId], session);
       const { attendance } = await assertAssigned({ entryId, judgeId, session, requireFinalized: true });
       let draft = await EvaluationVersion.findOne({ entryId, judgeId, status: "draft" }).session(session);
       if (!draft && normalized) {

@@ -50,5 +50,8 @@ All JSON responses use the existing API envelope. Mutating endpoints marked **Re
 - A stale write returns `409 STALE_VERSION`; clients must reload and submit against the new version.
 - Payment and refund amounts are integer paisa. Refund installments cannot exceed the remaining refund entitlement.
 - Scheduling intervals are half-open: adjacent sessions may share a boundary, but overlapping intervals cannot share a venue, participant or judge.
+- Schedule allocation, confirmed-entry creation and waiting-list settlement coordinate through a transactional festival-level scheduling revision barrier. Competing operations retry against the committed state rather than validating against an obsolete roster snapshot.
+- Entry submission for an already-scheduled event rejects an overlapping participant commitment with `409 PARTICIPANT_TIME_CONFLICT` when the entry would be confirmed immediately. An application that must enter the waiting list is retained; the schedule conflict is checked again before promotion.
+- Waiting-list settlement does not promote a claim when one of its members has a confirmed entry in another event with an overlapping session. The claim remains active and retains its original queue position so a later settlement can reconsider it.
 - The program and published-results endpoints are public. Draft and unpublished judge evaluations are never returned by public endpoints.
 - All festival business-time decisions use the P27 festival clock in `Asia/Karachi`.

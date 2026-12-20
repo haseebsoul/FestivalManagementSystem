@@ -4,10 +4,18 @@ import Event from "../../models/Event.js";
 import User from "../../models/User.js";
 import Team from "../../models/Team.js";
 import Entry from "../../models/Entry.js";
+import { findParticipantScheduleConflict } from "../task3/participantScheduleService.js";
 import Registration from "../../models/Registration.js";
 import Invitation from "../../models/Invitation.js";
 import Notification from "../../models/Notification.js";
-import { withTransaction, allocateEventSequence, touchParticipantWrites, touchEventWrites, isDuplicateKeyError } from "./transactionService.js";
+import {
+  withTransaction,
+  allocateEventSequence,
+  touchParticipantWrites,
+  touchEventWrites,
+  touchFestivalScheduleWrites,
+  isDuplicateKeyError
+} from "./transactionService.js";
 import { getParticipantConfirmedCount, getEntryMemberAllowances } from "./allowanceService.js";
 import { getEventOccupancy, settleWaitingClaims } from "./settlementService.js";
 import { lockTeamForEntry, unlockTeamForEntry } from "./rosterLockService.js";
@@ -142,10 +150,12 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
         throw httpError("Workshop entries are individual and cannot include a team.", 422);
       }
 
+      await touchFestivalScheduleWrites(session);
       await touchParticipantWrites(memberIds, session);
       const roster = await buildEntryMembers(memberIds, session);
       const captainSnapshot = roster.find((member) => String(member.participantId) === String(captainId));
       if (!captainSnapshot) throw httpError("Entry captain is not part of the roster.", 422);
+
 
       const legacyDuplicate = await Registration.exists({ eventId: event._id, participantId: { $in: memberIds } }).session(session);
       const activeDuplicate = await Entry.exists({ eventId: event._id, memberIds: { $in: memberIds }, active: true }).session(session);
@@ -162,6 +172,24 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
 
       if (hasVacancy && allowances.some((item) => item.blocked)) {
         throw httpError("A member has already reached the five confirmed-entry allowance.", 409);
+      }
+
+      if (hasVacancy) {
+        const scheduleConflict = await findParticipantScheduleConflict(
+          event._id,
+          memberIds,
+          session
+        );
+
+        if (scheduleConflict) {
+          const error = httpError(
+            "A participant is already committed to an overlapping scheduled event.",
+            409
+          );
+          error.code = "PARTICIPANT_TIME_CONFLICT";
+          error.details = scheduleConflict;
+          throw error;
+        }
       }
 
       const sequence = await allocateEventSequence(event._id, session);
@@ -356,6 +384,7 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, adminId 
       throw httpError("An organizer or administrator must provide a withdrawal reason.", 422);
     }
 
+    await touchFestivalScheduleWrites(session);
     await touchParticipantWrites(entry.memberIds, session);
     await touchEventWrites(event._id, session);
     await settleEntryWithdrawal({

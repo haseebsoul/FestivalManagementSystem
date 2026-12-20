@@ -15,7 +15,8 @@ const userSchema = new mongoose.Schema(
 
     // Task 2 write points serialize allowance and team membership decisions.
     task2ParticipationRevision: { type: Number, default: 0, min: 0, select: false },
-    task2MembershipRevision: { type: Number, default: 0, min: 0, select: false }
+    task2MembershipRevision: { type: Number, default: 0, min: 0, select: false },
+    task3JudgeAssignmentRevision: { type: Number, default: 0, min: 0, validate: Number.isInteger, select: false }
   },
   { timestamps: true, versionKey: "__v" }
 );

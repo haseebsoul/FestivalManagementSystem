@@ -25,9 +25,24 @@ export function roundHalfUpPaisa(value) {
   return Math.floor(value + 0.5);
 }
 
+export function roundHalfUpRatioPaisa(amountPaisa, numerator, denominator = 100) {
+  if (!Number.isSafeInteger(amountPaisa) || amountPaisa < 0
+    || !Number.isSafeInteger(numerator) || numerator < 0
+    || !Number.isSafeInteger(denominator) || denominator <= 0
+    || !Number.isSafeInteger(denominator * 2)
+    || numerator > denominator) {
+    throw httpError("A valid non-negative integer paisa ratio is required.", 422);
+  }
+  const product = amountPaisa * numerator;
+  if (!Number.isSafeInteger(product) || !Number.isSafeInteger(product * 2 + denominator)) {
+    throw httpError("The paisa calculation exceeds the safe integer range.", 422);
+  }
+  return Math.floor((product * 2 + denominator) / (denominator * 2));
+}
+
 export function calculateEarlyBirdDiscount(basePaisa) {
-  if (!Number.isInteger(basePaisa) || basePaisa < 0) throw httpError("Base amount must be a non-negative whole paisa amount.", 422);
-  return roundHalfUpPaisa(0.20 * basePaisa);
+  if (!Number.isSafeInteger(basePaisa) || basePaisa < 0) throw httpError("Base amount must be a non-negative whole paisa amount.", 422);
+  return roundHalfUpRatioPaisa(basePaisa, 20, 100);
 }
 
 export function calculateInvoiceAmounts({ fee, feePaisa, openingAt, closingAt, confirmedAt }) {

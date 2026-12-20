@@ -17,6 +17,7 @@ import {
   getEntryStatement,
   rejectPayment,
   roundHalfUpPaisa,
+  roundHalfUpRatioPaisa,
   submitPayment,
   verifyPayment
 } from "../../src/services/task3/billingService.js";
@@ -117,6 +118,9 @@ describe("Task 3 Phase 2 billing", () => {
     assert.equal(roundHalfUpPaisa(0.5), 1);
     assert.equal(roundHalfUpPaisa(1.5), 2);
     assert.equal(roundHalfUpPaisa(2.5), 3);
+    assert.equal(roundHalfUpRatioPaisa(5, 20, 100), 1);
+    assert.equal(roundHalfUpRatioPaisa(5, 90, 100), 5);
+    assert.equal(roundHalfUpRatioPaisa(15, 90, 100), 14);
     const before = calculateInvoiceAmounts({ fee: 10, openingAt: OPEN, closingAt: CLOSE, confirmedAt: new Date(MID.getTime() - 1) });
     const at = calculateInvoiceAmounts({ fee: 10, openingAt: OPEN, closingAt: CLOSE, confirmedAt: MID });
     const after = calculateInvoiceAmounts({ fee: 10, openingAt: OPEN, closingAt: CLOSE, confirmedAt: new Date(MID.getTime() + 1) });
