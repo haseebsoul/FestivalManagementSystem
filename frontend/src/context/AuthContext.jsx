@@ -1,10 +1,11 @@
-﻿import {
+import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useState
+  useState,
+  useRef
 } from "react";
 
 import {
@@ -28,15 +29,17 @@ function extractUser(payload) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const authRevisionRef = useRef(0);
 
   const loadUser = useCallback(async () => {
+    const revision = ++authRevisionRef.current;
     try {
       const payload = await apiRequest("/auth/me");
-      setUser(extractUser(payload));
+      if (revision === authRevisionRef.current) setUser(extractUser(payload));
     } catch {
-      setUser(null);
+      if (revision === authRevisionRef.current) setUser(null);
     } finally {
-      setLoading(false);
+      if (revision === authRevisionRef.current) setLoading(false);
     }
   }, []);
 
@@ -45,21 +48,25 @@ export function AuthProvider({ children }) {
   }, [loadUser]);
 
   const login = useCallback(async (credentials) => {
-    await refreshCsrfToken();
+    const revision = ++authRevisionRef.current;
+    try {
+      await refreshCsrfToken();
 
-    const payload = await apiRequest("/auth/login", {
-      method: "POST",
-      body: credentials
-    });
+      const payload = await apiRequest("/auth/login", {
+        method: "POST",
+        body: credentials
+      });
 
-    const currentUser = extractUser(payload);
+      const currentUser = extractUser(payload);
+      if (!currentUser) {
+        throw new Error("Login response did not contain user information.");
+      }
 
-    if (!currentUser) {
-      throw new Error("Login response did not contain user information.");
+      if (revision === authRevisionRef.current) setUser(currentUser);
+      return currentUser;
+    } finally {
+      if (revision === authRevisionRef.current) setLoading(false);
     }
-
-    setUser(currentUser);
-    return currentUser;
   }, []);
 
   const register = useCallback(async (details) => {
@@ -72,11 +79,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
+    const revision = ++authRevisionRef.current;
     try {
       await apiRequest("/auth/logout", { method: "POST" });
     } finally {
       resetCsrfToken();
-      setUser(null);
+      if (revision === authRevisionRef.current) {
+        setUser(null);
+        setLoading(false);
+      }
     }
   }, []);
 

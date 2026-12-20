@@ -5,6 +5,7 @@ import { ArrowClockwise, Clock, Scroll, WarningCircle } from "@phosphor-icons/re
 import DashboardLayout from "../../../layouts/dashboard/DashboardLayout";
 import Button from "../../../components/ui/Button";
 import ConfirmDialog from "../../../components/ui/ConfirmDialog";
+import BillingStatementCard from "./BillingStatementCard";
 import { PktTime, Skeleton, StateBanner, StatusBadge } from "../../../components/ui/DataPrimitives";
 import { getParticipantEntries, unwrapTask2, withdrawParticipantEntry, describeTask2Conflict } from "../../../services/task2Api";
 import { getId, getUserId, isOfflineError, statusLabel } from "../../../utils/task2Ui";
@@ -42,8 +43,8 @@ export default function EntryHistoryPage() {
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
   const history = useMemo(() => [
-    ...entries.map(entry => ({ ...entry, _legacy: false, _time: entry.submittedAt })),
-    ...legacy.map(entry => ({ ...entry, _legacy: true, _time: entry.registeredAt }))
+    ...entries.filter(entry => entry && typeof entry === "object").map(entry => ({ ...entry, _legacy: false, _time: entry.submittedAt })),
+    ...legacy.filter(entry => entry && typeof entry === "object").map(entry => ({ ...entry, _legacy: true, _time: entry.registeredAt }))
   ].sort((a, b) => new Date(b._time || 0) - new Date(a._time || 0)), [entries, legacy]);
 
   async function withdraw() {
@@ -62,6 +63,15 @@ export default function EntryHistoryPage() {
     } finally { setBusy(false); }
   }
 
+  // Billing uses Task 2 entry IDs. Task 3 registration IDs are not invoice IDs.
+  const billableEntries = useMemo(
+    () => history.filter(entry => {
+      const status = String(entry.status || "").toLowerCase();
+      return !entry._legacy && (status === "confirmed" || Boolean(entry.confirmedAt));
+    }),
+    [history]
+  );
+
   const MotionArticle = motion.article;
   return (
     <DashboardLayout>
@@ -72,7 +82,43 @@ export default function EntryHistoryPage() {
           <p>Review the recorded entry lifecycle, original roster and server timestamps. Legacy Task 1 registrations remain clearly separated.</p>
         </header>
         {mutationError && <StateBanner type="error" title={mutationError.title} onRetry={loadHistory}>{mutationError.message}</StateBanner>}
-        <section className="fms-task2-section" aria-labelledby="fms-task2-history-title">
+        <section
+        className="fms-task2-section fms-task2-billing"
+        id="billing"
+        aria-labelledby="fms-task2-billing-title"
+      >
+        <div className="fms-task2-section-head">
+          <div>
+            <span className="fms-mono">PAYMENT RECORDS</span>
+            <h2 id="fms-task2-billing-title">Invoices &amp; payments</h2>
+          </div>
+        </div>
+
+        <p className="fms-task2-billing-intro">
+          Statements are available for confirmed Task 2 entries. The original
+          captain submits the full outstanding balance; an administrator
+          verifies the payment.
+        </p>
+
+        {billableEntries.length === 0 && (
+          <StateBanner type="empty" title="No confirmed invoices yet">
+            An invoice appears here after one of your Task 2 entries is confirmed.
+          </StateBanner>
+        )}
+
+        {billableEntries.length > 0 && (
+          <div className="fms-task2-billing-list">
+            {billableEntries.map(entry => (
+              <BillingStatementCard
+                key={getId(entry)}
+                entry={entry}
+                userId={userId}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="fms-task2-section" aria-labelledby="fms-task2-history-title">
           <div className="fms-task2-section-head">
             <div><span className="fms-mono">ALL RECORDS</span><h2 id="fms-task2-history-title">Entry timeline</h2></div>
             <Button variant="outline" size="sm" onClick={loadHistory} disabled={loading}>Refresh</Button>
@@ -109,7 +155,7 @@ export default function EntryHistoryPage() {
                         <div className="fms-task2-history-roster">
                           <strong>Original roster</strong>
                           {entry.originalRoster.map(member => (
-                            <span key={getId(member.participantId)}>
+                            <span key={getId(member?.participantId) || `member-${index}`}>
                               {member.name || "Participant"}{getId(member.participantId) === getId(entry.originalCaptainId) ? " · Captain" : ""} · Division {member.division || "—"}
                             </span>
                           ))}
