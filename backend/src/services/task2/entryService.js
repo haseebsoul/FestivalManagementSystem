@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 
 import Event from "../../models/Event.js";
-import Festival from "../../models/Festival.js";
 import User from "../../models/User.js";
 import Team from "../../models/Team.js";
 import Entry from "../../models/Entry.js";
@@ -15,6 +14,7 @@ import { lockTeamForEntry, unlockTeamForEntry } from "./rosterLockService.js";
 import { createTask2Notice } from "./notificationService.js";
 import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
 import { settleEntryWithdrawal, settleOpenEventsAfterWithdrawal } from "../task3/settlementTask3Service.js";
+import { getFestivalNow } from "./clockProcessor.js";
 
 function httpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -23,12 +23,6 @@ function httpError(message, statusCode = 400) {
 }
 
 const DIVISION_RANK = { B: 0, A: 1, C: 2 };
-
-async function getClock(session) {
-  const festival = await Festival.findOne({ profileId: "P27" }).session(session).lean();
-  if (!festival) throw httpError("Festival has not been configured.", 503);
-  return festival.festivalClockAt;
-}
 
 function assertOpen(event, clock) {
   if (!event || event.publicationStatus !== "Published" || event.cancelledAt) throw httpError("Published event not found or the event has been cancelled.", 404);
@@ -125,7 +119,7 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
         }
       }
 
-      const clock = await getClock(session);
+      const clock = await getFestivalNow(session);
       const event = await Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).session(session);
       assertOpen(event, clock);
 
@@ -231,13 +225,12 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
 
 export async function getParticipantAvailability(participantId, eventCode) {
   const code = String(eventCode || "").trim().toUpperCase();
-  const [festival, event] = await Promise.all([
-    Festival.findOne({ profileId: "P27" }).lean(),
+  const [clock, event] = await Promise.all([
+    getFestivalNow(),
     Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).lean()
   ]);
-  if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Published event not found.", 404);
-  return readAvailability(event, participantId, festival.festivalClockAt);
+  return readAvailability(event, participantId, clock);
 }
 
 async function readAvailability(event, participantId, clock) {
@@ -264,13 +257,12 @@ async function readAvailability(event, participantId, clock) {
 
 export async function getParticipantEventAvailability(participantId, eventCode) {
   const code = String(eventCode || "").trim().toUpperCase();
-  const [festival, event] = await Promise.all([
-    Festival.findOne({ profileId: "P27" }).lean(),
+  const [clock, event] = await Promise.all([
+    getFestivalNow(),
     Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).lean()
   ]);
-  if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Published event not found.", 404);
-  return readAvailability(event, participantId, festival.festivalClockAt);
+  return readAvailability(event, participantId, clock);
 }
 
 export async function getParticipantAllowance(participantId) {
@@ -312,7 +304,7 @@ export async function getParticipantTask2Overview(participantId) {
   };
 }
 
-export async function withdrawEntry({ entryId, actorId, ownerId = null, reason = null }) {
+export async function withdrawEntry({ entryId, actorId, ownerId = null, adminId = null, reason = null }) {
   if (!mongoose.isValidObjectId(entryId)) throw httpError("Invalid entry identifier.", 400);
   const normalizedReason = String(reason || "").trim();
 
@@ -329,8 +321,9 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
     );
     const isParticipant =
       String(entry.originalCaptainId) === String(actorId);
+    const isAdmin = Boolean(adminId);
 
-    if (!isOwner && !isParticipant) {
+    if (!isOwner && !isParticipant && !isAdmin) {
       throw httpError(
         "Only the workshop entrant, recorded team captain or event owner may withdraw this entry.",
         403
@@ -350,15 +343,7 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
       };
     }
 
-    const festival = await Festival.findOne({ profileId: "P27" })
-      .session(session)
-      .lean();
-
-    if (!festival) {
-      throw httpError("Festival has not been configured.", 503);
-    }
-
-    const clock = festival.festivalClockAt;
+    const clock = await getFestivalNow(session);
 
     if (clock < event.openingAt || clock >= event.closingAt) {
       throw httpError(
@@ -367,13 +352,17 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
       );
     }
 
-    if (isOwner && !normalizedReason) {
-      throw httpError("The event owner must provide a withdrawal reason.", 422);
+    if ((isOwner || isAdmin) && !normalizedReason) {
+      throw httpError("An organizer or administrator must provide a withdrawal reason.", 422);
     }
 
     await touchParticipantWrites(entry.memberIds, session);
     await touchEventWrites(event._id, session);
-    await settleEntryWithdrawal({ entryId: entry._id, withdrawalType: isOwner ? "organizer" : "voluntary", session, reason: normalizedReason || null });
+    await settleEntryWithdrawal({
+      entryId: entry._id,
+      withdrawalType: isAdmin ? "admin" : isOwner ? "organizer" : "voluntary",
+      session, reason: normalizedReason || null
+    });
     entry.status = "withdrawn";
     entry.active = false;
     entry.withdrawnAt = clock;
@@ -393,11 +382,13 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
         teamId: entry.teamId,
         changeId,
         action: "withdrawn",
-        reason: isOwner ? normalizedReason : null,
+        reason: isOwner || isAdmin ? normalizedReason : null,
         title: "Festival entry withdrawn",
-        message: isOwner
-          ? "Your entry for " + event.code + " was withdrawn by the event owner. Reason: " + normalizedReason
-          : "Your entry for " + event.code + " was withdrawn.",
+        message: isAdmin
+          ? "Your entry for " + event.code + " was withdrawn by a festival administrator. Reason: " + normalizedReason
+          : isOwner
+            ? "Your entry for " + event.code + " was withdrawn by the event owner. Reason: " + normalizedReason
+            : "Your entry for " + event.code + " was withdrawn.",
         session
       });
     }
@@ -413,11 +404,10 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, reason =
 
 export async function getOrganizerEventEntryInspection(organizerId, eventCode) {
   const code = String(eventCode || "").trim().toUpperCase();
-  const [festival, event] = await Promise.all([
-    Festival.findOne({ profileId: "P27" }).lean(),
+  const [clock, event] = await Promise.all([
+    getFestivalNow(),
     Event.findOne({ code, organizerId }).lean()
   ]);
-  if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Event not found or you do not own it.", 404);
 
   const [legacyCount, confirmed, waiting, legacyEntries] = await Promise.all([
@@ -456,8 +446,8 @@ export async function getOrganizerEventEntryInspection(organizerId, eventCode) {
       format: event.format,
       capacity: event.capacity,
       fee: event.fee,
-      state: festival.festivalClockAt < event.openingAt ? "Upcoming"
-        : festival.festivalClockAt < event.closingAt ? "Open" : "Closed"
+      state: clock < event.openingAt ? "Upcoming"
+        : clock < event.closingAt ? "Open" : "Closed"
     },
     capacity: event.capacity,
     occupied,

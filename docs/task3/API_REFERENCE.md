@@ -7,7 +7,7 @@ All JSON responses use the existing API envelope. Mutating endpoints marked **Re
 | Method | Path | Role | Idempotency-Key | Principal request fields | Principal error codes |
 |---|---|---|---|---|---|
 | GET | `/task3/scheduling/program` | Public | None | — | — |
-| GET | `/task3/scheduling/venues` | Admin, organizer | None | — | `FORBIDDEN` |
+| GET | `/task3/scheduling/venues` | Admin | None | — | `FORBIDDEN` |
 | POST | `/task3/scheduling/venues` | Admin | None | `code, name, location, capacity, facilities` | `INVALID_INPUT, DUPLICATE_VENUE_CODE, DUPLICATE_VENUE_NAME` |
 | PATCH | `/task3/scheduling/venues/:venueId` | Admin | None | Venue fields, `expectedVersion` | `INVALID_INPUT, STALE_VERSION, ATTENDANCE_LOCKED, VENUE_CAPACITY_IN_USE, DUPLICATE_VENUE_CODE, DUPLICATE_VENUE_NAME` |
 | DELETE | `/task3/scheduling/venues/:venueId` | Admin | None | `expectedVersion` | `STALE_VERSION, VENUE_HAS_ALLOCATIONS` |
@@ -20,6 +20,7 @@ All JSON responses use the existing API envelope. Mutating endpoints marked **Re
 | POST | `/task3/billing/admin/payments/:paymentId/reject` | Admin | Required | `expectedVersion, rejectionReason` | `INVALID_INPUT, STALE_VERSION, IDEMPOTENCY_KEY_REUSED` |
 | POST | `/task3/billing/admin/invoices/backfill` | Admin | None | — | Existing invoice/model errors |
 | POST | `/task3/settlement/refunds/installments` | Admin | Required | `entryId, amountPaisa, transactionId, expectedInvoiceVersion` | `INVALID_INPUT, CONFLICT, STALE_VERSION, IDEMPOTENCY_KEY_REUSED` |
+| POST | `/task3/settlement/entries/:entryId/withdraw` | Admin | None | `reason` | `NOT_FOUND, FORBIDDEN, CONFLICT` |
 | GET | `/task3/attendance/entries/:entryId` | Submitted participant, owning organizer, admin | None | — | `NOT_FOUND, FORBIDDEN` |
 | POST | `/task3/attendance/events/:eventId/open` | Owning organizer, admin | Required | — | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, SESSION_NOT_FOUND, ATTENDANCE_NOT_OPEN, IDEMPOTENCY_KEY_REUSED` |
 | PATCH | `/task3/attendance/entries/:entryId/marks` | Owning organizer, admin | Required | `participantId, status, expectedVersion` | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, ATTENDANCE_NOT_OPEN, ATTENDANCE_FINALIZED, STALE_VERSION` |

@@ -22,7 +22,7 @@ export async function cancelPublishedEvent({eventId,adminId,reason,idempotencyKe
  return withTransaction(async session=>runIdempotent({session,operationType:"event.cancel",scope:"event:"+String(eventId),actorId:adminId,clientKey:idempotencyKey,request:{eventId:String(eventId),reason:why},execute:async()=>{
   const event=await Event.findById(eventId).session(session);if(!event||event.publicationStatus!=="Published")throw httpError("Published event not found.",404,"NOT_FOUND");
   if(event.cancelledAt)throw httpError("A cancelled event cannot be reopened or cancelled again.",409,"EVENT_ALREADY_CANCELLED");
-  const clock=await getFestivalNow(session);if(clock>=event.closingAt||event.attendanceOpenedAt||await Attendance.exists({eventId}).session(session))throw httpError("An event cannot be cancelled after attendance opens.",409,"ATTENDANCE_ALREADY_OPEN");
+  const clock=await getFestivalNow(session);if(event.attendanceOpenedAt||await Attendance.exists({eventId}).session(session))throw httpError("An event cannot be cancelled after attendance opens.",409,"ATTENDANCE_ALREADY_OPEN");
   await touchEventWrites(event._id,session);const entries=await Entry.find({eventId}).sort({submittedAt:1,sequence:1}).session(session);const refundSummary=[];let entriesWithdrawn=0;
   for(const entry of entries){
    const refund=await cancelInvoiceAndPayments(entry,clock,why,session);if(refund)refundSummary.push(refund);

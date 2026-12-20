@@ -5,7 +5,7 @@ import {createVenueAction,deactivateVenueAction,move,program,schedule,updateVenu
 const router=Router();
 router.get("/program",program);
 router.use(authenticate);
-router.get("/venues",authorize("admin","organizer"),venues);
+router.get("/venues",authorize("admin"),venues);
 router.post("/venues",authorize("admin"),createVenueAction);
 router.patch("/venues/:venueId",authorize("admin"),updateVenueAction);
 router.delete("/venues/:venueId",authorize("admin"),deactivateVenueAction);

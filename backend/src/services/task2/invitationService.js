@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 
 import Event from "../../models/Event.js";
-import Festival from "../../models/Festival.js";
 import Invitation from "../../models/Invitation.js";
 import Registration from "../../models/Registration.js";
 import Entry from "../../models/Entry.js";
@@ -16,6 +15,7 @@ import {
   isDuplicateKeyError
 } from "./transactionService.js";
 import { createTask2Notice } from "./notificationService.js";
+import { getFestivalNow } from "./clockProcessor.js";
 import { sendCompetitionInvitationEmail, sendInvitationRevokedEmail } from "./emailService.js";
 
 function httpError(message, statusCode = 400) {
@@ -30,12 +30,6 @@ function normalizeEmail(value) {
     throw httpError("Enter a valid registered participant email address.", 422);
   }
   return email;
-}
-
-async function festivalClock(session) {
-  const festival = await Festival.findOne({ profileId: "P27" }).session(session).lean();
-  if (!festival) throw httpError("Festival has not been configured.", 503);
-  return festival.festivalClockAt;
 }
 
 function assertOpenCompetition(event, clock) {
@@ -105,7 +99,7 @@ export async function createInvitation(senderId, teamId, emailValue) {
       if (team.memberIds.length >= 4) throw httpError("A team cannot contain more than four accepted members.", 409);
 
       const event = await Event.findById(team.eventId).session(session);
-      const clock = await festivalClock(session);
+      const clock = await getFestivalNow(session);
       assertOpenCompetition(event, clock);
       const recipient = await User.findOne({ normalizedEmail: recipientEmail, role: "participant" })
         .select("name email academicDivision")
@@ -223,7 +217,7 @@ export async function revokeInvitation(
     }
 
     const event = await Event.findById(invitation.eventId).session(session);
-    const clock = await festivalClock(session);
+    const clock = await getFestivalNow(session);
 
     assertOpenCompetition(event, clock);
 
@@ -311,7 +305,7 @@ export async function acceptInvitation(recipientId, token) {
   return withTransaction(async (session) => {
     const invitation = await loadRecipientInvitation(token, recipientId, session);
     const event = await Event.findById(invitation.eventId).session(session);
-    const clock = await festivalClock(session);
+    const clock = await getFestivalNow(session);
     assertOpenCompetition(event, clock);
     const team = await Team.findById(invitation.teamId).session(session);
     if (!team) throw httpError("Team not found.", 404);
@@ -380,7 +374,7 @@ export async function declineInvitation(recipientId, token) {
   return withTransaction(async (session) => {
     const invitation = await loadRecipientInvitation(token, recipientId, session);
     const event = await Event.findById(invitation.eventId).session(session);
-    const clock = await festivalClock(session);
+    const clock = await getFestivalNow(session);
     assertOpenCompetition(event, clock);
     await touchParticipantWrites([recipientId], session);
     await touchEventWrites(event._id, session);

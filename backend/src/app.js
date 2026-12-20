@@ -84,10 +84,10 @@ export function createApp() {
   app.use("/api/task3/evaluations", task3EvaluationRoutes);
   app.use("/api/task3", task3AppealAuditRoutes);
 
-  app.use((req, res) => res.status(404).json({
-    success: false,
-    message: "Route not found: " + req.method + " " + req.originalUrl
-  }));
+  app.use((req, res) => {
+    const message = "Route not found: " + req.method + " " + req.originalUrl;
+    return res.status(404).json({ success: false, message, error: { code: "ROUTE_NOT_FOUND", message, details: null } });
+  });
 
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
@@ -96,8 +96,14 @@ export function createApp() {
     if (env.NODE_ENV !== "test") console.error(error);
     const message = statusCode === 500 && env.NODE_ENV === "production"
       ? "Internal server error." : error.message || "Something went wrong.";
-    const payload = { success: false, message };
-    if (error.code) payload.error = { code: error.code, message, ...(error.details ? { details: error.details } : {}) };
+    const payload = {
+      success: false, message,
+      error: {
+        code: typeof error.code === "string" && error.code.trim() ? error.code : (statusCode >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR"),
+        message, details: error.details ?? null
+      }
+    };
+    if (error.errors) payload.errors = error.errors;
     return res.status(statusCode).json(payload);
   });
   return app;

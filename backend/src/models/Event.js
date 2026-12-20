@@ -19,10 +19,15 @@ const eventSchema = new mongoose.Schema(
       min: [1, "Capacity must be at least 1."], max: [24, "Capacity cannot exceed 24."],
       validate: { validator: Number.isInteger, message: "Capacity must be a whole number." }
     },
+    // Legacy PKR field remains readable for Task 1/2 compatibility.
     fee: {
       type: Number, required: [true, "Event fee is required."],
       min: [0, "Fee cannot be negative."], max: [6000, "Fee cannot exceed PKR 6,000."],
       validate: { validator: Number.isInteger, message: "Fee must be a whole number." }
+    },
+    feePaisa: {
+      type: Number, min: 0, max: 600000, default: null,
+      validate: { validator: Number.isInteger, message: "Fee must be a whole number of paisa." }
     },
     openingAt: { type: Date, required: [true, "Opening time is required."] },
     closingAt: { type: Date, required: [true, "Closing time is required."] },

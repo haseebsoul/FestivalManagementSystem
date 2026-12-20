@@ -38,6 +38,43 @@ const attendanceSchema = new mongoose.Schema({
   version: { type: Number, default: 0, min: 0, validate: Number.isInteger, required: true }
 }, { timestamps: true });
 
+async function rejectFinalizedMutation() {
+  const filter = this.getQuery();
+  const lookup = filter._id ? { _id: filter._id } : filter;
+  const current = await this.model.findOne(lookup).select("finalizedAt").lean();
+  if (current?.finalizedAt) {
+    const error = new Error("Finalized attendance records are immutable.");
+    error.statusCode = 409;
+    error.code = "ATTENDANCE_FINALIZED";
+    throw error;
+  }
+}
+
+function finalizedAttendanceError() {
+  const error = new Error("Finalized attendance records are immutable.");
+  error.statusCode = 409;
+  error.code = "ATTENDANCE_FINALIZED";
+  return error;
+}
+
+attendanceSchema.pre("save", async function () {
+  if (this.isNew) return;
+  let query = this.constructor.findById(this._id).select("finalizedAt");
+  if (this.$session()) query = query.session(this.$session());
+  const persisted = await query.lean();
+  if (persisted?.finalizedAt) throw finalizedAttendanceError();
+});
+attendanceSchema.pre("findOneAndUpdate", rejectFinalizedMutation);
+attendanceSchema.pre("updateOne", rejectFinalizedMutation);
+attendanceSchema.pre("deleteOne", { document: false, query: true }, rejectFinalizedMutation);
+attendanceSchema.pre("deleteOne", { document: true, query: false }, async function () {
+  let query = this.constructor.findById(this._id).select("finalizedAt");
+  if (this.$session()) query = query.session(this.$session());
+  const persisted = await query.lean();
+  if (persisted?.finalizedAt) throw finalizedAttendanceError();
+});
+attendanceSchema.pre("findOneAndDelete", rejectFinalizedMutation);
+
 attendanceSchema.index({ entryId: 1 }, { unique: true, name: "one_attendance_record_per_entry" });
 attendanceSchema.index({ eventId: 1, status: 1 }, { name: "event_attendance_status" });
 

@@ -30,15 +30,17 @@ export function calculateEarlyBirdDiscount(basePaisa) {
   return roundHalfUpPaisa(0.20 * basePaisa);
 }
 
-export function calculateInvoiceAmounts({ fee, openingAt, closingAt, confirmedAt }) {
-  if (!Number.isInteger(fee) || fee < 0) throw httpError("Event fee must be a non-negative whole PKR amount.", 422);
+export function calculateInvoiceAmounts({ fee, feePaisa, openingAt, closingAt, confirmedAt }) {
+  const basePaisa = Number.isInteger(feePaisa) && feePaisa >= 0
+    ? feePaisa
+    : Number.isInteger(fee) && fee >= 0 ? fee * 100 : null;
+  if (!Number.isInteger(basePaisa)) throw httpError("Event fee must be a non-negative whole paisa amount.", 422);
   const opening = new Date(openingAt).getTime();
   const closing = new Date(closingAt).getTime();
   const confirmed = new Date(confirmedAt).getTime();
   if (![opening, closing, confirmed].every(Number.isFinite) || opening >= closing) {
     throw httpError("The event registration window or original confirmation time is invalid.", 422);
   }
-  const basePaisa = fee * 100;
   const midpoint = opening + (closing - opening) / 2;
   const earlyBirdEligible = confirmed < midpoint;
   const discountPaisa = earlyBirdEligible ? calculateEarlyBirdDiscount(basePaisa) : 0;
@@ -66,6 +68,7 @@ export async function ensureInvoiceForConfirmedEntry(entryId, session) {
   if (!event) throw httpError("Event not found for this entry.", 404, "NOT_FOUND");
   const amounts = calculateInvoiceAmounts({
     fee: event.fee,
+    feePaisa: event.feePaisa,
     openingAt: event.openingAt,
     closingAt: event.closingAt,
     confirmedAt: entry.confirmedAt
@@ -188,18 +191,19 @@ export async function verifyPayment({ paymentId, adminId, expectedVersion, idemp
       const outstandingPaisa = await getOutstandingPaisa(invoice, session);
       if (payment.amountPaisa !== outstandingPaisa) throw httpError("The submitted amount no longer matches the outstanding balance.", 409, "CONFLICT");
       const clock = await getFestivalNow(session);
-      payment.status = "verified";
-      payment.verifiedBy = adminId;
-      payment.verifiedAt = clock;
-      payment.version += 1;
-      await payment.save({ session });
+      const updatedPayment = await Payment.findOneAndUpdate(
+        { _id: payment._id, status: "pending", version: expectedVersion },
+        { $set: { status: "verified", verifiedBy: adminId, verifiedAt: clock }, $inc: { version: 1 } },
+        { new: true, session, runValidators: true }
+      );
+      if (!updatedPayment) throw httpError("Payment changed during verification.", 409, "STALE_VERSION");
       const updatedInvoice = await Invoice.findOneAndUpdate(
         { _id: invoice._id, status: "pending", version: invoice.version },
         { $set: { status: "settled", settledAt: clock }, $inc: { version: 1 } },
         { new: true, session, runValidators: true }
       );
       if (!updatedInvoice) throw httpError("The invoice changed during verification.", 409, "STALE_VERSION");
-      return { payment: payment.toObject(), invoice: updatedInvoice.toObject() };
+      return { payment: updatedPayment.toObject(), invoice: updatedInvoice.toObject() };
     }
   }));
 }
@@ -220,12 +224,14 @@ export async function rejectPayment({ paymentId, adminId, expectedVersion, rejec
     execute: async () => {
       const payment = await Payment.findOne({ _id: paymentId, status: "pending", version: expectedVersion }).session(session);
       if (!payment) throw httpError("Pending payment not found or its version is stale.", 409, "STALE_VERSION");
-      payment.status = "rejected";
-      payment.rejectionReason = reason;
-      payment.rejectedAt = await getFestivalNow(session);
-      payment.version += 1;
-      await payment.save({ session });
-      return { payment: payment.toObject() };
+      const rejectedAt = await getFestivalNow(session);
+      const updatedPayment = await Payment.findOneAndUpdate(
+        { _id: payment._id, status: "pending", version: expectedVersion },
+        { $set: { status: "rejected", rejectionReason: reason, rejectedAt }, $inc: { version: 1 } },
+        { new: true, session, runValidators: true }
+      );
+      if (!updatedPayment) throw httpError("Payment changed during rejection.", 409, "STALE_VERSION");
+      return { payment: updatedPayment.toObject() };
     }
   }));
 }

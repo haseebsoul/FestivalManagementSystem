@@ -40,7 +40,7 @@ export async function openEventAttendance({ eventId, actor, idempotencyKey }) {
       if (!event || event.publicationStatus !== "Published") throw httpError("Published event not found.", 404, "NOT_FOUND");
       assertOwner(event, actor);
       const clock = await getFestivalNow(session);
-      if (clock < event.closingAt) throw httpError("Attendance opens only after registration closes.", 409, "ATTENDANCE_NOT_OPEN");
+      if (clock <= event.closingAt) throw httpError("Attendance opens only after registration closes.", 409, "ATTENDANCE_NOT_OPEN");
       const scheduled = await Session.findOne({ eventId }).populate({ path: "venueId", select: "name location capacity" }).session(session);
       if (!scheduled || !scheduled.venueId) throw httpError("A scheduled venue and session are required before attendance can open.", 409, "SESSION_NOT_FOUND");
       if (!event.attendanceOpenedAt) {

@@ -37,16 +37,16 @@ export async function settleEntryWithdrawal({ entryId, withdrawalType, session, 
   const entitlementPaisa = roundHalfUpPaisa(verifiedPaisa * (withdrawalType === "voluntary" ? 0.90 : 1));
   const clock = await getFestivalNow(session);
 
-  const invoiceDocument = await Invoice.findById(invoice._id).session(session);
-  invoiceDocument.status = "void";
-  invoiceDocument.settledAt = null;
-  invoiceDocument.refundEntitlementPaisa = entitlementPaisa;
-  invoiceDocument.refundedPaisa = 0;
-  invoiceDocument.withdrawalType = withdrawalType;
-  invoiceDocument.withdrawnAt = clock;
-  invoiceDocument.voidReason = reason ? String(reason).trim().slice(0, 1000) : null;
-  invoiceDocument.version += 1;
-  await invoiceDocument.save({ session });
+  const updatedInvoice = await Invoice.findOneAndUpdate(
+    { _id: invoice._id, version: invoice.version },
+    { $set: {
+      status: "void", settledAt: null, refundEntitlementPaisa: entitlementPaisa,
+      refundedPaisa: 0, withdrawalType, withdrawnAt: clock,
+      voidReason: reason ? String(reason).trim().slice(0, 1000) : null
+    }, $inc: { version: 1 } },
+    { new: true, session, runValidators: true }
+  );
+  if (!updatedInvoice) throw httpError("Invoice changed during withdrawal settlement.", 409, "STALE_VERSION");
 
   const pending = await Payment.find({ invoiceId: invoice._id, status: "pending" }).session(session);
   for (const payment of pending) {
@@ -98,10 +98,13 @@ export async function createRefundInstallment({ entryId, adminId, amountPaisa, t
       const [installment] = await RefundInstallment.create([{
         entryId, invoiceId: invoice._id, amountPaisa, transactionId: transaction, issuedBy: adminId, issuedAt: clock
       }], { session });
-      invoice.refundedPaisa = refunded + amountPaisa;
-      invoice.version += 1;
-      await invoice.save({ session });
-      return { installment: installment.toObject(), remainingRefundPaisa: remaining - amountPaisa, invoiceVersion: invoice.version };
+      const updatedInvoice = await Invoice.findOneAndUpdate(
+        { _id: invoice._id, version: expectedInvoiceVersion, status: "void" },
+        { $set: { refundedPaisa: refunded + amountPaisa }, $inc: { version: 1 } },
+        { new: true, session, runValidators: true }
+      );
+      if (!updatedInvoice) throw httpError("The refund balance changed. Reload the statement.", 409, "STALE_VERSION");
+      return { installment: installment.toObject(), remainingRefundPaisa: remaining - amountPaisa, invoiceVersion: updatedInvoice.version };
     }
   }));
 }
