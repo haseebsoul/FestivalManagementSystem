@@ -28,7 +28,12 @@ const NAVIGATION={
     {label:"Dashboard",to:"/admin/dashboard",icon:"home"},
     {label:"Users",to:"/admin/users",icon:"users"},
     {label:"Festival",to:"/admin/festival",icon:"settings"},
-    {label:"Venues",to:"/admin/venues",icon:"settings"}
+    {label:"Venues",to:"/admin/venues",icon:"settings"},
+    {label:"Payments",to:"/admin/payments",icon:"creditCard"},
+    {label:"Cancellations",to:"/admin/cancellations",icon:"calendarX"},
+    {label:"Appeals",to:"/admin/appeals",icon:"scale"},
+    {label:"Reports",to:"/admin/reports",icon:"chart"},
+    {label:"Audit log",to:"/admin/audit",icon:"history"}
   ],
   judge:[
     {label:"Judge Workspace",to:"/judge",icon:"book"}
@@ -50,6 +55,11 @@ const PAGE_TITLES={
   "/admin/users":"User directory",
   "/admin/festival":"Festival settings",
   "/admin/venues":"Venue management",
+  "/admin/payments":"Payment verification",
+  "/admin/cancellations":"Event cancellations",
+  "/admin/appeals":"Appeals review",
+  "/admin/reports":"Festival reports",
+  "/admin/audit":"Audit log",
   "/judge":"Judge workspace"
 };
 
