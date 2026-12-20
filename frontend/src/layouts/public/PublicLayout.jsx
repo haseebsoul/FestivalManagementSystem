@@ -12,7 +12,7 @@ const navItems=[
   {label:"How It Works",id:"how-it-works"},
   {label:"Features",id:"features"},
   {label:"Events",to:"/events"},
-  {label:"Schedule",id:"schedule"},
+  {label:"Program",to:"/program"},
   {label:"Contact",id:"contact"}
 ];
 
@@ -122,7 +122,7 @@ export default function PublicLayout({children}){
         <div className="fms-container">
           <div className="fms-public-footer__main">
             <div className="fms-public-footer__brand"><Logo variant="oat"/><p>The P27 university festival programme, from event discovery to role-specific operations.</p><LivePktClock/></div>
-            <div className="fms-public-footer__column"><strong>Explore</strong><Link to="/#home">Home</Link><Link to="/#how-it-works">How It Works</Link><Link to="/#features">Features</Link><Link to="/events">Events</Link><Link to="/#schedule">Schedule</Link></div>
+            <div className="fms-public-footer__column"><strong>Explore</strong><Link to="/#home">Home</Link><Link to="/#how-it-works">How It Works</Link><Link to="/#features">Features</Link><Link to="/events">Events</Link><Link to="/program">Program</Link></div>
             <div className="fms-public-footer__column"><strong>Account</strong><Link to="/login">Login</Link><Link to="/register">Register</Link></div>
             <div className="fms-public-footer__column"><strong>Roles</strong><Link to="/login?role=participant">Participant</Link><Link to="/login?role=organizer">Organizer</Link><Link to="/login?role=admin">Admin</Link><Link to="/login?role=judge">Judge</Link></div>
           </div>

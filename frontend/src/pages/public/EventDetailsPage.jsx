@@ -44,6 +44,7 @@ export default function EventDetailsPage() {
   const [availabilityOffline, setAvailabilityOffline] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [registrationFeedback, setRegistrationFeedback] = useState(null);
+  const [imageFailed, setImageFailed] = useState(false);
 
   const loadEvent = useCallback(async (signal) => {
     setLoading(true);
@@ -177,7 +178,7 @@ export default function EventDetailsPage() {
           {!loading && !error && event && (
             <>
               <div className="fms-event-details-cover">
-                <img src={eventCoverFor(event)} alt="" width="1280" height="800" fetchPriority="high"/>
+                <img src={!imageFailed && event.imageUrl ? event.imageUrl : eventCoverFor(event)} alt={event.title ? event.title + " poster" : "Event poster"} width="1280" height="800" fetchPriority="high" onError={() => setImageFailed(true)}/>
                 <span className="fms-event-details-cover__code fms-mono">{event.code}</span>
                 <span className="fms-event-details-cover__format">{event.format}</span>
               </div>
@@ -231,6 +232,12 @@ export default function EventDetailsPage() {
                     <StateBanner type={availabilityOffline ? "offline" : "error"} title="Availability is unavailable" onRetry={() => loadAvailability()}>{availabilityError}</StateBanner>
                   )}
                   <p className="fms-event-details-timezone">All event registration windows use Asia/Karachi (UTC+05:00).</p>
+                  <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                    <Button as={Link} to="/program" variant="outline" size="sm">Festival program</Button>
+                    {event.format === "Competition" && (
+                      <Button as={Link} to={"/results/" + encodeURIComponent(event.code)} variant="outline" size="sm">Published results</Button>
+                    )}
+                  </div>
 
                   {canRegister && (
                     <Button variant="primary" size="lg" block loading={registering} onClick={registerForEvent} iconAfter="arrow-up-right">

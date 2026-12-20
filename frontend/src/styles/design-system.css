@@ -57,7 +57,18 @@
   --fms-ease-enter:cubic-bezier(.22,1,.36,1);
   --fms-ease-ui:cubic-bezier(.4,0,.2,1);
   --fms-content-width:1240px;
-  --fms-border-hairline:1px solid var(--oat-300);
+  --bg-sidebar:#0D332B;
+  --bg-canvas:#F6F2EA;
+  --bg-card:#FCFBF8;
+  --bg-input:#F3EFE7;
+  --border-subtle:#E2DCD0;
+  --border-input:#DCD5C9;
+  --accent-primary:#E27A4C;
+  --text-primary:#1A1F1D;
+  --text-muted:#626864;
+  --text-inverse:#FFFFFF;
+  --nav-active-bg:rgba(255,255,255,.08);
+  --fms-border-hairline:1px solid var(--border-subtle);
   --fms-focus-ring:0 0 0 2px var(--oat-050),0 0 0 4px var(--emerald-700);
 }
 .fms-root {

@@ -36,7 +36,7 @@ describe("Task 3 Phase 5 event cancellation",()=>{
  });
  it("upgrades a prior voluntary refund entitlement to 100 percent on cancellation without erasing installments",async()=>{
   const {event}=await setupEvent();const prior=await makeEntry(event,people[0],"withdrawn",1);
-  const invoice=await Invoice.create({entryId:prior._id,eventId:event._id,memberId:people[0]._id,basePaisa:1100,discountPaisa:0,totalPaisa:1100,status:"void",confirmedAt:CLOCK,earlyBirdEligible:false,refundEntitlementPaisa:901,refundedPaisa:900,withdrawalType:"voluntary",withdrawnAt:CLOCK,version:1});
+  const invoice=await Invoice.create({entryId:prior._id,eventId:event._id,memberId:people[0]._id,basePaisa:1100,discountPaisa:0,totalPaisa:1100,status:"void",confirmedAt:CLOCK,earlyBirdEligible:false,refundEntitlementPaisa:900,refundedPaisa:900,withdrawalType:"voluntary",withdrawnAt:CLOCK,version:1});
   await Payment.create({entryId:prior._id,invoiceId:invoice._id,amountPaisa:1001,reference:"OLD-VERIFIED",normalizedReference:"old-verified",status:"verified",submittedBy:people[0]._id,verifiedBy:admin._id,verifiedAt:CLOCK});
   await RefundInstallment.create({entryId:prior._id,invoiceId:invoice._id,amountPaisa:900,transactionId:"OLD-REFUND-TX",issuedBy:admin._id,issuedAt:CLOCK});
   const result=await cancelPublishedEvent({eventId:event._id,adminId:admin._id,reason:"Festival cancelled",idempotencyKey:key()});
@@ -52,10 +52,11 @@ describe("Task 3 Phase 5 event cancellation",()=>{
   assert.equal((await Entry.findById(cancelledWaiting._id)).status,"withdrawn");
   assert.equal((await Entry.findById(otherWaiting._id)).status,"confirmed");
  });
- it("rejects cancellation at registration close and after attendance has opened",async()=>{
+ it("allows cancellation at registration close but rejects it after attendance has opened",async()=>{
   const first=await setupEvent();await Festival.updateOne({profileId:"P27"},{$set:{festivalClockAt:CLOSE}});
-  await assert.rejects(cancelPublishedEvent({eventId:first.event._id,adminId:admin._id,reason:"Late cancellation",idempotencyKey:key()}),e=>e.code==="ATTENDANCE_ALREADY_OPEN");
-  assert.equal((await Event.findById(first.event._id)).cancelledAt,null);
+  const cancelled=await cancelPublishedEvent({eventId:first.event._id,adminId:admin._id,reason:"Late cancellation",idempotencyKey:key()});
+  assert.ok(cancelled.event.cancelledAt);
+  assert.ok((await Event.findById(first.event._id)).cancelledAt);
   await Festival.updateOne({profileId:"P27"},{$set:{festivalClockAt:CLOCK}});
   const second=await setupEvent();await Attendance.create({eventId:second.event._id,entryId:new mongoose.Types.ObjectId(),sessionId:second.session._id,venueId:second.venue._id,format:"Workshop",sessionSnapshot:{startsAt:second.session.startsAt,endsAt:second.session.endsAt,venueName:second.venue.name,venueLocation:second.venue.location},rosterSnapshot:[{participantId:people[0]._id,name:people[0].name,email:people[0].email,division:"A",captain:true}],attendanceMarks:[{participantId:people[0]._id,status:"unmarked"}],lockedAt:CLOCK,status:"open",version:0});
   await assert.rejects(cancelPublishedEvent({eventId:second.event._id,adminId:admin._id,reason:"Too late",idempotencyKey:key()}),e=>e.code==="ATTENDANCE_ALREADY_OPEN");

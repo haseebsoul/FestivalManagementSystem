@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" role="img" aria-label="CYBERSECURITY CTF poster">
+<rect width="1280" height="800" fill="#0B3B30"/>
+<circle cx="1180" cy="60" r="300" fill="#E8734E" opacity=".22"/>
+<circle cx="60" cy="780" r="260" fill="#E8734E" opacity=".16"/>
+<path d="M0 700 C 260 620, 420 760, 700 690 S 1120 610, 1280 680 L1280 800 L0 800 Z" fill="#E8734E" opacity=".9"/>
+<path d="M980 130 L1190 220 V420 C1190 560 1100 650 980 700 C860 650 770 560 770 420 V220 Z" fill="#F3EFE3"/><path d="M980 190 L1120 250 V420 C1120 520 1060 590 980 630 C900 590 840 520 840 420 V250 Z" fill="#0B3B30"/><circle cx="980" cy="390" r="52" fill="#E8734E"/><rect x="962" y="420" width="36" height="110" rx="18" fill="#E8734E"/>
+<text x="72" y="120" font-family="Courier New, monospace" font-size="34" letter-spacing="6" fill="#E8734E">P27 / CTFSEC</text>
+<text x="72" y="330" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="-2" fill="#F3EFE3">CYBERSECURITY</text><text x="72" y="448" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="-2" fill="#F3EFE3">CTF</text>
+<rect x="72" y="590" width="300" height="58" rx="29" fill="#F3EFE3"/>
+<text x="100" y="630" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" letter-spacing="3" fill="#0B3B30">COMPETITION</text>
+<text x="72" y="742" font-family="Courier New, monospace" font-size="28" letter-spacing="4" fill="#0B3B30">UNIVERSITY TECHNOLOGY FESTIVAL</text>
+</svg>

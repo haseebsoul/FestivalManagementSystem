@@ -22,6 +22,7 @@ import { unlockTeamForEntry } from "../task2/rosterLockService.js";
 import { createTask2Notice } from "../task2/notificationService.js";
 import { ensureInvoiceForConfirmedEntry } from "./billingService.js";
 import { runIdempotent } from "./idempotencyService.js";
+import { appendAuditLog } from "./auditService.js";
 
 function httpError(message, statusCode = 400, code = "INVALID_INPUT", details = null) {
   const error = new Error(message);
@@ -119,15 +120,30 @@ export async function cancelPublishedEvent({ eventId, adminId, reason, idempoten
       await touchEventWrites(eventId, session);
       const event = await Event.findOne({ _id: eventId, publicationStatus: "Published" }).session(session);
       if (!event) throw httpError("Published event not found.", 404, "NOT_FOUND");
-      if (event.cancelledAt) throw httpError("A cancelled event cannot be reopened or cancelled again.", 409, "EVENT_ALREADY_CANCELLED");
+      if (event.cancelledAt) {
+        // Repeat cancellation is idempotent: return the existing public
+        // cancellation record without repeating any side effects.
+        return {
+          event: {
+            id: String(event._id), code: event.code, title: event.title,
+            cancelledAt: event.cancelledAt, cancellationReason: event.cancellationReason
+          },
+          alreadyCancelled: true,
+          entriesWithdrawn: 0,
+          pendingInvitationsRevoked: 0,
+          releasedVenueId: null,
+          releasedJudges: 0,
+          refundSummary: [],
+          settlement: null
+        };
+      }
 
       const clock = await getFestivalNow(session);
-      const registrationClosed = event.closingAt instanceof Date
-        && Number.isFinite(event.closingAt.getTime())
-        && clock.getTime() >= event.closingAt.getTime();
+      // Cancellation remains available after registration closes; it is
+      // blocked only once attendance has opened.
       const attendanceExists = await Attendance.exists({ eventId }).session(session);
-      if (event.attendanceOpenedAt || registrationClosed || attendanceExists) {
-        throw httpError("An event cannot be cancelled after registration closes or attendance opens.", 409, "ATTENDANCE_ALREADY_OPEN");
+      if (event.attendanceOpenedAt || attendanceExists) {
+        throw httpError("An event cannot be cancelled after attendance opens.", 409, "ATTENDANCE_ALREADY_OPEN");
       }
 
       const activeAssignments = await JudgeAssignment.find({ eventId, status: "active" }).session(session);
@@ -137,6 +153,9 @@ export async function cancelPublishedEvent({ eventId, adminId, reason, idempoten
       let entriesWithdrawn = 0;
 
       for (const entry of entries) {
+        // Previously withdrawn entries are included: cancellation replaces
+        // their prior entitlement with 100% of verified payments, minus any
+        // refund installments already paid (handled in cancelInvoiceAndPayments).
         const refund = await cancelInvoiceAndPayments(entry, clock, why, session);
         if (refund) refundSummary.push(refund);
 
@@ -209,7 +228,7 @@ export async function cancelPublishedEvent({ eventId, adminId, reason, idempoten
         const released = await JudgeAssignment.findOneAndUpdate(
           { _id: assignment._id, status: "active", version: assignment.version },
           {
-            $set: { status: "released", releasedAt: clock, releaseReason: "Event cancelled: " + why },
+            $set: { status: "released", releasedAt: clock, releaseReason: ("Event cancelled: " + why).slice(0, 500) },
             $inc: { version: 1 }
           },
           { returnDocument: "after", session, runValidators: true }
@@ -228,6 +247,13 @@ export async function cancelPublishedEvent({ eventId, adminId, reason, idempoten
       );
       if (!cancelledEvent) throw httpError("The event changed during cancellation.", 409, "STALE_VERSION");
 
+      await appendAuditLog({
+        actorType: "user", actorId: adminId, action: "event.cancelled",
+        resourceType: "Event", resourceId: cancelledEvent._id,
+        before: { cancelledAt: null, releasedVenueId },
+        after: { code: cancelledEvent.code, cancelledAt: clock, reason: why, entriesWithdrawn, releasedJudges, releasedVenueId, refundSummary },
+        metadata: { eventId: String(eventId) }, session
+      });
       const settlement = await settleWaitingClaims(session, clock);
       return {
         event: {

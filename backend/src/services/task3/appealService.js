@@ -4,7 +4,7 @@ import Event from "../../models/Event.js";
 import Entry from "../../models/Entry.js";
 import User from "../../models/User.js";
 import PublicationVersion from "../../models/PublicationVersion.js";
-import { withTransaction } from "../task2/transactionService.js";
+import { touchEventWrites, withTransaction } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { createTask2Notice } from "../task2/notificationService.js";
 import { runIdempotent } from "./idempotencyService.js";
@@ -42,16 +42,17 @@ function rerank(results) {
     item.displayedImpact = roundDisplayScore(item.impactAverage);
     item.displayedTotal = roundDisplayScore(item.weightedTotal);
   }
-  ranked.sort((a, b) => b.weightedTotal - a.weightedTotal ||
-    b.designAverage - a.designAverage ||
+  // Averages are thirds (or a whole-number appeal replacement), so scaling
+  // by 3 gives exact integers for tie comparison.
+  const scaled = item => ({
+    weighted: 45 * Math.round(item.designAverage * 3) + 35 * Math.round(item.executionAverage * 3) + 20 * Math.round(item.impactAverage * 3),
+    design: Math.round(item.designAverage * 3)
+  });
+  ranked.sort((a, b) => scaled(b).weighted - scaled(a).weighted ||
+    scaled(b).design - scaled(a).design ||
     (a.submissionSequence ?? Number.MAX_SAFE_INTEGER) - (b.submissionSequence ?? Number.MAX_SAFE_INTEGER));
-  let rank = 0, previousTotal = null, previousDesign = null;
   for (let index = 0; index < ranked.length; index += 1) {
-    const item = ranked[index];
-    if (index === 0 || item.weightedTotal !== previousTotal || item.designAverage !== previousDesign) rank += 1;
-    item.rank = rank;
-    previousTotal = item.weightedTotal;
-    previousDesign = item.designAverage;
+    ranked[index].rank = index + 1;
   }
   excluded.sort((a, b) => (a.submissionSequence ?? 0) - (b.submissionSequence ?? 0));
   for (const item of excluded) item.rank = null;
@@ -103,13 +104,13 @@ export async function createAppeal({ eventId, entryId, captainId, criterion, cha
     }));
   } catch (error) {
     if (error?.code === 11000 && (error.keyPattern?.eventId || error.keyValue?.eventId)) {
-      throw httpError("This team has already submitted its one permitted appeal for this Competition.", 409, "APPEAL_ALREADY_SUBMITTED");
+      throw httpError("This team has already submitted its one permitted appeal for this criterion in this Competition.", 409, "APPEAL_ALREADY_SUBMITTED");
     }
     throw error;
   }
 }
 
-export async function listAdminAppeals({ actor, status = "pending", eventId }) {
+export async function listAdminAppeals({ actor, status, eventId }) {
   requireAdmin(actor);
   const filter = {};
   if (status && status !== "all") {
@@ -133,6 +134,9 @@ export async function refreshAppealReview({ appealId, adminId, idempotencyKey })
     actorId: adminId, clientKey: idempotencyKey, request: { appealId: String(appealId) },
     execute: async () => {
       await assertAdminId(adminId, session);
+      const appealRef = await Appeal.findById(appealId).select("eventId").session(session).lean();
+      if (!appealRef) throw httpError("This appeal has already been ruled on or cannot be found.", 409, "APPEAL_ALREADY_DECIDED");
+      await touchEventWrites(appealRef.eventId, session);
       const appeal = await Appeal.findOne({ _id: appealId, status: "pending" }).session(session);
       if (!appeal) throw httpError("Pending appeal not found.", 404, "NOT_FOUND");
       const latest = await PublicationVersion.findOne({ eventId: appeal.eventId }).sort({ version: -1 }).session(session).lean();
@@ -198,13 +202,21 @@ export async function ruleAppeal({ appealId, adminId, decision, decisionReason, 
         }], { session });
         publication = created;
         appeal.resultingPublicationVersion = created.version;
+        const previousByEntry = new Map(latest.results.map(item => [String(item.entryId), item]));
         for (const item of updatedResults) {
           if (!item.qualified) continue;
+          const previous = previousByEntry.get(String(item.entryId));
+          const changed = !previous || previous.rank !== item.rank || previous.displayedTotal !== item.displayedTotal;
+          const isAppellantTeam = String(item.entryId) === String(appeal.entryId);
+          if (!changed && !isAppellantTeam) continue;
           const entry = await Entry.findById(item.entryId).select("memberIds teamId").session(session).lean();
-          for (const recipientId of entry?.memberIds || []) {
+          const recipients = isAppellantTeam
+            ? [...new Set([...(entry?.memberIds || []).map(String), String(appeal.captainId)])]
+            : (entry?.memberIds || []);
+          for (const recipientId of recipients) {
             await createTask2Notice({
               recipientId, eventId: appeal.eventId, eventCode: item.eventCode, entryId: item.entryId,
-              teamId: entry.teamId, changeId: String(created._id), action: "results-published",
+              teamId: entry?.teamId || null, changeId: String(created._id), action: "results-published",
               title: "Competition results updated", message: "An accepted appeal updated the published results.",
               session
             });
@@ -215,6 +227,16 @@ export async function ruleAppeal({ appealId, adminId, decision, decisionReason, 
           resourceType: "PublicationVersion", resourceId: created._id,
           after: { eventId: String(appeal.eventId), version: created.version, reason: "appeal_accepted" },
           metadata: { eventId: String(appeal.eventId), appealId: String(appeal._id) }, session
+        });
+      }
+      if (decision === "rejected") {
+        const entry = await Entry.findById(appeal.entryId).select("teamId").session(session).lean();
+        await createTask2Notice({
+          recipientId: appeal.captainId, eventId: appeal.eventId, eventCode: current.eventCode,
+          entryId: appeal.entryId, teamId: entry?.teamId || null,
+          changeId: "appeal-ruled:" + String(appeal._id), action: "appeal-ruled",
+          reason, title: "Appeal decision", message: "Your appeal was reviewed and rejected. The published ranking is unchanged. Reason: " + reason,
+          session
         });
       }
       appeal.status = decision;

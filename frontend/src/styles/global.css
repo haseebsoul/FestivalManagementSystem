@@ -8,4 +8,4 @@ img,svg,video,canvas{max-width:100%}
 img,video{height:auto}
 #root{min-height:100vh}
 ::selection{background:var(--emerald-200,#BFDCD0);color:var(--emerald-950,#07271F)}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}.fms-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

@@ -35,6 +35,8 @@ export default function BillingStatementCard({ entry, userId }) {
   const [reference, setReference] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [attendance, setAttendance] = useState(null);
+  const [attendanceError, setAttendanceError] = useState("");
 
   const loadStatement = useCallback(async () => {
     if (!entryId) {
@@ -68,8 +70,18 @@ export default function BillingStatementCard({ entry, userId }) {
     loadStatement();
   }, [loadStatement]);
 
+  useEffect(() => {
+    if (!entryId) return;
+    let cancelled = false;
+    apiRequest(`/task3/attendance/entries/${encodeURIComponent(entryId)}`)
+      .then(response => { if (!cancelled) setAttendance(unwrapTask2(response)); })
+      .catch(err => { if (!cancelled) { setAttendance(null); if (err.status !== 404) setAttendanceError(err.message || "Attendance could not be loaded."); } });
+    return () => { cancelled = true; };
+  }, [entryId]);
+
   const invoice = statement?.invoice;
   const payments = Array.isArray(statement?.payments) ? statement.payments.filter(Boolean) : [];
+  const refunds = Array.isArray(statement?.refunds) ? statement.refunds.filter(Boolean) : [];
 
   const verifiedPaisa = useMemo(
     () => payments.reduce((total, payment) => (
@@ -239,6 +251,23 @@ export default function BillingStatementCard({ entry, userId }) {
         </div>
       )}
 
+      {Number(invoice.refundEntitlementPaisa) > 0 && (
+        <div className="fms-task2-invoice-payments">
+          <strong>Refund entitlement</strong>
+          <div className="fms-task2-invoice-payment">
+            <span>Entitled<small>{formatPaisa(invoice.refundEntitlementPaisa)}</small></span>
+            <span>Paid out<small>{formatPaisa(invoice.refundedPaisa || 0)}</small></span>
+            <span>Remaining<small>{formatPaisa(Math.max(0, Number(invoice.refundEntitlementPaisa) - Number(invoice.refundedPaisa || 0)))}</small></span>
+          </div>
+          {refunds.map((refund, index) => (
+            <div className="fms-task2-invoice-payment" key={refund._id || refund.transactionId || index}>
+              <span>{refund.transactionId || "Refund installment"}<small>{formatPaisa(refund.amountPaisa)}</small></span>
+              <StatusBadge status="refunded" />
+            </div>
+          ))}
+        </div>
+      )}
+
       {payments.length > 0 && (
         <div className="fms-task2-invoice-payments">
           <strong>Payment history</strong>
@@ -254,6 +283,36 @@ export default function BillingStatementCard({ entry, userId }) {
               <StatusBadge status={payment.status || "unknown"} />
             </div>
           ))}
+        </div>
+      )}
+
+      {attendanceError && <p role="status">Attendance status unavailable: {attendanceError}</p>}
+      {attendance && (
+        <div className="fms-task2-invoice-payments">
+          <strong>Attendance</strong>
+          <div className="fms-task2-invoice-payment">
+            <span>
+              {attendance.sessionSnapshot?.venueName || "Scheduled venue"}
+              <small>
+                {attendance.presentCount ?? 0} present
+                {attendance.format === "Competition"
+                  ? attendance.status === "finalized"
+                    ? attendance.qualified ? " · Team qualified" : " · Team not qualified"
+                    : " · Qualification pending finalization"
+                  : ""}
+              </small>
+            </span>
+            <StatusBadge status={attendance.status || "open"} />
+          </div>
+          {(attendance.rosterSnapshot || []).map(member => {
+            const mark = (attendance.attendanceMarks || []).find(item => String(item.participantId) === String(member.participantId));
+            return (
+              <div className="fms-task2-invoice-payment" key={String(member.participantId)}>
+                <span>{member.name}{member.captain ? " · Captain" : ""}</span>
+                <StatusBadge status={mark?.status || "unmarked"} />
+              </div>
+            );
+          })}
         </div>
       )}
 

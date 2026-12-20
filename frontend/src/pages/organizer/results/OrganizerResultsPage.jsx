@@ -16,6 +16,7 @@ export default function OrganizerResultsPage() {
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -25,7 +26,7 @@ export default function OrganizerResultsPage() {
       const response = await apiRequest("/organizer/events", { signal });
       const data = response?.data ?? response;
       const list = (Array.isArray(data?.events) ? data.events : Array.isArray(data) ? data : [])
-        .filter(event => event.format === "Competition" && event.publicationStatus === "Published");
+        .filter(event => event.format === "Competition" && event.publicationStatus === "Published" && !event.cancelledAt && event.status !== "Cancelled");
       setEvents(list);
       setSelectedId(current => list.some(item => String(item.id || item._id) === current) ? current : String(list[0]?.id || list[0]?._id || ""));
     } catch (err) {
@@ -42,13 +43,13 @@ export default function OrganizerResultsPage() {
   const selected = useMemo(() => events.find(event => String(event.id || event._id) === selectedId) || null, [events, selectedId]);
   const loadPreview = useCallback(async (signal) => {
     if (!selectedId) { setPreview(null); return; }
-    setError("");
+    setPreview(null); setPreviewLoading(true); setError("");
     try {
       const response = await getOrganizerPublicationPreview(selectedId, { signal });
       setPreview(response?.data ?? response);
     } catch (err) {
-      if (err.name !== "AbortError") setError(err.message || "Publication readiness could not be loaded.");
-    }
+      if (err.name !== "AbortError") { setPreview(null); setError(err.message || "Publication readiness could not be loaded."); }
+    } finally { if (!signal?.aborted) setPreviewLoading(false); }
   }, [selectedId]);
 
   useEffect(() => {
@@ -84,25 +85,29 @@ export default function OrganizerResultsPage() {
       <header className="fms-workspace-heading">
         <span className="fms-mono">ORGANIZER / COMPETITION RESULTS</span>
         <h1>Review and publish results.</h1>
-        <p>Only the event's owning organizer can publish. Unpublished evaluations remain private to assigned judges and the event owner.</p>
+        <p>Only the event's owning organizer can publish. Unpublished evaluations remain private to their author judge; scores are visible only after publication.</p>
       </header>
       {error && <StateBanner type="error" title="Results request failed" onRetry={() => { loadEvents(); loadPreview(); }}>{error}</StateBanner>}
       {notice && <p role="status" className="fms-organizer-results__notice">{notice}</p>}
       {loading && <Skeleton height={90}/>}
-      {!loading && events.length === 0 && <StateBanner type="empty" title="No published Competitions">Publish a Competition event before reviewing its results.</StateBanner>}
+      {!loading && events.length === 0 && <StateBanner type="empty" icon="trophy" title="No published Competitions">Publish a Competition event before reviewing its results.<div><Button as={Link} to="/organizer/events" variant="outline" size="sm">Go to Manage Events</Button></div></StateBanner>}
       {!loading && events.length > 0 && <>
         <label className="fms-organizer-results__selector">Competition
           <select value={selectedId} onChange={event => setSelectedId(event.target.value)}>
             {events.map(item => <option key={item.id || item._id} value={item.id || item._id}>{item.code} · {item.title}</option>)}
           </select>
         </label>
-        {preview && <section className="fms-organizer-results__panel">
+        {previewLoading && <Skeleton height={160}/>}
+        {!previewLoading && preview && <section className="fms-organizer-results__panel">
           <div className="fms-organizer-results__heading">
             <div><span className="fms-mono">{preview.event?.code || selected?.code}</span><h2>{preview.event?.title || selected?.title}</h2></div>
             <StatusBadge status={preview.latestPublication ? "Published v" + preview.latestPublication.version : preview.ready ? "Ready to publish" : "Awaiting evaluations"}/>
           </div>
           {!preview.ready && <StateBanner type="pending-backend" title="Publication requirements are incomplete">{preview.message || "Complete attendance and judge evaluations first."}</StateBanner>}
-          {preview.ready && <DataTable
+          {preview.ready && !preview.latestPublication && <StateBanner type="empty" title="Ready to publish">
+            {preview.qualifiedCount ?? 0} qualified team(s) and {preview.excludedCount ?? 0} excluded team(s). Unpublished scores stay private to each judge until you publish.
+          </StateBanner>}
+          {preview.ready && preview.latestPublication && <DataTable
             columns={[
               {key:"rank",label:"Rank"},{key:"team",label:"Team"},{key:"design",label:"Design"},
               {key:"execution",label:"Execution"},{key:"impact",label:"Impact"},

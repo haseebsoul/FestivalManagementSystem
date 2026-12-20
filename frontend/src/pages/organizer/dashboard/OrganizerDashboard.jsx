@@ -38,8 +38,8 @@ export default function OrganizerDashboard(){
         {atLimit&&<WarningCallout title="Two workshop windows are currently open">A new Workshop publication is checked against existing published window overlap. The server will reject a third overlapping window.</WarningCallout>}
       </section>
       <section className="fms-organizer-upcoming" aria-labelledby="fms-organizer-upcoming-title">
-        <div className="fms-workspace-section-heading"><div><span className="fms-mono">NEXT WINDOWS</span><h2 id="fms-organizer-upcoming-title">Upcoming registrations.</h2></div><Button as={Link} to="/organizer/events" variant="outline" size="sm" iconAfter="arrow-up-right">Manage events</Button></div>
-        {upcoming.length===0&&<StateBanner type="empty" title="No upcoming registration windows">Published events with future opening times will appear here.</StateBanner>}
+        <div className="fms-workspace-section-heading"><div><span className="fms-mono">NEXT WINDOWS</span><h2 id="fms-organizer-upcoming-title">Upcoming registrations.</h2></div><Button as={Link} to="/organizer/events" variant="outline" size="sm">Manage events</Button></div>
+        {upcoming.length===0&&<StateBanner type="empty" icon="calendar" title="No upcoming registration windows">Published events with future opening times will appear here.</StateBanner>}
         {upcoming.length>0&&<div className="fms-organizer-window-list">{upcoming.slice(0,6).map(event=><article key={event.id||event._id||event.code}><div><span className="fms-mono">{event.code}</span><strong>{event.title}</strong><small>{event.format} · {Number(event.registrationCount||0)} registrations</small></div><div><span className="fms-mono">REGISTRATION WINDOW</span><PktTime start={event.openingAt} end={event.closingAt}/></div><StatusBadge status={event.state}/></article>)}</div>}
       </section>
     </>}

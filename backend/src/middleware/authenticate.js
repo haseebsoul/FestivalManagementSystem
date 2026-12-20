@@ -7,7 +7,8 @@ export async function authenticate(req, res, next) {
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Authentication required."
+        message: "Authentication required.",
+        error: { code: "UNAUTHENTICATED", message: "Authentication required.", details: null }
       });
     }
 
@@ -18,7 +19,8 @@ export async function authenticate(req, res, next) {
 
       return res.status(401).json({
         success: false,
-        message: "Your session is no longer valid. Please sign in again."
+        message: "Your session is no longer valid. Please sign in again.",
+        error: { code: "UNAUTHENTICATED", message: "Your session is no longer valid. Please sign in again.", details: null }
       });
     }
 

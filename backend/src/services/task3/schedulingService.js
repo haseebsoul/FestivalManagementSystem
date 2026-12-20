@@ -17,8 +17,21 @@ import { createTask2Notice } from "../task2/notificationService.js";
 import { settleOpenEventsAfterScheduleChange } from "./settlementTask3Service.js";
 import Attendance from "../../models/Attendance.js";
 import JudgeAssignment from "../../models/JudgeAssignment.js";
+import { requiredVenueSeats } from "./venueCapacityService.js";
+import { appendAuditLog } from "./auditService.js";
 
-function httpError(message, statusCode = 400, code = null, details = null) {
+function formatPakistanDate(date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function httpError(message, statusCode = 400, code = "INVALID_INPUT", details = null) {
   const error = new Error(message);
   error.statusCode = statusCode;
   if (code) error.code = code;
@@ -61,14 +74,21 @@ function normalizeVenueInput(input = {}) {
 }
 
 function parseScheduleInput(input = {}) {
+  // Require explicit-offset ISO instants so naive local times are never
+  // interpreted in the server timezone, and reject seconds/milliseconds so
+  // half-hour increments are exact.
+  const isoWithOffset = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})$/;
   const startsAt = new Date(input.startsAt);
   const endsAt = new Date(input.endsAt);
+  const validShape = value => value instanceof Date ||
+    (typeof value === "string" && isoWithOffset.test(value));
 
   if (
-    !input.startsAt ||
-    !input.endsAt ||
+    !validShape(input.startsAt) || !validShape(input.endsAt) ||
     Number.isNaN(startsAt.getTime()) ||
-    Number.isNaN(endsAt.getTime())
+    Number.isNaN(endsAt.getTime()) ||
+    startsAt.getUTCSeconds() !== 0 || startsAt.getUTCMilliseconds() !== 0 ||
+    endsAt.getUTCSeconds() !== 0 || endsAt.getUTCMilliseconds() !== 0
   ) {
     throw httpError("Valid session start and end dates are required.", 422);
   }
@@ -81,7 +101,7 @@ function parseScheduleInput(input = {}) {
 }
 
 function requireExpectedVersion(value) {
-  const version = Number(value);
+  const version = typeof value === "number" ? value : NaN;
   if (!Number.isInteger(version) || version < 0) {
     throw httpError("A valid expectedVersion is required.", 422, "INVALID_VERSION");
   }
@@ -90,7 +110,7 @@ function requireExpectedVersion(value) {
 
 function requireIdempotencyKey(value) {
   const key = String(value || "").trim();
-  if (!key || key.length > 128) {
+  if (!key || key.length > 128 || /\s/.test(key)) {
     throw httpError("A valid Idempotency-Key header is required.", 422, "IDEMPOTENCY_KEY_REQUIRED");
   }
   return key;
@@ -175,15 +195,18 @@ async function assertNoJudgeOverlap(event, startsAt, endsAt, session) {
   const assignments = await JudgeAssignment.find({ eventId: event._id, status: "active" }).select("judgeId").session(session).lean();
   const judgeIds = [...new Set(assignments.map(item => String(item.judgeId)))];
   if (!judgeIds.length) return;
-  const otherSessions = await Session.find({ eventId: { $ne: event._id }, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } }).select("eventId startsAt endsAt").session(session).lean();
+  const otherSessions = await Session.find({ eventId: { $ne: event._id }, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } }).select("eventId venueId startsAt endsAt").session(session).lean();
   if (!otherSessions.length) return;
   const eventIds = [...new Set(otherSessions.map(item => String(item.eventId)))];
   const conflicting = await JudgeAssignment.find({ eventId: { $in: eventIds }, judgeId: { $in: judgeIds }, status: "active" }).select("judgeId eventId").session(session).lean();
   if (!conflicting.length) return;
   const assignment = conflicting[0];
   const conflictSession = otherSessions.find(item => String(item.eventId) === String(assignment.eventId));
+  const conflictEvent = await Event.findById(assignment.eventId).select("code").session(session).lean();
   throw httpError("An assigned judge is already scheduled during this time.", 409, "JUDGE_TIME_CONFLICT", {
-    judgeId: String(assignment.judgeId), startsAt: conflictSession.startsAt, endsAt: conflictSession.endsAt
+    judgeId: String(assignment.judgeId), conflictSessionId: String(conflictSession._id || ""),
+    eventId: String(assignment.eventId), eventCode: conflictEvent?.code || null,
+    startsAt: conflictSession.startsAt, endsAt: conflictSession.endsAt
   });
 }
 
@@ -196,10 +219,14 @@ async function assertNoParticipantOverlap(event, startsAt, endsAt, session) {
   const eventIds = [...new Set(otherEntries.map((entry) => String(entry.eventId)))];
   if (!eventIds.length) return;
   const conflict = await Session.findOne({ eventId: { $in: eventIds }, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } })
-    .select("_id startsAt endsAt").session(session).lean();
-  if (conflict) throw httpError("A confirmed participant is already scheduled during this time.", 409, "PARTICIPANT_TIME_CONFLICT", {
-    conflictSessionId: String(conflict._id), startsAt: conflict.startsAt, endsAt: conflict.endsAt
-  });
+    .select("_id eventId startsAt endsAt").session(session).lean();
+  if (conflict) {
+    const conflictEvent = await Event.findById(conflict.eventId).select("code").session(session).lean();
+    throw httpError("A confirmed participant is already scheduled during this time.", 409, "PARTICIPANT_TIME_CONFLICT", {
+      conflictSessionId: String(conflict._id), eventId: String(conflict.eventId),
+      eventCode: conflictEvent?.code || null, startsAt: conflict.startsAt, endsAt: conflict.endsAt
+    });
+  }
 }
 async function notifyConfirmedRoster(event, operation, session) {
   const entries = await Entry.find({ eventId: event._id, status: "confirmed" }).select("_id memberIds").session(session).lean();
@@ -214,12 +241,6 @@ async function notifyConfirmedRoster(event, operation, session) {
     });
   }
 }
-function requiredVenueSeats(event) {
-  return event.format === "Competition"
-    ? event.capacity * 4
-    : event.capacity;
-}
-
 async function findPublishedOwnedEvent(eventId, organizerId, session) {
   requireObjectId(eventId, "event identifier");
 
@@ -253,7 +274,7 @@ async function findAvailableVenue(venueId, event, session) {
     throw httpError("Active venue not found.", 404, "VENUE_NOT_FOUND");
   }
 
-  const requiredSeats = requiredVenueSeats(event);
+  const requiredSeats = await requiredVenueSeats(event, session);
   if (venue.capacity < requiredSeats) {
     throw httpError(
       `This event requires a venue capacity of at least ${requiredSeats}.`,
@@ -282,10 +303,16 @@ async function assertNoVenueOverlap({
 
   const conflict = await Session.findOne(query).session(session).lean();
   if (conflict) {
+    const conflictEvent = await Event.findById(conflict.eventId).select("code").session(session).lean();
     throw httpError(
       "The selected venue is already allocated during this time.",
       409,
-      "VENUE_TIME_CONFLICT"
+      "VENUE_TIME_CONFLICT",
+      {
+        conflictSessionId: String(conflict._id), eventId: String(conflict.eventId),
+        eventCode: conflictEvent?.code || null, venueId: String(conflict.venueId),
+        startsAt: conflict.startsAt, endsAt: conflict.endsAt
+      }
     );
   }
 }
@@ -294,7 +321,7 @@ async function bumpVenueVersion(venueId, expectedVersion, session) {
   const venue = await Venue.findOneAndUpdate(
     { _id: venueId, version: expectedVersion },
     { $inc: { version: 1 } },
-    { new: true, session }
+    { returnDocument: "after", session }
   );
 
   if (!venue) {
@@ -423,6 +450,10 @@ async function allocateEvent({
     await assertNoJudgeOverlap(event, schedule.startsAt, schedule.endsAt, session);
 
     const currentSession = await Session.findOne({ eventId }).session(session);
+    const beforeAllocation = currentSession ? {
+      sessionId: String(currentSession._id), venueId: String(currentSession.venueId),
+      startsAt: currentSession.startsAt, endsAt: currentSession.endsAt, version: currentSession.version
+    } : null;
     if (operation === "schedule" && currentSession) {
       throw httpError("This event already has a scheduled session. Use the move operation.", 409, "EVENT_ALREADY_SCHEDULED");
     }
@@ -491,7 +522,7 @@ async function allocateEvent({
           },
           $inc: { version: 1 }
         },
-        { new: true, session, runValidators: true }
+        { returnDocument: "after", session, runValidators: true }
       );
 
       if (!savedSession) {
@@ -516,6 +547,17 @@ async function allocateEvent({
       savedSession = created[0];
     }
 
+    await appendAuditLog({
+      actorType: "user", actorId: organizerId,
+      action: operation === "schedule" ? "schedule.allocated" : "schedule.moved",
+      resourceType: "Session", resourceId: savedSession._id,
+      before: beforeAllocation,
+      after: {
+        sessionId: String(savedSession._id), venueId: String(savedSession.venueId),
+        startsAt: savedSession.startsAt, endsAt: savedSession.endsAt, version: savedSession.version
+      },
+      metadata: { eventId: String(eventId), eventCode: event.code }, session
+    });
     await settleOpenEventsAfterScheduleChange(session);
     await notifyConfirmedRoster(event, operation, session);
 
@@ -536,11 +578,32 @@ async function allocateEvent({
   });
 }
 
-export async function createVenue(input) {
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+async function assertVenueNameAvailable(name, excludeId = null, session = null) {
+  const query = { name: { $regex: "^" + escapeRegExp(name) + "$", $options: "i" } };
+  if (excludeId) query._id = { $ne: excludeId };
+  let find = Venue.findOne(query).select("_id");
+  if (session) find = find.session(session);
+  if (await find.lean()) throw httpError("A venue with this name already exists.", 409, "DUPLICATE_VENUE_NAME");
+}
+
+export async function createVenue(input, actorId = null) {
   const venueData = normalizeVenueInput(input);
+  await assertVenueNameAvailable(venueData.name);
 
   try {
-    return await Venue.create(venueData);
+    return await withTransaction(async (session) => {
+      const [venue] = await Venue.create([venueData], { session });
+      if (actorId) await appendAuditLog({
+        actorType: "user", actorId, action: "venue.created",
+        resourceType: "Venue", resourceId: venue._id, before: null,
+        after: { code: venue.code, name: venue.name, capacity: venue.capacity, active: venue.active },
+        metadata: {}, session
+      });
+      return venue;
+    });
   } catch (error) {
     if (error?.code === 11000) {
       const duplicateCode = String(error.message || "").includes("unique_venue_code") || Boolean(error.keyPattern?.code);
@@ -556,25 +619,34 @@ export async function listVenues({ includeInactive = false } = {}) {
   return Venue.find(filter).sort({ name: 1 }).lean();
 }
 
-export async function updateVenue(venueId, input, expectedVersion) {
+export async function updateVenue(venueId, input, expectedVersion, actorId = null) {
   requireObjectId(venueId, "venue identifier");
   const version = requireExpectedVersion(expectedVersion);
   const venueData = normalizeVenueInput(input);
 
   try {
     return await withTransaction(async (session) => {
+      await assertVenueNameAvailable(venueData.name, venueId, session);
       const allocations = await Session.find({ venueId }).populate("eventId", "format capacity attendanceOpenedAt").session(session);
       for (const allocation of allocations) {
         const event = allocation.eventId;
         if (event && (event.attendanceOpenedAt || await Attendance.exists({ eventId: event._id }).session(session))) {
           throw httpError("Venue details are locked because attendance has opened for an allocated event.", 409, "ATTENDANCE_LOCKED");
         }
-        const required = event ? requiredVenueSeats(event) : Number.POSITIVE_INFINITY;
+        const required = event ? await requiredVenueSeats(event, session) : Number.POSITIVE_INFINITY;
         if (venueData.capacity < required) throw httpError("Venue capacity cannot be reduced below an existing allocation requirement.", 409, "VENUE_CAPACITY_IN_USE");
       }
+      const beforeVenue = await Venue.findById(venueId).session(session).lean();
       const venue = await Venue.findOneAndUpdate({ _id: venueId, version },
-        { $set: venueData, $inc: { version: 1 } }, { new: true, runValidators: true, session });
+        { $set: venueData, $inc: { version: 1 } }, { returnDocument: "after", runValidators: true, session });
       if (!venue) throw httpError("The venue changed. Reload it before saving again.", 409, "STALE_VERSION");
+      if (actorId) await appendAuditLog({
+        actorType: "user", actorId, action: "venue.updated",
+        resourceType: "Venue", resourceId: venue._id,
+        before: beforeVenue ? { code: beforeVenue.code, name: beforeVenue.name, capacity: beforeVenue.capacity, active: beforeVenue.active } : null,
+        after: { code: venue.code, name: venue.name, capacity: venue.capacity, active: venue.active },
+        metadata: {}, session
+      });
       return venue;
     });
   } catch (error) {
@@ -590,7 +662,7 @@ export async function updateVenue(venueId, input, expectedVersion) {
   }
 }
 
-export async function deactivateVenue(venueId, expectedVersion) {
+export async function deactivateVenue(venueId, expectedVersion, actorId = null) {
   requireObjectId(venueId, "venue identifier");
   const version = requireExpectedVersion(expectedVersion);
 
@@ -610,7 +682,7 @@ export async function deactivateVenue(venueId, expectedVersion) {
         $set: { active: false },
         $inc: { version: 1 }
       },
-      { new: true, session }
+      { returnDocument: "after", session }
     );
 
     if (!venue) {
@@ -620,7 +692,13 @@ export async function deactivateVenue(venueId, expectedVersion) {
         "STALE_VERSION"
       );
     }
-
+    if (actorId) await appendAuditLog({
+      actorType: "user", actorId, action: "venue.deactivated",
+      resourceType: "Venue", resourceId: venue._id,
+      before: { code: venue.code, name: venue.name, capacity: venue.capacity, active: true },
+      after: { code: venue.code, name: venue.name, capacity: venue.capacity, active: false },
+      metadata: {}, session
+    });
     return venue;
   });
 }
@@ -682,7 +760,7 @@ export async function getProgram() {
 
   const events = await Event.find({
     publicationStatus: "Published"
-  }).select("code title description format capacity organizerId cancelledAt cancellationReason").sort({ publishedAt: 1, _id: 1 }).lean();
+  }).select("code title description imageUrl format capacity organizerId cancelledAt cancellationReason").sort({ publishedAt: 1, _id: 1 }).lean();
   const activeEvents = events.filter(event => !event.cancelledAt);
   const cancellations = events.filter(event => event.cancelledAt).map(event => ({
     eventId: String(event._id), code: event.code, title: event.title,
@@ -693,7 +771,7 @@ export async function getProgram() {
     startsAt: { $gte: firstDay, $lt: endDate }
   }).sort({ startsAt: 1, endsAt: 1 }).populate({
     path: "venueId",
-    select: "name location capacity"
+    select: "code name location capacity"
   }).lean();
 
   const eventById = new Map(activeEvents.map((event) => [String(event._id), event]));
@@ -702,7 +780,7 @@ export async function getProgram() {
     const date = new Date(firstDay.getTime() + offset * 24 * 60 * 60 * 1000);
     return {
       day: offset + 1,
-      date: date.toISOString().slice(0, 10),
+      date: formatPakistanDate(date),
       sessions: []
     };
   });
@@ -725,12 +803,15 @@ export async function getProgram() {
       code: event.code,
       title: event.title,
       description: event.description,
+      imageUrl: event.imageUrl || null,
       format: event.format,
       startsAt: item.startsAt,
       endsAt: item.endsAt,
+      version: item.version,
       venue: item.venueId
         ? {
             id: String(item.venueId._id),
+            code: item.venueId.code,
             name: item.venueId.name,
             location: item.venueId.location,
             capacity: item.venueId.capacity
@@ -746,6 +827,7 @@ export async function getProgram() {
       code: event.code,
       title: event.title,
       description: event.description,
+      imageUrl: event.imageUrl || null,
       format: event.format,
       status: "Unscheduled"
     }));
@@ -759,5 +841,23 @@ export async function getProgram() {
     days,
     unscheduled,
     cancellations
+  };
+}
+
+export async function getEventSessionForOrganizer({ eventId, organizerId }) {
+  requireObjectId(eventId, "event identifier");
+  requireObjectId(organizerId, "organizer identifier");
+  const event = await Event.findOne({ _id: eventId, organizerId }).lean();
+  if (!event) throw httpError("Event not found or you do not own it.", 404, "EVENT_NOT_FOUND_OR_NOT_OWNED");
+  const scheduled = await Session.findOne({ eventId }).lean();
+  if (!scheduled) return { session: null, venue: null };
+  const venue = await Venue.findById(scheduled.venueId).lean();
+  return {
+    session: serializeSession(scheduled, event, venue),
+    venue: venue ? {
+      id: String(venue._id), code: venue.code, name: venue.name,
+      location: venue.location, capacity: venue.capacity,
+      active: venue.active, version: venue.version
+    } : null
   };
 }

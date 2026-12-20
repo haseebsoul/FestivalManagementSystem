@@ -48,12 +48,12 @@ export function StatusBadge({status="",className=""}){
 export function Skeleton({width="100%",height=16,rounded="8px",className=""}){
   return <span className={`fms-skeleton ${className}`} style={{width,height,borderRadius:rounded}} aria-hidden="true"/>;
 }
-export function StateBanner({type="empty",title,children,action,onRetry,className=""}){
+export function StateBanner({type="empty",title,children,action,onRetry,className="",icon}){
   const titles={loading:"Loading",empty:"Nothing to show yet",error:"This information could not load",offline:"The service is unreachable", "pending-backend":"Not available yet"};
   const icons={loading:"clock",empty:"book",error:"warning",offline:"warning","pending-backend":"settings"};
   return (
     <section className={`fms-state-banner fms-state-banner--${type} ${className}`.trim()} role={type==="error"||type==="offline"?"alert":"status"} aria-live="polite">
-      <span className="fms-state-banner__icon"><Icon name={icons[type]||"book"} size={20}/></span>
+      <span className="fms-state-banner__icon"><Icon name={icon||icons[type]||"book"} size={20}/></span>
       <div className="fms-state-banner__copy">
         <strong>{title||titles[type]||titles.empty}</strong>
         {children&&<p>{children}</p>}

@@ -1,14 +1,15 @@
 import {Router} from "express";
 import {authenticate} from "../../middleware/authenticate.js";
 import {authorize} from "../../middleware/authorize.js";
-import {createVenueAction,deactivateVenueAction,move,program,schedule,updateVenueAction,venues} from "../../controllers/task3/schedulingController.js";
+import {createVenueAction,deactivateVenueAction,eventSession,move,program,schedule,updateVenueAction,venues} from "../../controllers/task3/schedulingController.js";
 const router=Router();
 router.get("/program",program);
 router.use(authenticate);
-router.get("/venues",authorize("admin"),venues);
+router.get("/venues",authorize("admin","organizer"),venues);
 router.post("/venues",authorize("admin"),createVenueAction);
 router.patch("/venues/:venueId",authorize("admin"),updateVenueAction);
 router.delete("/venues/:venueId",authorize("admin"),deactivateVenueAction);
+router.get("/events/:eventId/session",authorize("organizer"),eventSession);
 router.post("/events/:eventId/session",authorize("organizer"),schedule);
 router.patch("/events/:eventId/session",authorize("organizer"),move);
 export default router;

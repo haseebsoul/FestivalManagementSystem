@@ -57,3 +57,4 @@
  .fms-public-header__inner{width:calc(100% - 32px)}
 }
 @media(prefers-reduced-motion:reduce){.fms-mobile-drawer,.fms-mobile-drawer nav a{animation:none;opacity:1;transform:none}}
+@media(min-width:721px) and (max-width:900px){.fms-public-footer__main{grid-template-columns:minmax(190px,1.4fr) repeat(3,minmax(92px,.7fr));gap:36px}}

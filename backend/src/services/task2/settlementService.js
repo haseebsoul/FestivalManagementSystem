@@ -10,6 +10,8 @@ import { findParticipantScheduleConflict } from "../task3/participantScheduleSer
 import { getEntryMemberAllowances } from "./allowanceService.js";
 import { createTask2Notice } from "./notificationService.js";
 import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
+import { hasVenueSeatsForOneMore } from "../task3/venueCapacityService.js";
+import { appendAuditLog } from "../task3/auditService.js";
 
 function compareText(left, right) {
   if (left === right) return 0;
@@ -46,7 +48,8 @@ export async function settleWaitingClaims(session, festivalClockAt) {
     closingAt: { $gt: clock }
   }).session(session);
 
-  events.sort((a, b) => Number(b.fee) - Number(a.fee) || compareText(a.code, b.code));
+  const feePaisaOf = event => Number.isInteger(event.feePaisa) ? event.feePaisa : Number(event.fee || 0) * 100;
+  events.sort((a, b) => feePaisaOf(b) - feePaisaOf(a) || compareText(a.code, b.code));
 
   let promotedEntries = 0;
   const promotedIds = [];
@@ -57,6 +60,7 @@ export async function settleWaitingClaims(session, festivalClockAt) {
     while (true) {
       const occupancy = await getEventOccupancy(event._id, session);
       if (occupancy.occupied >= event.capacity) break;
+      if (!await hasVenueSeatsForOneMore(event, session)) break;
 
       const waiting = await Entry.find({
         eventId: event._id,
@@ -94,6 +98,13 @@ export async function settleWaitingClaims(session, festivalClockAt) {
         claim.confirmedAt = clock;
         claim.lastChangeId = "promotion:" + String(claim._id);
         await claim.save({ session });
+        await appendAuditLog({
+          actorType: "system", actorId: null, action: "entry.promoted",
+          resourceType: "Entry", resourceId: claim._id,
+          before: { status: "waiting" }, after: { status: "confirmed" },
+          metadata: { eventId: String(event._id), eventCode: event.code, entryId: String(claim._id) },
+          session
+        });
         await ensureInvoiceForConfirmedEntry(claim._id, session);
 
         for (const memberId of claim.memberIds) {

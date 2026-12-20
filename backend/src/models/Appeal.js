@@ -20,7 +20,7 @@ const appealSchema = new mongoose.Schema({
   resultingPublicationVersion: { type: Number, min: 1, validate: value => value === null || Number.isInteger(value), default: null }
 }, { timestamps: true });
 
-appealSchema.index({ eventId: 1, entryId: 1 }, { unique: true, name: "one_appeal_per_ranked_team_event" });
+appealSchema.index({ eventId: 1, entryId: 1, criterion: 1 }, { unique: true, name: "one_appeal_per_criterion_per_team_event" });
 appealSchema.index({ status: 1, submittedAt: 1 }, { name: "appeal_admin_queue" });
 appealSchema.index({ captainId: 1, submittedAt: -1 }, { name: "captain_appeal_history" });
 

@@ -7,7 +7,7 @@ import "./FeaturesBand.css";
 const features = [
   { title: "Find the right event", text: "Search the published programme. Filter by Workshop or Competition, registration state and fee order.", icon: "search", visual: "search" },
   { title: "Register in the right window", text: "Participant registration is checked against the festival clock by the server. Closed windows stay closed.", icon: "check", visual: "register" },
-  { title: "Know what the data covers", text: "Your registrations are visible with their windows. Session-level timetable conflicts are not returned by the current API.", icon: "calendar", visual: "schedule" },
+  { title: "Know what the data covers", text: "Your registrations are visible with their windows, and scheduling checks stop venue, participant and judge timetable conflicts.", icon: "calendar", visual: "schedule" },
   { title: "Control overlapping workshops", text: "An organizer may publish no more than two overlapping Workshop windows at a time.", icon: "clock", visual: "overlap" },
   { title: "Keep festival dates governed", text: "Administrators configure the festival. Dates become permanently locked after the first event is published.", icon: "lock", visual: "lock" },
   { title: "Use one time standard", text: "Event windows and the festival clock are displayed in Pakistan Standard Time, UTC+05:00.", icon: "chart", visual: "time" }

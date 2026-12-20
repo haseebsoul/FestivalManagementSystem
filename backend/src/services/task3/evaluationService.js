@@ -6,6 +6,7 @@ import Attendance from "../../models/Attendance.js";
 import Session from "../../models/Session.js";
 import JudgeAssignment from "../../models/JudgeAssignment.js";
 import EvaluationVersion from "../../models/EvaluationVersion.js";
+import PublicationVersion from "../../models/PublicationVersion.js";
 import { withTransaction, touchEventWrites, touchJudgeAssignmentWrites } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { runIdempotent } from "./idempotencyService.js";
@@ -49,6 +50,9 @@ async function assertAssigned({ entryId, judgeId, session, requireFinalized = fa
   if (!assignment) throw httpError("You are not assigned to this event and session.", 403, "FORBIDDEN");
   const event = await Event.findById(attendance.eventId).session(session);
   if (!event || event.publicationStatus !== "Published" || event.cancelledAt || event.format !== "Competition") throw httpError("This Competition is not available for evaluation.", 409, "ENTRY_NOT_ELIGIBLE");
+  if (await PublicationVersion.exists({ eventId: attendance.eventId }).session(session)) {
+    throw httpError("Results have already been published for this Competition.", 409, "RESULTS_ALREADY_PUBLISHED");
+  }
   if (requireFinalized && (!attendance.finalizedAt || attendance.status !== "finalized" || attendance.qualified !== true)) {
     throw httpError("Submission requires finalized attendance and a qualified team.", 409, "ATTENDANCE_NOT_FINALIZED");
   }
@@ -110,7 +114,10 @@ export async function saveEvaluationDraft({ entryId, judgeId, scores, expectedRe
     clientKey: idempotencyKey,
     request: { entryId: String(entryId), scores: normalized, expectedRevision: expectedRevision ?? null },
     execute: async () => {
-      const { attendance } = await assertAssigned({ entryId, judgeId, session });
+      const initialAttendance = await Attendance.findOne({ entryId }).select("eventId").session(session);
+      if (!initialAttendance) throw httpError("Attendance record not found for this entry.", 404, "NOT_FOUND");
+      await touchEventWrites(initialAttendance.eventId, session);
+      const { attendance } = await assertAssigned({ entryId, judgeId, session, requireFinalized: true });
       let draft = await EvaluationVersion.findOne({ entryId, judgeId, status: "draft" }).session(session);
       if (draft) {
         if (expectedRevision === undefined || draft.revision !== expectedRevision) {
@@ -159,6 +166,7 @@ export async function submitJudgeEvaluation({ entryId, judgeId, scores, expected
       await touchJudgeAssignmentWrites([judgeId], session);
       const { attendance } = await assertAssigned({ entryId, judgeId, session, requireFinalized: true });
       let draft = await EvaluationVersion.findOne({ entryId, judgeId, status: "draft" }).session(session);
+      const hadDraft = Boolean(draft);
       if (!draft && normalized) {
         draft = new EvaluationVersion({
           eventId: attendance.eventId, sessionId: attendance.sessionId, entryId, judgeId,
@@ -166,6 +174,9 @@ export async function submitJudgeEvaluation({ entryId, judgeId, scores, expected
         });
       }
       if (!draft) throw httpError("Save a complete draft before submitting.", 422, "INCOMPLETE_EVALUATION");
+      if (normalized && hadDraft && expectedRevision === undefined) {
+        throw httpError("A valid draft revision is required when submitting scores over an existing draft.", 422, "INVALID_INPUT");
+      }
       if (expectedRevision !== undefined && draft.revision !== expectedRevision) {
         throw httpError("The draft changed. Reload before submitting again.", 409, "STALE_VERSION");
       }

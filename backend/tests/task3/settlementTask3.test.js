@@ -11,7 +11,7 @@ import Payment from "../../src/models/Payment.js";
 import RefundInstallment from "../../src/models/RefundInstallment.js";
 import IdempotencyKey from "../../src/models/IdempotencyKey.js";
 import { withTransaction } from "../../src/services/task2/transactionService.js";
-import { createRefundInstallment, settleEntryWithdrawal, settleOpenEventsAfterWithdrawal } from "../../src/services/task3/settlementTask3Service.js";
+import { createRefundInstallment, listRefundDueInvoices, settleEntryWithdrawal, settleOpenEventsAfterWithdrawal } from "../../src/services/task3/settlementTask3Service.js";
 
 let repl, serial = 0, owner, admin, participant;
 const CLOCK = new Date("2027-05-08T07:00:00.000Z");
@@ -52,9 +52,9 @@ describe("Task 3 Phase 3 refund settlement", () => {
   it("refunds 90 percent of verified voluntary payments using half-up rounding", async () => {
     const { entry } = await fixture({ verified: 1001 });
     const result = await withdraw(entry._id, "voluntary");
-    assert.equal(result.entitlementPaisa, 901);
+    assert.equal(result.entitlementPaisa, 900); // 90% of 1001 paisa = PKR 9.009, half-up to whole PKR 9
     const invoice = await Invoice.findOne({ entryId: entry._id });
-    assert.equal(invoice.refundEntitlementPaisa, 901);
+    assert.equal(invoice.refundEntitlementPaisa, 900);
     assert.equal(invoice.status, "void");
   });
   it("refunds 100 percent for organizer withdrawals", async () => {
@@ -126,4 +126,17 @@ describe("Task 3 Phase 3 refund settlement", () => {
     assert.equal((await Entry.findById(eligibleClaim._id)).status, "confirmed");
   });
 
+  it("lists only invoices with a remaining refund entitlement for administrators", async () => {
+    const due = await fixture({ verified: 1001 });
+    await withdraw(due.entry._id, "organizer");
+    const settled = await fixture({ verified: 1001 });
+    await withdraw(settled.entry._id, "organizer");
+    const settledInvoice = await Invoice.findOne({ entryId: settled.entry._id });
+    await createRefundInstallment({ entryId: settled.entry._id, adminId: admin._id, amountPaisa: 1001, transactionId: "TX-REFUND-FULL", expectedInvoiceVersion: settledInvoice.version, idempotencyKey: key() });
+    const rows = await listRefundDueInvoices();
+    assert.equal(rows.length, 1);
+    assert.equal(String(rows[0].entryId._id), String(due.entry._id));
+    assert.equal(rows[0].remainingRefundPaisa, 1001);
+    assert.equal(rows[0].eventId.code, due.event.code);
+  });
 });

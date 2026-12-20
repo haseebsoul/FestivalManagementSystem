@@ -8,6 +8,7 @@ const paymentSchema = new mongoose.Schema({
   normalizedReference: { type: String, required: true, trim: true, lowercase: true, maxlength: 120, immutable: true },
   status: { type: String, enum: ["pending", "verified", "rejected", "void"], default: "pending", required: true },
   submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
+  submittedAt: { type: Date, default: null, immutable: true },
   verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   verifiedAt: { type: Date, default: null },
   rejectedAt: { type: Date, default: null },

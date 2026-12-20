@@ -9,6 +9,7 @@ import { PktTime, Skeleton, StateBanner, StatusBadge, WarningCallout } from "../
 import { getOrganizerEventEntries, unwrapTask2, withdrawOrganizerEventEntry } from "../../../services/task2Api";
 import { getId, isOfflineError, statusLabel } from "../../../utils/task2Ui";
 import { useAuth } from "../../../context/AuthContext";
+import AttendancePanel from "./AttendancePanel";
 import "./OrganizerEventEntries.css";
 
 function getStatusCode(error) {
@@ -321,6 +322,8 @@ export default function OrganizerEventEntries() {
                 </div>
               )}
             </section>
+
+            <AttendancePanel eventId={event.id || event._id} confirmedEntries={confirmed} />
 
             <section className="fms-task2-section" aria-labelledby="fms-task2-organizer-queue">
               <div className="fms-task2-section-head">

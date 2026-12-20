@@ -171,6 +171,7 @@ function serializePublicEvent(event, festivalClockAt) {
     code: event.code,
     title: event.title,
     description: event.description,
+    imageUrl: event.imageUrl || null,
     format: event.format,
     capacity: event.capacity,
     fee: event.fee,

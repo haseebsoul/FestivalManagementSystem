@@ -31,6 +31,23 @@ const eventSchema = new mongoose.Schema(
       required: [true, "Event format is required."],
       enum: ["Workshop", "Competition"]
     },
+    // Optional poster image: an https URL or a site-relative path such as
+    // /events/hackathon.svg. Null keeps the generic cover fallback.
+    imageUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: null,
+      validate: {
+        validator: (value) =>
+          value === null ||
+          value === undefined ||
+          value === "" ||
+          (/^https:\/\/[^\s]+$/i.test(value) ||
+            (/^\/(?!\/)[^\s]*$/.test(value))),
+        message: "Event image must be an https URL or a site-relative path."
+      }
+    },
     capacity: {
       type: Number,
       required: [true, "Event capacity is required."],

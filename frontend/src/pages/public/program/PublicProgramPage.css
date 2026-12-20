@@ -1,0 +1,12 @@
+.fms-public-program { padding: 48px 0 72px; display: grid; gap: 28px; }
+.fms-public-program__day { display: grid; gap: 12px; }
+.fms-public-program__session {
+  display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
+  padding: 16px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-card);
+}
+.fms-public-program__muted { color: var(--text-muted); font-size: 13px; }
+.fms-public-program__links { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.fms-public-program__thumb { width: 132px; aspect-ratio: 16/10; object-fit: cover; border-radius: 10px; flex: 0 0 auto; background: var(--border-subtle); }
+.fms-public-program__session-main { flex: 1 1 220px; min-width: 0; }
+@media (max-width: 560px) { .fms-public-program__thumb { width: 100%; } }

@@ -23,10 +23,10 @@ const roles=[
     previewTitle:"Admin workspace",previewLabel:"FESTIVAL OPERATIONS",rows:[["FESTIVAL PROFILE","P27"],["DATE POLICY","Automatic lock"],["CLOCK","Asia / Karachi"]]
   },
   {
-    id:"judge",label:"Judge",eyebrow:"ROLE / 04",title:"Start with a verified identity.",
-    description:"The current judge workspace confirms the identity and role supplied by the authenticated service.",
-    steps:["Sign in with a Judge account provisioned by the administrator.","Verify your name, email and Judge role in the workspace.","Evaluation queue, scoring and feedback require backend endpoints that are not available yet."],
-    previewTitle:"Judge workspace",previewLabel:"IDENTITY",rows:[["ACCOUNT","Authenticated"],["ROLE","Judge"],["EVALUATION","Pending backend"]]
+    id:"judge",label:"Judge",eyebrow:"ROLE / 04",title:"Score assigned competitions.",
+    description:"Assigned judges evaluate qualified teams in their own workspace; scores stay private until the organizer publishes results.",
+    steps:["Sign in with a Judge account provisioned by the administrator.","Open your assigned Competition events and their qualified teams.","Save draft scores or submit final Design, Execution and Impact scores."],
+    previewTitle:"Judge workspace",previewLabel:"EVALUATION",rows:[["ACCOUNT","Authenticated"],["ROLE","Judge"],["EVALUATION","Assigned events"]]
   }
 ];
 

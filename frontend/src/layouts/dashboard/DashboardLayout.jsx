@@ -21,22 +21,27 @@ const NAVIGATION={
     {label:"Dashboard",to:"/organizer/dashboard",icon:"home"},
     {label:"Manage Events",to:"/organizer/events",icon:"calendarDays"},
     {label:"New Event",to:"/organizer/events?new=1",icon:"plus"},
-    {label:"Program schedule",to:"/organizer/program",icon:"calendarDays"},
-    {label:"Results & publish",to:"/organizer/results",icon:"chart"}
+    {label:"Program schedule",to:"/organizer/program",icon:"clock"},
+    {label:"Judge assignments",to:"/organizer/judges",icon:"scale"},
+    {label:"Results & publish",to:"/organizer/results",icon:"trophy"}
   ],
   admin:[
     {label:"Dashboard",to:"/admin/dashboard",icon:"home"},
     {label:"Users",to:"/admin/users",icon:"users"},
-    {label:"Festival",to:"/admin/festival",icon:"settings"},
-    {label:"Venues",to:"/admin/venues",icon:"settings"},
+    {label:"Festival",to:"/admin/festival",icon:"sun"},
+    {label:"Venues",to:"/admin/venues",icon:"building"},
     {label:"Payments",to:"/admin/payments",icon:"creditCard"},
+    {label:"Refunds",to:"/admin/refunds",icon:"wallet"},
+    {label:"Judge assignments",to:"/admin/judges",icon:"gavel"},
     {label:"Cancellations",to:"/admin/cancellations",icon:"calendarX"},
     {label:"Appeals",to:"/admin/appeals",icon:"scale"},
-    {label:"Reports",to:"/admin/reports",icon:"chart"},
-    {label:"Audit log",to:"/admin/audit",icon:"history"}
+    {label:"Reports",to:"/admin/reports",icon:"trendingUp"},
+    {label:"Attendance",to:"/admin/attendance",icon:"clipboard"},
+    {label:"Withdrawals",to:"/admin/withdrawals",icon:"ban"},
+    {label:"Audit log",to:"/admin/audit",icon:"fileText"}
   ],
   judge:[
-    {label:"Judge Workspace",to:"/judge",icon:"book"}
+    {label:"Judge Workspace",to:"/judge",icon:"award"}
   ]
 };
 const ROLE_LABELS={participant:"Participant",organizer:"Organizer",admin:"Administrator",judge:"Judge"};
@@ -50,15 +55,20 @@ const PAGE_TITLES={
   "/organizer/dashboard":"Dashboard",
   "/organizer/events":"Manage events",
   "/organizer/program":"Program schedule",
+  "/organizer/judges":"Judge assignments",
   "/organizer/results":"Results & publish",
   "/admin/dashboard":"Dashboard",
   "/admin/users":"User directory",
   "/admin/festival":"Festival settings",
   "/admin/venues":"Venue management",
   "/admin/payments":"Payment verification",
+  "/admin/refunds":"Refund installments",
+  "/admin/judges":"Judge assignments",
   "/admin/cancellations":"Event cancellations",
   "/admin/appeals":"Appeals review",
   "/admin/reports":"Festival reports",
+  "/admin/attendance":"Attendance operations",
+  "/admin/withdrawals":"Entry withdrawals",
   "/admin/audit":"Audit log",
   "/judge":"Judge workspace"
 };
@@ -92,6 +102,7 @@ export default function DashboardLayout({children}){
   );
   const pageTitle=useMemo(()=>{
     if(location.pathname==="/organizer/events"&&new URLSearchParams(location.search).get("new")==="1")return "Create new event";
+    if(/^\/organizer\/events\/[^/]+\/entries$/.test(location.pathname))return "Event entries & attendance";
     return PAGE_TITLES[location.pathname]||"Festival workspace";
   },[location.pathname,location.search]);
 

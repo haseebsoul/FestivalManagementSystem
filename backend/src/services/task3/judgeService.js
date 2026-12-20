@@ -14,6 +14,7 @@ import {
 } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { runIdempotent } from "./idempotencyService.js";
+import { appendAuditLog } from "./auditService.js";
 
 function httpError(message, statusCode = 400, code = "INVALID_INPUT", details = null) {
   const error = new Error(message);
@@ -40,9 +41,11 @@ async function assertNoJudgeOverlap(judgeId, targetSession, excludedEventId, ses
   }
 }
 
-export async function assignJudges({ eventId, judgeIds, adminId, idempotencyKey }) {
+export async function assignJudges({ eventId, judgeIds, adminId, actorId, actorRole = "admin", idempotencyKey }) {
+  const effectiveActorId = actorId || adminId;
   requireId(eventId, "event identifier");
-  requireId(adminId, "administrator identifier");
+  requireId(effectiveActorId, "actor identifier");
+  if (!["admin", "organizer"].includes(actorRole)) throw httpError("Only an administrator or the owning organizer may assign judges.", 403, "FORBIDDEN");
   if (!Array.isArray(judgeIds) || judgeIds.length !== 3
     || new Set(judgeIds.map(String)).size !== 3
     || judgeIds.some(id => !mongoose.isValidObjectId(id))) {
@@ -54,7 +57,7 @@ export async function assignJudges({ eventId, judgeIds, adminId, idempotencyKey 
     session,
     operationType: "judges.assign",
     scope: "event:" + String(eventId),
-    actorId: adminId,
+    actorId: effectiveActorId,
     clientKey: idempotencyKey,
     request: { eventId: String(eventId), judgeIds: ids },
     execute: async () => {
@@ -62,6 +65,9 @@ export async function assignJudges({ eventId, judgeIds, adminId, idempotencyKey 
       await touchEventWrites(eventId, session);
       const event = await Event.findOne({ _id: eventId, publicationStatus: "Published", cancelledAt: null }).session(session);
       if (!event || event.format !== "Competition") throw httpError("A published, non-cancelled Competition is required.", 404, "NOT_FOUND");
+      if (actorRole === "organizer" && String(event.organizerId) !== String(effectiveActorId)) {
+        throw httpError("Only the owning organizer may assign judges to this Competition.", 403, "FORBIDDEN");
+      }
       const scheduled = await Session.findOne({ eventId }).session(session);
       if (!scheduled) throw httpError("The Competition must be scheduled before judges are assigned.", 409, "SESSION_NOT_FOUND");
       if (await JudgeAssignment.exists({ eventId, status: "active", lockedAt: { $ne: null } }).session(session)
@@ -94,10 +100,17 @@ export async function assignJudges({ eventId, judgeIds, adminId, idempotencyKey 
       for (const judgeId of ids) {
         await assertNoJudgeOverlap(judgeId, scheduled, eventId, session);
         await JudgeAssignment.create([{
-          eventId, sessionId: scheduled._id, judgeId, assignedBy: adminId,
+          eventId, sessionId: scheduled._id, judgeId, assignedBy: effectiveActorId,
           status: "active", assignedAt: clock, version: 0
         }], { session });
       }
+      await appendAuditLog({
+        actorType: "user", actorId: effectiveActorId, action: "judges.assigned",
+        resourceType: "Event", resourceId: eventId,
+        before: { judgeIds: current.map(item => String(item.judgeId)) },
+        after: { judgeIds: ids },
+        metadata: { eventId: String(eventId) }, session
+      });
       return { eventId: String(eventId), assignments: await JudgeAssignment.find({ eventId, status: "active" }).session(session).lean() };
     }
   }));
@@ -150,4 +163,33 @@ export async function getAssignedEventEntries({ eventId, judgeId }) {
 
 export async function submitEvaluation({ entryId, judgeId, scores, expectedRevision, idempotencyKey }) {
   return submitJudgeEvaluation({ entryId, judgeId, scores, expectedRevision, idempotencyKey });
+}
+export async function listAvailableJudges() {
+  const judges = await User.find({ role: "judge" }).select("name email").sort({ name: 1 }).lean();
+  return judges.map(judge => ({ id: String(judge._id), name: judge.name, email: judge.email }));
+}
+
+export async function listEventJudgeAssignments({ eventId, actorId, actorRole }) {
+  requireId(eventId, "event identifier");
+  requireId(actorId, "actor identifier");
+  const event = await Event.findById(eventId).select("code title organizerId").lean();
+  if (!event) throw httpError("Event not found.", 404, "NOT_FOUND");
+  if (actorRole === "organizer" && String(event.organizerId) !== String(actorId)) {
+    throw httpError("Only the owning organizer may view judge assignments for this Competition.", 403, "FORBIDDEN");
+  }
+  if (!["admin", "organizer"].includes(actorRole)) throw httpError("Forbidden.", 403, "FORBIDDEN");
+  const assignments = await JudgeAssignment.find({ eventId, status: "active" })
+    .populate({ path: "judgeId", select: "name email" }).sort({ assignedAt: 1 }).lean();
+  return {
+    eventId: String(eventId),
+    locked: assignments.some(item => item.lockedAt),
+    assignments: assignments.map(item => ({
+      id: String(item._id),
+      judgeId: String(item.judgeId?._id || item.judgeId),
+      name: item.judgeId?.name || null,
+      email: item.judgeId?.email || null,
+      assignedAt: item.assignedAt,
+      lockedAt: item.lockedAt || null
+    }))
+  };
 }

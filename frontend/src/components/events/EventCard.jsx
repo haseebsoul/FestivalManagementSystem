@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { PktTime, StatusBadge } from "../ui/DataPrimitives";
 import "./EventCard.css";
@@ -24,6 +25,8 @@ export function eventCoverFor(event) {
 const money = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 });
 
 export default function EventCard({ event }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageSrc = !imageFailed && event.imageUrl ? event.imageUrl : eventCoverFor(event);
   const code = event.code || event.id;
   const href = "/events/" + encodeURIComponent(code);
   const hasPublicAvailability =
@@ -33,7 +36,7 @@ export default function EventCard({ event }) {
   return (
     <article className="fms-event-card">
       <Link className="fms-event-card__cover" to={href} aria-label={"View " + event.title}>
-        <img src={eventCoverFor(event)} alt="" width="1280" height="800" loading="lazy" />
+        <img src={imageSrc} alt={event.title ? event.title + " poster" : "Event poster"} width="1280" height="800" loading="lazy" onError={() => setImageFailed(true)} />
         <span className="fms-event-card__format">{event.format || "Event"}</span>
         <span className="fms-event-card__arrow" aria-hidden="true">↗</span>
       </Link>

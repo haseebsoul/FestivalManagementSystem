@@ -1,5 +1,14 @@
 import { body, validationResult } from "express-validator";
 
+const imageUrlRule = () =>
+  body("imageUrl")
+    .optional({ values: "null" })
+    .isString()
+    .trim()
+    .isLength({ max: 2048 })
+    .custom((value) => value === "" || /^https:\/\/[^\s]+$/i.test(value) || /^\/(?!\/)[^\s]*$/.test(value))
+    .withMessage("Event image must be an https URL or a site-relative path.");
+
 export const createEventRules = [
   body("code")
     .isString()
@@ -39,7 +48,9 @@ export const createEventRules = [
   body("closingAt")
     .isString()
     .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
-    .withMessage("Closing time must use YYYY-MM-DDTHH:mm.")
+    .withMessage("Closing time must use YYYY-MM-DDTHH:mm."),
+
+  imageUrlRule()
 ];
 
 export const updateEventRules = [
@@ -75,7 +86,9 @@ export const updateEventRules = [
   body("closingAt")
     .optional()
     .isString()
-    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
+
+  imageUrlRule()
 ];
 
 export function validateEventRequest(req, res, next) {

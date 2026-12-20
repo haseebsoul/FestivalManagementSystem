@@ -116,10 +116,13 @@ export default function JudgeWorkspace() {
           <div><span className="fms-mono">{group.event.code} / COMPETITION</span><h2>{group.event.title}</h2></div>
           <StatusBadge status="Assigned"/>
         </header>
-        <p className="fms-judge-event__session">
-          {new Date(group.session.startsAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })}–{new Date(group.session.endsAt).toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" })} PKT
-          {group.session.venue?.name ? " · " + group.session.venue.name : ""}
-        </p>
+        {group.session?.startsAt && (
+          <p className="fms-judge-event__session">
+            {new Date(group.session.startsAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })}
+            {group.session.endsAt ? "–" + new Date(group.session.endsAt).toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" }) : ""} PKT
+            {group.session.venue?.name ? " · " + group.session.venue.name : ""}
+          </p>
+        )}
         {(group.entries || []).map(entry => {
           const values = scores[entry.entryId] || blankScores(entry);
           return <article className="fms-judge-entry" key={entry.entryId}>
@@ -133,7 +136,7 @@ export default function JudgeWorkspace() {
             <div className="fms-judge-score-grid">
               {CRITERIA.map(criterion => <label key={criterion.key}>
                 <span>{criterion.label}</span><small>{criterion.description}</small>
-                <input aria-label={criterion.label + " score"} type="number" min="0" max="100" step="1" inputMode="numeric"
+                <input aria-label={criterion.label + " score for entry " + (entry.sequence ?? entry.entryId)} type="number" min="0" max="100" step="1" inputMode="numeric"
                   value={values[criterion.key] ?? ""} onChange={event => updateScore(entry.entryId, criterion.key, event.target.value)}/>
               </label>)}
             </div>

@@ -91,6 +91,20 @@ export function createApp() {
 
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
+    // Map database/client errors that carry no HTTP status to documented
+    // client errors instead of leaking a raw 500.
+    if (!error.statusCode && (error.code === 11000 || error.code === 11001)) {
+      error.statusCode = 409;
+      error.code = "CONFLICT";
+      error.message = "The request conflicts with an existing record.";
+    } else if (!error.statusCode && error.name === "ValidationError") {
+      error.statusCode = 422;
+      error.code = "INVALID_INPUT";
+    } else if (!error.statusCode && error.name === "CastError") {
+      error.statusCode = 400;
+      error.code = "INVALID_INPUT";
+      error.message = "An identifier in the request is invalid.";
+    }
     const statusCode = Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599
       ? error.statusCode : 500;
     if (env.NODE_ENV !== "test") console.error(error);

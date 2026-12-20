@@ -1,30 +1,30 @@
-.fms-task2-invoice-card{display:grid;gap:18px;padding:20px;border:1px solid var(--oat-300);border-radius:16px;background:var(--oat-050);min-width:0}
+.fms-task2-invoice-card{display:grid;gap:18px;padding:20px;border:1px solid var(--border-subtle);border-radius:16px;background:var(--bg-card);min-width:0}
 .fms-task2-invoice-card__header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.fms-task2-invoice-card__header h3{margin:7px 0 0;font-size:clamp(18px,2vw,23px);color:var(--graphite-900)}
-.fms-task2-invoice-muted{margin:0;color:var(--graphite-600);font-size:13px;line-height:1.6}
-.fms-task2-invoice-breakdown{display:grid;gap:0;border:1px solid var(--oat-300);border-radius:12px;overflow:hidden;background:#fff}
+.fms-task2-invoice-card__header h3{margin:7px 0 0;font-size:clamp(18px,2vw,23px);color:var(--text-primary)}
+.fms-task2-invoice-muted{margin:0;color:var(--text-muted);font-size:13px;line-height:1.6}
+.fms-task2-invoice-breakdown{display:grid;gap:0;border:1px solid var(--border-subtle);border-radius:12px;overflow:hidden;background:var(--bg-card)}
 .fms-task2-invoice-breakdown>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--oat-200);font-size:14px}
 .fms-task2-invoice-breakdown>div:last-child{border-bottom:0}
-.fms-task2-invoice-breakdown span{color:var(--graphite-600)}
-.fms-task2-invoice-breakdown strong{font-variant-numeric:tabular-nums;color:var(--graphite-900)}
+.fms-task2-invoice-breakdown span{color:var(--text-muted)}
+.fms-task2-invoice-breakdown strong{font-variant-numeric:tabular-nums;color:var(--text-primary)}
 .fms-task2-invoice-discount strong{color:#28734d}
 .fms-task2-invoice-breakdown .fms-task2-invoice-balance{background:var(--oat-100);font-weight:700}
 .fms-task2-invoice-notice,.fms-task2-invoice-rejection{margin:0;padding:12px 14px;border-radius:10px;background:var(--oat-100);font-size:13px;line-height:1.6}
-.fms-task2-invoice-rejection{border:1px solid #d99b76;background:#fff8f2}
+.fms-task2-invoice-rejection{border:1px solid #d99b76;background:var(--bg-card)8f2}
 .fms-task2-invoice-rejection p{margin:5px 0}
-.fms-task2-invoice-rejection small{color:var(--graphite-600)}
+.fms-task2-invoice-rejection small{color:var(--text-muted)}
 .fms-task2-invoice-payments{display:grid;gap:10px}
 .fms-task2-invoice-payments>strong{font-size:14px}
 .fms-task2-invoice-payment{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--oat-200);font-size:13px}
 .fms-task2-invoice-payment>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
-.fms-task2-invoice-payment small{color:var(--graphite-600)}
-.fms-task2-invoice-form{display:grid;gap:12px;padding-top:14px;border-top:1px solid var(--oat-300)}
+.fms-task2-invoice-payment small{color:var(--text-muted)}
+.fms-task2-invoice-form{display:grid;gap:12px;padding-top:14px;border-top:1px solid var(--border-subtle)}
 .fms-task2-invoice-form>div{display:grid;gap:7px}
 .fms-task2-invoice-form label{font-size:13px;font-weight:650}
-.fms-task2-invoice-form input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--oat-300);border-radius:9px;background:#fff;color:var(--graphite-900);font:inherit}
-.fms-task2-invoice-form input:focus{outline:2px solid var(--cobalt-500);outline-offset:2px}
-.fms-task2-invoice-form small{font-size:12px;line-height:1.55;color:var(--graphite-600)}
+.fms-task2-invoice-form input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:9px;background:var(--bg-card);color:var(--text-primary);font:inherit}
+.fms-task2-invoice-form input:focus{outline:2px solid var(--emerald-500);outline-offset:2px}
+.fms-task2-invoice-form small{font-size:12px;line-height:1.55;color:var(--text-muted)}
 .fms-task2-invoice-error{margin:0;color:#a43c2c;font-size:13px}
-.fms-task2-invoice-submit{justify-self:start;min-height:42px;padding:10px 16px;border:0;border-radius:9px;background:var(--cobalt-700);color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.fms-task2-invoice-submit{justify-self:start;min-height:42px;padding:10px 16px;border:0;border-radius:9px;background:var(--emerald-700);color:var(--bg-card);font:inherit;font-weight:650;cursor:pointer}
 .fms-task2-invoice-submit:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:480px){.fms-task2-invoice-card{padding:14px}.fms-task2-invoice-breakdown>div{padding:11px;font-size:13px}.fms-task2-invoice-payment{align-items:flex-start}}

@@ -1,6 +1,7 @@
 import {
   finalizeEntryAttendance,
   getEntryAttendance,
+  listEventEntriesForAdmin,
   markEntryAttendance,
   openEventAttendance
 } from "../../services/task3/attendanceService.js";
@@ -32,5 +33,10 @@ export async function finalize(req, res, next) {
 }
 export async function view(req, res, next) {
   try { res.json({ success: true, data: await getEntryAttendance({ entryId: req.params.entryId, actor: req.user }) }); }
+  catch (error) { next(error); }
+}
+
+export async function adminEventEntries(req, res, next) {
+  try { res.json({ success: true, data: await listEventEntriesForAdmin({ eventId: req.params.eventId }) }); }
   catch (error) { next(error); }
 }

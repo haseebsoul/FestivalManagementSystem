@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" role="img" aria-label="HACKATHON FINALS poster">
+<rect width="1280" height="800" fill="#0B3B30"/>
+<circle cx="1180" cy="60" r="300" fill="#E8734E" opacity=".22"/>
+<circle cx="60" cy="780" r="260" fill="#E8734E" opacity=".16"/>
+<path d="M0 700 C 260 620, 420 760, 700 690 S 1120 610, 1280 680 L1280 800 L0 800 Z" fill="#E8734E" opacity=".9"/>
+<path d="M880 150 L760 400 L880 650" fill="none" stroke="#E8734E" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/><path d="M1120 150 L1240 400 L1120 650" fill="none" stroke="#F3EFE3" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/><line x1="1040" y1="140" x2="960" y2="660" stroke="#E8734E" stroke-width="34" stroke-linecap="round"/>
+<text x="72" y="120" font-family="Courier New, monospace" font-size="34" letter-spacing="6" fill="#E8734E">P27 / HACKFEST</text>
+<text x="72" y="330" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="-2" fill="#F3EFE3">HACKATHON</text><text x="72" y="448" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="-2" fill="#F3EFE3">FINALS</text>
+<rect x="72" y="590" width="300" height="58" rx="29" fill="#F3EFE3"/>
+<text x="100" y="630" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" letter-spacing="3" fill="#0B3B30">COMPETITION</text>
+<text x="72" y="742" font-family="Courier New, monospace" font-size="28" letter-spacing="4" fill="#0B3B30">UNIVERSITY TECHNOLOGY FESTIVAL</text>
+</svg>

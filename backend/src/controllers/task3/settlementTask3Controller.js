@@ -1,4 +1,4 @@
-import { createRefundInstallment } from "../../services/task3/settlementTask3Service.js";
+import { createRefundInstallment, listRefundDueInvoices } from "../../services/task3/settlementTask3Service.js";
 
 export async function issueRefund(req, res, next) {
   try {
@@ -12,4 +12,9 @@ export async function issueRefund(req, res, next) {
     });
     res.status(data.idempotentReplay ? 200 : 201).json({ success: true, message: "Refund installment recorded.", data });
   } catch (error) { next(error); }
+}
+
+export async function refundDue(req, res, next) {
+  try { res.json({ success: true, data: await listRefundDueInvoices() }); }
+  catch (error) { next(error); }
 }

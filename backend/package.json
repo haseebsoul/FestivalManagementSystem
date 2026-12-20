@@ -25,9 +25,11 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=2",
     "test:watch": "node --test --watch",
-    "check": "node --check src/server.js"
+    "check": "node --check src/server.js",
+    "seed:task3": "node scripts/seedTask3Readiness.js",
+    "create-admin": "node scripts/createAdmin.js"
   },
   "engines": {
     "node": ">=22.12.0"

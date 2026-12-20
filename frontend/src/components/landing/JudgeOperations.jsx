@@ -39,7 +39,7 @@ export default function JudgeOperations(){
     <section id="judges" className="fms-judge-band" aria-labelledby="fms-judge-title">
       <div className="fms-container">
         <Reveal className="fms-judge-band__heading">
-          <SectionHeader eyebrow="05 / JUDGING" title="JUDGING, HONESTLY." description="A clear identity check today. Evaluation tools will appear when their server endpoints exist."/>
+          <SectionHeader eyebrow="05 / JUDGING" title="JUDGING, HONESTLY." description="Assigned judges score finalized, qualified Competition teams from their workspace."/>
         </Reveal>
         <div className="fms-judge-band__grid">
           <div className="fms-judge-identity">
@@ -69,13 +69,13 @@ export default function JudgeOperations(){
             {!authLoading&&isJudge&&!loading&&!error&&!identity&&<StateBanner type="empty" title="No identity details returned" onRetry={loadIdentity}>The service did not return a judge identity record.</StateBanner>}
           </div>
           <div className="fms-judge-pending">
-            <div className="fms-judge-pending__top"><span className="fms-mono">EVALUATION / BACKEND STATUS</span><StatusBadge status="Pending"/></div>
-            <h3>Evaluation endpoints are not available yet.</h3>
-            <p>The current service verifies judge identity only. It does not expose queue retrieval, score submission or feedback APIs, so this area remains inactive.</p>
+            <div className="fms-judge-pending__top"><span className="fms-mono">EVALUATION / WORKSPACE</span><StatusBadge status="Available"/></div>
+            <h3>Evaluation workspace is available.</h3>
+            <p>Judges assigned by the administrator can save private drafts and submit immutable design, execution, and impact scores for qualified teams.</p>
             <div className="fms-judge-pending__list">
-              {["Evaluation queue","Scoring submission","Feedback records"].map(item=><div key={item}><span>{item}</span><StatusBadge status="Pending"/></div>)}
+              {["Evaluation queue","Draft scores","Submitted evaluations"].map(item=><div key={item}><span>{item}</span><StatusBadge status="Available"/></div>)}
             </div>
-            <span className="fms-mono fms-judge-pending__note"><Icon name="lock" size={14}/> NO SAMPLE SCORES OR SUBMISSIONS ARE DISPLAYED</span>
+            <span className="fms-mono fms-judge-pending__note"><Icon name="lock" size={14}/> UNPUBLISHED EVALUATIONS STAY PRIVATE</span>
           </div>
         </div>
       </div>

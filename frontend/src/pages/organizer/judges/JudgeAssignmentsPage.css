@@ -1,0 +1,21 @@
+.fms-organizer-judges { display: grid; gap: 22px; min-width: 0; }
+.fms-organizer-judges__panel {
+  display: grid; gap: 16px; min-width: 0; padding: 20px;
+  border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-card);
+}
+.fms-organizer-judges__panel label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
+.fms-organizer-judges__panel select {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 11px 12px;
+  border: 1px solid var(--border-subtle); border-radius: 8px;
+  background: var(--bg-card); color: inherit; font: inherit; font-weight: 400;
+}
+.fms-organizer-judges__grid {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.fms-organizer-judges__check {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px;
+  font-weight: 400; overflow-wrap: anywhere;
+}
+.fms-organizer-judges__check input { width: auto; flex: none; }

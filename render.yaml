@@ -1,0 +1,43 @@
+# Render blueprint for the Festival Management System API.
+# The frontend (Vercel, see frontend/vercel.json) rewrites /api/* to this
+# service, so the browser talks to the API same-origin through Vercel.
+# Secret values are never committed: set them in the Render dashboard.
+services:
+  - type: web
+    name: festival-management-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SESSION_COOKIE_SAME_SITE
+        value: lax
+      - key: TRUST_PROXY
+        value: "true"
+      - key: FESTIVAL_TIMEZONE
+        value: Asia/Karachi
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

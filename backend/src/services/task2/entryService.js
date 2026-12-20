@@ -23,6 +23,8 @@ import { createTask2Notice } from "./notificationService.js";
 import { ensureInvoiceForConfirmedEntry } from "../task3/billingService.js";
 import { settleEntryWithdrawal, settleOpenEventsAfterWithdrawal } from "../task3/settlementTask3Service.js";
 import { getFestivalNow } from "./clockProcessor.js";
+import { hasVenueSeatsForOneMore } from "../task3/venueCapacityService.js";
+import { appendAuditLog } from "../task3/auditService.js";
 
 function httpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -168,7 +170,8 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
       await touchEventWrites(event._id, session);
       const occupancy = await getEventOccupancy(event._id, session);
       const allowances = await getEntryMemberAllowances(memberIds, session);
-      const hasVacancy = occupancy.occupied < event.capacity;
+      const hasVacancy = occupancy.occupied < event.capacity
+        && await hasVenueSeatsForOneMore(event, session);
 
       if (hasVacancy && allowances.some((item) => item.blocked)) {
         throw httpError("A member has already reached the five confirmed-entry allowance.", 409);
@@ -335,6 +338,7 @@ export async function getParticipantTask2Overview(participantId) {
 export async function withdrawEntry({ entryId, actorId, ownerId = null, adminId = null, reason = null }) {
   if (!mongoose.isValidObjectId(entryId)) throw httpError("Invalid entry identifier.", 400);
   const normalizedReason = String(reason || "").trim();
+  if (normalizedReason.length > 1000) throw httpError("A withdrawal reason of at most 1,000 characters is allowed.", 422);
 
   return withTransaction(async (session) => {
     const entry = await Entry.findById(entryId).session(session);
@@ -387,9 +391,11 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, adminId 
     await touchFestivalScheduleWrites(session);
     await touchParticipantWrites(entry.memberIds, session);
     await touchEventWrites(event._id, session);
-    await settleEntryWithdrawal({
+    const beforeStatus = entry.status;
+    const withdrawalType = isAdmin ? "admin" : isOwner ? "organizer" : "voluntary";
+    const withdrawalSettlement = await settleEntryWithdrawal({
       entryId: entry._id,
-      withdrawalType: isAdmin ? "admin" : isOwner ? "organizer" : "voluntary",
+      withdrawalType,
       session, reason: normalizedReason || null
     });
     entry.status = "withdrawn";
@@ -398,6 +404,17 @@ export async function withdrawEntry({ entryId, actorId, ownerId = null, adminId 
     entry.withdrawnBy = actorId;
     entry.withdrawalReason = normalizedReason || null;
     await entry.save({ session });
+    await appendAuditLog({
+      actorType: "user", actorId, action: "entry.withdrawn",
+      resourceType: "Entry", resourceId: entry._id,
+      before: { status: beforeStatus },
+      after: {
+        status: "withdrawn", withdrawalType, reason: normalizedReason || null,
+        refundEntitlementPaisa: withdrawalSettlement?.entitlementPaisa ?? null
+      },
+      metadata: { eventId: String(event._id), eventCode: event.code, entryId: String(entry._id) },
+      session
+    });
 
     await unlockTeamForEntry(entry.teamId, entry._id, clock, session);
 

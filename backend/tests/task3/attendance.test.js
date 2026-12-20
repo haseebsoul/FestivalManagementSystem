@@ -11,7 +11,7 @@ import Venue from "../../src/models/Venue.js";
 import Session from "../../src/models/Session.js";
 import Attendance from "../../src/models/Attendance.js";
 import IdempotencyKey from "../../src/models/IdempotencyKey.js";
-import { openEventAttendance, markEntryAttendance, finalizeEntryAttendance } from "../../src/services/task3/attendanceService.js";
+import { openEventAttendance, markEntryAttendance, finalizeEntryAttendance, listEventEntriesForAdmin } from "../../src/services/task3/attendanceService.js";
 import { updateVenue } from "../../src/services/task3/schedulingService.js";
 
 let repl, seq = 0, owner, admin, members = [];
@@ -53,7 +53,7 @@ async function mark(f, user, status, version) { return markEntryAttendance({ ent
 describe("Task 3 Phase 4 attendance and qualification", () => {
   it("requires registration close and a scheduled session before opening", async () => {
     const f = await fixture();
-    await Festival.updateOne({ profileId: "P27" }, { $set: { festivalClockAt: CLOSING } });
+    await Festival.updateOne({ profileId: "P27" }, { $set: { festivalClockAt: new Date(CLOSING.getTime() - 60000) } });
     await assert.rejects(open(f), error => error.code === "ATTENDANCE_NOT_OPEN");
     await Session.deleteOne({ _id: f.session._id });
     await Festival.updateOne({ profileId: "P27" }, { $set: { festivalClockAt: AFTER_CLOSE } });
@@ -120,5 +120,15 @@ describe("Task 3 Phase 4 attendance and qualification", () => {
     assert.equal(finalized.attendance.qualified, null);
     assert.equal(Object.hasOwn(finalized.attendance, "score"), false);
     await assert.rejects(mark(f, f.selected[0], "absent", 2), error => error.code === "ATTENDANCE_FINALIZED");
+  });
+  it("lists active event entries for admin attendance and withdrawal operations", async () => {
+    const f = await fixture();
+    const result = await listEventEntriesForAdmin({ eventId: f.event._id });
+    assert.equal(result.event.code, f.event.code);
+    assert.equal(result.entries.length, 1);
+    assert.equal(result.entries[0].id, f.entry._id.toString());
+    assert.equal(result.entries[0].status, "confirmed");
+    assert.equal(result.entries[0].captainName, f.selected[0].name);
+    await assert.rejects(listEventEntriesForAdmin({ eventId: new mongoose.Types.ObjectId() }), error => error.code === "NOT_FOUND");
   });
 });

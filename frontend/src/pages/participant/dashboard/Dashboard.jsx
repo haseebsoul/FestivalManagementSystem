@@ -127,8 +127,8 @@ export default function ParticipantDashboard(){
 
           <section className="fms-participant-conflicts" aria-labelledby="fms-participant-conflicts-title">
             <div><span className="fms-mono">SCHEDULE CHECK</span><h2 id="fms-participant-conflicts-title">Registration conflicts.</h2></div>
-            <StateBanner type="pending-backend" title="Session conflict detection is not available">
-              The participant API returns registration windows, not session start and end times. Those windows cannot be used to determine whether two sessions overlap.
+            <StateBanner type="empty" title="Conflicts are checked for you">
+              When an event is scheduled, the system checks your confirmed entries for overlapping sessions and blocks conflicting registrations and promotions.
             </StateBanner>
           </section>
         </>}

@@ -63,7 +63,7 @@ export default function ManageEventsPage(){
   }
 
   return <DashboardLayout><div className="fms-manage-events-page">
-    <header className="fms-workspace-heading fms-manage-events-heading"><div><span className="fms-mono">ORGANIZER / EVENT PORTFOLIO</span><h1>Manage your events.</h1><p>Maintain event details, registration windows and publication state.</p></div><Button variant="primary" icon="plus" onClick={createEvent}>New event</Button></header>
+    <header className="fms-workspace-heading fms-manage-events-heading"><div><span className="fms-mono">ORGANIZER / EVENT PORTFOLIO</span><h1>Manage your events.</h1><p>Maintain event details, registration windows and publication state.</p></div>{!editorOpen&&<Button variant="primary" icon="plus" onClick={createEvent}>New event</Button>}</header>
     {!loading&&!error&&openWorkshops>=2&&<WarningCallout title="Two Workshop windows are currently open">Any new Workshop publication is checked against the existing published registration windows.</WarningCallout>}
     {actionError&&<div className="fms-manage-events-alert" role="alert"><Icon name="warning" size={16}/>{actionError}</div>}
     {notice&&<div className="fms-manage-events-notice" role="status"><Icon name="check" size={16}/>{notice}</div>}
@@ -87,17 +87,17 @@ export default function ManageEventsPage(){
           return <article className="fms-manage-event-row" key={id}>
             <div className="fms-manage-event-row__identity"><span className="fms-mono">{event.code||"EVENT"}</span><strong>{event.title||"Untitled event"}</strong><small>{event.format||"Format unavailable"} · {event.fee===0?"Free":"PKR "+(event.fee??"—")} · Capacity {event.capacity??"—"}</small></div>
             <div className="fms-manage-event-row__window"><PktTime start={event.openingAt} end={event.closingAt}/></div>
-            <div className="fms-manage-event-row__status"><StatusBadge status={event.publicationStatus||"Unknown"}/><StatusBadge status={event.state||"Unknown"}/></div>
-            <div className="fms-manage-event-row__registrations fms-mono">{event.registrationCount??"—"}</div>
+            <div className="fms-manage-event-row__status"><StatusBadge status={published?(event.state||"Published"):(event.publicationStatus||"Unknown")}/></div>
+            <div className="fms-manage-event-row__registrations fms-mono">{event.registrationCount==null?"":event.registrationCount+" registered"}</div>
             <div className="fms-manage-event-row__actions"><Button variant="outline" size="sm" disabled={editorLoading} onClick={()=>editEvent(event)}>Edit</Button>
               <Button as={Link} to={"/organizer/events/"+encodeURIComponent(event.code)+"/entries"} variant="outline" size="sm">Entries</Button>
               {published?<Button variant="ghost" size="sm" disabled={cannotUnpublish||Boolean(busyId&&busyId!==String(id))} loading={busyId===String(id)} onClick={()=>publication(event,"unpublish")}>Unpublish</Button>
               :<Button variant="secondary" size="sm" disabled={blocked||Boolean(busyId)} loading={busyId===String(id)} onClick={()=>publication(event,"publish")}>Publish</Button>}</div>
             {blocked&&<div className="fms-manage-event-row__warning"><WarningCallout title="Workshop overlap limit reached">This registration window overlaps {overlaps} published Workshop windows. Adjust the draft or unpublish an existing Workshop before its opening time.</WarningCallout></div>}
-            {cannotUnpublish&&<small className="fms-manage-event-row__locked-note">Unpublishing is unavailable after registration opens.</small>}
           </article>;
         })}
       </div>}
+      {!loading&&!error&&filtered.some(event=>event.publicationStatus==="Published"&&event.state!=="Upcoming")&&<small className="fms-manage-event-row__locked-note">Note: unpublishing is unavailable after registration opens.</small>}
     </section>
   </div></DashboardLayout>;
 }

@@ -34,6 +34,6 @@ export async function publish(req, res, next) {
   } catch (error) { next(error); }
 }
 export async function publicResults(req, res, next) {
-  try { res.json({ success: true, data: await getPublicResults(req.params.eventCode) }); }
+  try { res.json({ success: true, data: await getPublicResults(req.params.eventCode, req.query.version) }); }
   catch (error) { next(error); }
 }

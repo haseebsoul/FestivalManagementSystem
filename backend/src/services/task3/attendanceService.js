@@ -7,6 +7,7 @@ import Attendance from "../../models/Attendance.js";
 import { withTransaction } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { runIdempotent } from "./idempotencyService.js";
+import { appendAuditLog } from "./auditService.js";
 
 function httpError(message, statusCode = 400, code = "INVALID_INPUT", details = null) {
   const error = new Error(message);
@@ -37,13 +38,14 @@ export async function openEventAttendance({ eventId, actor, idempotencyKey }) {
     request: { eventId: String(eventId) },
     execute: async () => {
       const event = await Event.findById(eventId).session(session);
-      if (!event || event.publicationStatus !== "Published") throw httpError("Published event not found.", 404, "NOT_FOUND");
+      if (!event || event.publicationStatus !== "Published" || event.cancelledAt) throw httpError("Published event not found.", 404, "NOT_FOUND");
       assertOwner(event, actor);
       const clock = await getFestivalNow(session);
-      if (clock <= event.closingAt) throw httpError("Attendance opens only after registration closes.", 409, "ATTENDANCE_NOT_OPEN");
+      if (clock < event.closingAt) throw httpError("Attendance opens only after registration closes.", 409, "ATTENDANCE_NOT_OPEN");
       const scheduled = await Session.findOne({ eventId }).populate({ path: "venueId", select: "name location capacity" }).session(session);
       if (!scheduled || !scheduled.venueId) throw httpError("A scheduled venue and session are required before attendance can open.", 409, "SESSION_NOT_FOUND");
-      if (!event.attendanceOpenedAt) {
+      const firstOpen = !event.attendanceOpenedAt;
+      if (firstOpen) {
         event.attendanceOpenedAt = clock;
         event.attendanceOpenedBy = actor._id;
         await event.save({ session });
@@ -84,6 +86,13 @@ export async function openEventAttendance({ eventId, actor, idempotencyKey }) {
         }
         records.push(serialize(attendance));
       }
+      if (firstOpen || created > 0) await appendAuditLog({
+        actorType: "user", actorId: actor._id, action: "attendance.opened",
+        resourceType: "Event", resourceId: event._id,
+        before: { attendanceOpenedAt: firstOpen ? null : event.attendanceOpenedAt },
+        after: { attendanceOpenedAt: event.attendanceOpenedAt, recordsCreated: created, recordCount: records.length },
+        metadata: { eventId: String(event._id), eventCode: event.code }, session
+      });
       return { eventId: String(event._id), lockedAt: clock, created, records };
     }
   }));
@@ -121,9 +130,17 @@ export async function markEntryAttendance({ entryId, actor, participantId, statu
       const updated = await Attendance.findOneAndUpdate(
         { _id: attendance._id, status: "open", version: expectedVersion },
         { $set: { "attendanceMarks.$[member].status": status }, $inc: { version: 1 } },
-        { new: true, session, arrayFilters: [{ "member.participantId": participantId }] }
+        { returnDocument: "after", session, arrayFilters: [{ "member.participantId": participantId }] }
       );
       if (!updated) throw httpError("Attendance changed. Reload before marking again.", 409, "STALE_VERSION");
+      const beforeMark = attendance.attendanceMarks.find(mark => String(mark.participantId) === String(participantId));
+      await appendAuditLog({
+        actorType: "user", actorId: actor._id, action: "attendance.marked",
+        resourceType: "Attendance", resourceId: updated._id,
+        before: { participantId: String(participantId), status: beforeMark?.status || "unmarked" },
+        after: { participantId: String(participantId), status },
+        metadata: { eventId: String(attendance.eventId), entryId: String(entryId) }, session
+      });
       return { attendance: updated.toObject() };
     }
   }));
@@ -174,9 +191,16 @@ export async function finalizeEntryAttendance({ entryId, actor, expectedVersion,
       const updated = await Attendance.findOneAndUpdate(
         { _id: attendance._id, status: "open", version: expectedVersion },
         { $set: { status: "finalized", finalizedAt: clock, finalizedBy: actor._id, presentCount, requiredPresentCount, qualified, qualificationReason }, $inc: { version: 1 } },
-        { new: true, session }
+        { returnDocument: "after", session }
       );
       if (!updated) throw httpError("Attendance changed. Reload before finalizing.", 409, "STALE_VERSION");
+      await appendAuditLog({
+        actorType: "user", actorId: actor._id, action: "attendance.finalized",
+        resourceType: "Attendance", resourceId: updated._id,
+        before: { status: "open" },
+        after: { status: "finalized", presentCount, requiredPresentCount, qualified, qualificationReason },
+        metadata: { eventId: String(attendance.eventId), entryId: String(entryId) }, session
+      });
       return { attendance: updated.toObject() };
     }
   }));
@@ -194,4 +218,27 @@ export async function getEntryAttendance({ entryId, actor }) {
   if (actor.role === "organizer" && String(event.organizerId) !== String(actor._id)) throw httpError("You do not own this event.", 403, "FORBIDDEN");
   if (!["participant", "organizer", "admin"].includes(actor.role)) throw httpError("You cannot view this attendance record.", 403, "FORBIDDEN");
   return attendance;
+}
+
+export async function listEventEntriesForAdmin({ eventId }) {
+  requireId(eventId, "event identifier");
+  const event = await Event.findById(eventId).select("code title format publicationStatus cancelledAt").lean();
+  if (!event) throw httpError("Event not found.", 404, "NOT_FOUND");
+  const entries = await Entry.find({ eventId, active: true })
+    .select("eventCode format status sequence submittedAt confirmedAt originalCaptainSnapshot originalRoster")
+    .sort({ status: 1, sequence: 1 })
+    .lean();
+  return {
+    event: { id: String(event._id), code: event.code, title: event.title, format: event.format, cancelledAt: event.cancelledAt || null },
+    entries: entries.map(entry => ({
+      id: String(entry._id),
+      _id: String(entry._id),
+      eventCode: entry.eventCode,
+      format: entry.format,
+      status: entry.status,
+      sequence: entry.sequence,
+      captainName: entry.originalCaptainSnapshot?.name || null,
+      rosterNames: (entry.originalRoster || []).map(member => member.name)
+    }))
+  };
 }

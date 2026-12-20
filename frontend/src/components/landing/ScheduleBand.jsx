@@ -89,7 +89,7 @@ export default function ScheduleBand() {
     <section id="schedule" className="fms-schedule-band" aria-labelledby="fms-schedule-title">
       <div className="fms-container">
         <div className="fms-schedule-band__header">
-          <Reveal><SectionHeader eyebrow="04 / SCHEDULE" title="THREE DAYS. ONE RAIL." description="The P27 festival spans three consecutive calendar days. Session-level timetable data is not included in the current API."/></Reveal>
+          <Reveal><SectionHeader eyebrow="04 / SCHEDULE" title="THREE DAYS. ONE RAIL." description="The P27 festival spans three consecutive calendar days. See the published session program for venues and times."/></Reveal>
           <div className="fms-schedule-band__controls">
             <button type="button" onClick={() => moveRail(-1)} aria-label="Scroll festival dates left"><Icon name="arrow" size={18}/></button>
             <button type="button" onClick={() => moveRail(1)} aria-label="Scroll festival dates right"><Icon name="arrow" size={18}/></button>
@@ -112,7 +112,7 @@ export default function ScheduleBand() {
                 <h3>Festival day {String(day.number).padStart(2, "0")}</h3>
                 <div className="fms-schedule-day__empty">
                   <Icon name="calendar" size={18}/>
-                  <p>Session timetable not supplied by the current service.</p>
+                  <p><a href="/program">View the session program</a> for venues and times.</p>
                 </div>
               </article>
             );

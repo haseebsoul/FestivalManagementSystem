@@ -3,6 +3,7 @@ import Event from "../models/Event.js";
 import User from "../models/User.js";
 import Festival from "../models/Festival.js";
 import { parsePakistanDateTime } from "../utils/pakistanTime.js";
+import { allocatedVenueCapacity, requiredVenueSeats } from "./task3/venueCapacityService.js";
 
 function httpError(message, statusCode = 400) {
   const error = new Error(message);
@@ -13,6 +14,7 @@ function httpError(message, statusCode = 400) {
 const EDITABLE_FIELDS = [
   "title",
   "description",
+  "imageUrl",
   "format",
   "capacity",
   "fee",
@@ -35,6 +37,14 @@ function normalizeEventInput(data, partial = false) {
     if (!result.description || result.description.length > 5000) {
       throw httpError("Description must contain 1 to 5000 characters.", 422);
     }
+  }
+
+  if (Object.hasOwn(data, "imageUrl")) {
+    const raw = data.imageUrl === null ? "" : String(data.imageUrl || "").trim();
+    if (raw && (raw.length > 2048 || !(/^https:\/\/[^\s]+$/i.test(raw) || /^\/(?!\/)[^\s]*$/.test(raw)))) {
+      throw httpError("Event image must be an https URL or a site-relative path.", 422);
+    }
+    result.imageUrl = raw || null;
   }
 
   if (!partial || Object.hasOwn(data, "format")) {
@@ -102,6 +112,7 @@ function serializeEvent(event, festivalClock) {
     code: event.code,
     title: event.title,
     description: event.description,
+    imageUrl: event.imageUrl || null,
     format: event.format,
     capacity: event.capacity,
     fee: event.fee,
@@ -109,10 +120,13 @@ function serializeEvent(event, festivalClock) {
     closingAt: event.closingAt,
     organizerId: event.organizerId,
     publicationStatus: event.publicationStatus,
-    state:
-      event.publicationStatus === "Published"
+    state: event.cancelledAt
+      ? "Cancelled"
+      : event.publicationStatus === "Published"
         ? getEventState(event, festivalClock)
         : "Draft",
+    cancelledAt: event.cancelledAt || null,
+    cancellationReason: event.cancellationReason || null,
     publishedAt: event.publishedAt,
     createdAt: event.createdAt,
     updatedAt: event.updatedAt
@@ -300,6 +314,9 @@ export async function updateEvent(eventId, organizerId, data) {
       if (!event) {
         throw httpError("Event not found or you do not own it.", 404);
       }
+      if (event.cancelledAt) {
+        throw httpError("A cancelled event cannot be edited.", 409);
+      }
 
       const festival = await getConfiguredFestival(session);
       const now = festival.festivalClockAt;
@@ -308,7 +325,7 @@ export async function updateEvent(eventId, organizerId, data) {
         event.publicationStatus === "Published" &&
         now >= event.openingAt
       ) {
-        assertAllowedFields(data, ["title", "description"]);
+        assertAllowedFields(data, ["title", "description", "imageUrl"]);
 
         if (Object.hasOwn(data, "title")) {
           event.title = String(data.title || "").trim();
@@ -316,6 +333,14 @@ export async function updateEvent(eventId, organizerId, data) {
 
         if (Object.hasOwn(data, "description")) {
           event.description = String(data.description || "").trim();
+        }
+
+        if (Object.hasOwn(data, "imageUrl")) {
+          const raw = data.imageUrl === null ? "" : String(data.imageUrl || "").trim();
+          if (raw && (raw.length > 2048 || !(/^https:\/\/[^\s]+$/i.test(raw) || /^\/(?!\/)[^\s]*$/.test(raw)))) {
+            throw httpError("Event image must be an https URL or a site-relative path.", 422);
+          }
+          event.imageUrl = raw || null;
         }
 
         if (!event.title || event.title.length > 150) {
@@ -354,6 +379,15 @@ export async function updateEvent(eventId, organizerId, data) {
         }
       }
 
+      const venueCapacity = await allocatedVenueCapacity(event._id, session);
+      if (venueCapacity !== null
+        && await requiredVenueSeats(event, session) > venueCapacity) {
+        throw httpError(
+          "This change would exceed the allocated venue capacity. Move the event to a larger venue first.",
+          409
+        );
+      }
+
       await event.save({ session });
       savedEvent = event;
     });
@@ -384,6 +418,9 @@ export async function publishEvent(eventId, organizerId) {
         throw httpError("Event not found or you do not own it.", 404);
       }
 
+      if (event.cancelledAt) {
+        throw httpError("A cancelled event cannot be published again.", 409);
+      }
       if (event.publicationStatus === "Published") {
         throw httpError("This event is already published.", 409);
       }
@@ -411,12 +448,12 @@ export async function publishEvent(eventId, organizerId) {
       }
 
       event.publicationStatus = "Published";
-      event.publishedAt = new Date();
+      event.publishedAt = festival.festivalClockAt;
 
       await event.save({ session });
 
       if (!festival.datesLockedAt) {
-        festival.datesLockedAt = new Date();
+        festival.datesLockedAt = festival.festivalClockAt;
         await festival.save({ session });
       }
 
@@ -449,6 +486,9 @@ export async function unpublishEvent(eventId, organizerId) {
         throw httpError("Event not found or you do not own it.", 404);
       }
 
+      if (event.cancelledAt) {
+        throw httpError("A cancelled event cannot be unpublished; its public cancellation record is permanent.", 409);
+      }
       if (event.publicationStatus !== "Published") {
         throw httpError("This event is not currently published.", 409);
       }

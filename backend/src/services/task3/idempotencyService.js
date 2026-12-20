@@ -14,7 +14,7 @@ export function hashIdempotencyRequest(value) {
 
 export function validateClientKey(value) {
   const key = String(value || "").trim();
-  if (!key || key.length > 128) throw httpError("A valid Idempotency-Key header is required.", 422, "INVALID_INPUT");
+  if (!key || key.length > 128 || /\s/.test(key)) throw httpError("A valid Idempotency-Key header is required.", 422, "IDEMPOTENCY_KEY_REQUIRED");
   return key;
 }
 

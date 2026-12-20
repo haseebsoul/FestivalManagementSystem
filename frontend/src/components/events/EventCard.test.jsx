@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import EventCard from "./EventCard";
 
@@ -47,5 +47,18 @@ describe("EventCard public availability", () => {
     );
 
     expect(screen.queryByLabelText("Public event availability")).toBeNull();
+  });
+
+  it("shows the event poster image and falls back to a generic cover on error", () => {
+    render(
+      <MemoryRouter>
+        <EventCard event={{ ...event, imageUrl: "/events/hackathon.svg" }}/>
+      </MemoryRouter>
+    );
+    const img = screen.getByAltText("Public Availability Workshop poster");
+    expect(img.getAttribute("src")).toBe("/events/hackathon.svg");
+    expect(img.getAttribute("loading")).toBe("lazy");
+    fireEvent.error(img);
+    expect(img.getAttribute("src")).not.toBe("/events/hackathon.svg");
   });
 });

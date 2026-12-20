@@ -16,5 +16,8 @@ export const publishOrganizerResults = (eventId, idempotencyKey) =>
   apiRequest("/task3/evaluations/events/" + encodeURIComponent(eventId) + "/publish", {
     method: "POST", body: {}, headers: { "Idempotency-Key": idempotencyKey }
   });
-export const getPublicCompetitionResults = (eventCode, options = {}) =>
-  apiRequest("/task3/evaluations/public/" + encodeURIComponent(eventCode), options);
+export const getPublicCompetitionResults = (eventCode, options = {}) => {
+  const { version, ...rest } = options;
+  const query = version ? "?version=" + encodeURIComponent(version) : "";
+  return apiRequest("/task3/evaluations/public/" + encodeURIComponent(eventCode) + query, rest);
+};

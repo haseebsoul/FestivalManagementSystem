@@ -30,7 +30,9 @@ const VenuesPage = lazy(() => import("./pages/admin/venues/VenuesPage"));
 const AdminTask3Page = lazy(() => import("./pages/admin/task3/AdminTask3Page"));
 const ProgramSchedule = lazy(() => import("./pages/organizer/program/ProgramSchedule"));
 const OrganizerResultsPage = lazy(() => import("./pages/organizer/results/OrganizerResultsPage"));
+const JudgeAssignmentsPage = lazy(() => import("./pages/organizer/judges/JudgeAssignmentsPage"));
 const PublicResultsPage = lazy(() => import("./pages/public/results/PublicResultsPage"));
+const PublicProgramPage = lazy(() => import("./pages/public/program/PublicProgramPage"));
 const Judge = lazy(() => import("./pages/judge/Judge"));
 
 function RouteLoading() {
@@ -68,6 +70,7 @@ export default function App() {
             <Route path="/events" element={<EventsPage/>}/>
             <Route path="/events/:code" element={<EventDetailsPage/>}/>
             <Route path="/results/:eventCode" element={<PublicResultsPage/>}/>
+            <Route path="/program" element={<PublicProgramPage/>}/>
             <Route path="/login" element={<LoginPage/>}/>
             <Route path="/register" element={<RegistrationPage/>}/>
 
@@ -89,6 +92,7 @@ export default function App() {
               <Route path="/organizer/events" element={<ManageEventsPage/>}/>
               <Route path="/organizer/program" element={<ProgramSchedule/>}/>
               <Route path="/organizer/results" element={<OrganizerResultsPage/>}/>
+              <Route path="/organizer/judges" element={<JudgeAssignmentsPage/>}/>
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["admin"]}/>}>
@@ -97,9 +101,13 @@ export default function App() {
               <Route path="/admin/users" element={<AdminUsers/>}/>
               <Route path="/admin/venues" element={<VenuesPage/>}/>
              <Route path="/admin/payments" element={<AdminTask3Page/>}/>
+             <Route path="/admin/refunds" element={<AdminTask3Page/>}/>
+             <Route path="/admin/judges" element={<AdminTask3Page/>}/>
              <Route path="/admin/cancellations" element={<AdminTask3Page/>}/>
              <Route path="/admin/appeals" element={<AdminTask3Page/>}/>
              <Route path="/admin/reports" element={<AdminTask3Page/>}/>
+             <Route path="/admin/attendance" element={<AdminTask3Page/>}/>
+             <Route path="/admin/withdrawals" element={<AdminTask3Page/>}/>
              <Route path="/admin/audit" element={<AdminTask3Page/>}/>
             </Route>
 

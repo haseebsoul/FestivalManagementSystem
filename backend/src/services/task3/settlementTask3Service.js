@@ -6,8 +6,9 @@ import Entry from "../../models/Entry.js";
 import { withTransaction } from "../task2/transactionService.js";
 import { getFestivalNow } from "../task2/clockProcessor.js";
 import { settleWaitingClaims } from "../task2/settlementService.js";
-import { ensureInvoiceForConfirmedEntry, roundHalfUpRatioPaisa } from "./billingService.js";
+import { ensureInvoiceForConfirmedEntry, voluntaryRefundEntitlementPaisa } from "./billingService.js";
 import { runIdempotent } from "./idempotencyService.js";
+import { appendAuditLog } from "./auditService.js";
 
 function httpError(message, statusCode = 400, code = "INVALID_INPUT", details = null) {
   const error = new Error(message);
@@ -34,7 +35,7 @@ export async function settleEntryWithdrawal({ entryId, withdrawalType, session, 
     { $group: { _id: null, total: { $sum: "$amountPaisa" } } }
   ]).session(session);
   const verifiedPaisa = verified[0]?.total || 0;
-  const entitlementPaisa = withdrawalType === "voluntary" ? roundHalfUpRatioPaisa(verifiedPaisa, 90, 100) : verifiedPaisa;
+  const entitlementPaisa = withdrawalType === "voluntary" ? voluntaryRefundEntitlementPaisa(verifiedPaisa) : verifiedPaisa;
   const clock = await getFestivalNow(session);
 
   const updatedInvoice = await Invoice.findOneAndUpdate(
@@ -44,7 +45,7 @@ export async function settleEntryWithdrawal({ entryId, withdrawalType, session, 
       refundedPaisa: 0, withdrawalType, withdrawnAt: clock,
       voidReason: reason ? String(reason).trim().slice(0, 1000) : null
     }, $inc: { version: 1 } },
-    { new: true, session, runValidators: true }
+    { returnDocument: "after", session, runValidators: true }
   );
   if (!updatedInvoice) throw httpError("Invoice changed during withdrawal settlement.", 409, "STALE_VERSION");
 
@@ -103,10 +104,42 @@ export async function createRefundInstallment({ entryId, adminId, amountPaisa, t
       const updatedInvoice = await Invoice.findOneAndUpdate(
         { _id: invoice._id, version: expectedInvoiceVersion, status: "void" },
         { $set: { refundedPaisa: refunded + amountPaisa }, $inc: { version: 1 } },
-        { new: true, session, runValidators: true }
+        { returnDocument: "after", session, runValidators: true }
       );
       if (!updatedInvoice) throw httpError("The refund balance changed. Reload the statement.", 409, "STALE_VERSION");
+      await appendAuditLog({
+        actorType: "user", actorId: adminId, action: "refund.installment_recorded",
+        resourceType: "RefundInstallment", resourceId: installment._id,
+        before: { remainingRefundPaisa: remaining },
+        after: { entryId: String(entryId), amountPaisa, transactionId: transaction, remainingRefundPaisa: remaining - amountPaisa },
+        metadata: { eventId: String(invoice.eventId), entryId: String(entryId) }, session
+      });
       return { installment: installment.toObject(), remainingRefundPaisa: remaining - amountPaisa, invoiceVersion: updatedInvoice.version };
     }
   }));
+}
+
+export async function listRefundDueInvoices() {
+  const invoices = await Invoice.find({
+    status: "void",
+    refundEntitlementPaisa: { $gt: 0 }
+  }).sort({ withdrawnAt: 1, _id: 1 })
+    .populate({ path: "entryId", select: "eventCode format originalCaptainSnapshot status" })
+    .populate({ path: "eventId", select: "code title" })
+    .lean();
+  if (!invoices.length) return [];
+  // Remaining balance comes from the installment ledger, not the
+  // denormalized refundedPaisa counter, so drift cannot hide a balance.
+  const paid = await RefundInstallment.aggregate([
+    { $match: { invoiceId: { $in: invoices.map(invoice => invoice._id) } } },
+    { $group: { _id: "$invoiceId", total: { $sum: "$amountPaisa" } } }
+  ]);
+  const paidByInvoice = new Map(paid.map(row => [String(row._id), row.total]));
+  return invoices
+    .map(invoice => ({
+      ...invoice,
+      refundedPaisa: paidByInvoice.get(String(invoice._id)) || 0,
+      remainingRefundPaisa: invoice.refundEntitlementPaisa - (paidByInvoice.get(String(invoice._id)) || 0)
+    }))
+    .filter(invoice => invoice.remainingRefundPaisa > 0);
 }

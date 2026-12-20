@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" role="img" aria-label="MOBILE APP DEV poster">
+<rect width="1280" height="800" fill="#0B3B30"/>
+<circle cx="1180" cy="60" r="300" fill="#2E7D6B" opacity=".22"/>
+<circle cx="60" cy="780" r="260" fill="#2E7D6B" opacity=".16"/>
+<path d="M0 700 C 260 620, 420 760, 700 690 S 1120 610, 1280 680 L1280 800 L0 800 Z" fill="#E8734E" opacity=".9"/>
+<rect x="850" y="110" width="280" height="580" rx="44" fill="#F3EFE3"/><rect x="880" y="170" width="220" height="420" rx="20" fill="#0B3B30"/><circle cx="990" cy="640" r="22" fill="#2E7D6B"/><rect x="920" y="220" width="140" height="26" rx="13" fill="#2E7D6B"/><rect x="920" y="280" width="180" height="18" rx="9" fill="#F3EFE3" opacity=".8"/><rect x="920" y="320" width="150" height="18" rx="9" fill="#F3EFE3" opacity=".55"/><path d="M950 430 L900 490 L950 550 M1030 430 L1080 490 L1030 550" fill="none" stroke="#2E7D6B" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="72" y="120" font-family="Courier New, monospace" font-size="34" letter-spacing="6" fill="#2E7D6B">P27 / MOBDEV</text>
+<text x="72" y="330" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="-2" fill="#F3EFE3">MOBILE APP</text><text x="72" y="448" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="-2" fill="#F3EFE3">DEV</text>
+<rect x="72" y="590" width="250" height="58" rx="29" fill="#F3EFE3"/>
+<text x="100" y="630" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" letter-spacing="3" fill="#0B3B30">WORKSHOP</text>
+<text x="72" y="742" font-family="Courier New, monospace" font-size="28" letter-spacing="4" fill="#0B3B30">UNIVERSITY TECHNOLOGY FESTIVAL</text>
+</svg>

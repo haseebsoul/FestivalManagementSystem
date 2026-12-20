@@ -26,9 +26,9 @@ const Button = forwardRef(function Button({
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <span className="fms-button__spinner" aria-hidden="true" /> : icon ? <Icon name={icon} /> : null}
+      {loading ? <span className="fms-button__spinner" aria-hidden="true" /> : icon ? (typeof icon === "string" ? <Icon name={icon} /> : icon) : null}
       <span>{children}</span>
-      {!loading && iconAfter ? <Icon name={iconAfter} /> : null}
+      {!loading && iconAfter ? (typeof iconAfter === "string" ? <Icon name={iconAfter} /> : iconAfter) : null}
     </Tag>
   );
 });
