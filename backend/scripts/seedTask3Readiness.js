@@ -162,6 +162,19 @@ export async function applyPlan(plan) {
   for (const venue of plan.venues) {
     const existing = await Venue.findOne({ $or: [{ code: venue.code }, { name: venue.name }] }).lean();
     if (existing) {
+      // Fix a venue created under a wrong code (same name) in place instead
+      // of creating a duplicate, so sessions can find it by its seed code.
+      if (existing.code !== venue.code && existing.name === venue.name) {
+        const codeTaken = await Venue.findOne({ code: venue.code }).lean();
+        if (!codeTaken) {
+          await Venue.updateOne(
+            { _id: existing._id },
+            { $set: { code: venue.code, capacity: Math.max(existing.capacity || 0, venue.capacity), active: true } }
+          );
+          console.log(`Venue ${venue.code}: renamed existing venue ${existing.code} / ${existing.name} to code ${venue.code}.`);
+          continue;
+        }
+      }
       console.log(`Venue ${venue.code}: already exists (${existing.code} / ${existing.name}), left unchanged.`);
       continue;
     }
