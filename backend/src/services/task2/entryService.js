@@ -31,7 +31,7 @@ async function getClock(session) {
 }
 
 function assertOpen(event, clock) {
-  if (!event || event.publicationStatus !== "Published") throw httpError("Published event not found.", 404);
+  if (!event || event.publicationStatus !== "Published" || event.cancelledAt) throw httpError("Published event not found or the event has been cancelled.", 404);
   if (clock < event.openingAt || clock >= event.closingAt) throw httpError("Registration is not open for this event.", 409);
 }
 
@@ -126,7 +126,7 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
       }
 
       const clock = await getClock(session);
-      const event = await Event.findOne({ code, publicationStatus: "Published" }).session(session);
+      const event = await Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).session(session);
       assertOpen(event, clock);
 
       let team = null;
@@ -235,7 +235,7 @@ export async function getParticipantAvailability(participantId, eventCode) {
   const code = String(eventCode || "").trim().toUpperCase();
   const [festival, event] = await Promise.all([
     Festival.findOne({ profileId: "P27" }).lean(),
-    Event.findOne({ code, publicationStatus: "Published" }).lean()
+    Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).lean()
   ]);
   if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Published event not found.", 404);
@@ -268,7 +268,7 @@ export async function getParticipantEventAvailability(participantId, eventCode) 
   const code = String(eventCode || "").trim().toUpperCase();
   const [festival, event] = await Promise.all([
     Festival.findOne({ profileId: "P27" }).lean(),
-    Event.findOne({ code, publicationStatus: "Published" }).lean()
+    Event.findOne({ code, publicationStatus: "Published", cancelledAt: null }).lean()
   ]);
   if (!festival) throw httpError("Festival has not been configured.", 503);
   if (!event) throw httpError("Published event not found.", 404);

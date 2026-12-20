@@ -35,6 +35,7 @@ export async function settleWaitingClaims(session, festivalClockAt) {
   const clock = new Date(festivalClockAt);
   const events = await Event.find({
     publicationStatus: "Published",
+    cancelledAt: null,
     openingAt: { $lte: clock },
     closingAt: { $gt: clock }
   }).session(session);

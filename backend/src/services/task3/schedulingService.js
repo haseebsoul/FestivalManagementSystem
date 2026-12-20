@@ -10,6 +10,7 @@ import { withTransaction } from "../task2/transactionService.js";
 import { createTask2Notice } from "../task2/notificationService.js";
 import { settleOpenEventsAfterScheduleChange } from "./settlementTask3Service.js";
 import Attendance from "../../models/Attendance.js";
+import JudgeAssignment from "../../models/JudgeAssignment.js";
 
 function httpError(message, statusCode = 400, code = null, details = null) {
   const error = new Error(message);
@@ -164,6 +165,22 @@ function assertVenueHours(startsAt, endsAt) {
     throw httpError("Sessions must start and end between 09:00 and 18:00 PKT on the same festival day.", 422, "OUTSIDE_VENUE_HOURS");
   }
 }
+async function assertNoJudgeOverlap(event, startsAt, endsAt, session) {
+  const assignments = await JudgeAssignment.find({ eventId: event._id, status: "active" }).select("judgeId").session(session).lean();
+  const judgeIds = [...new Set(assignments.map(item => String(item.judgeId)))];
+  if (!judgeIds.length) return;
+  const otherSessions = await Session.find({ eventId: { $ne: event._id }, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } }).select("eventId startsAt endsAt").session(session).lean();
+  if (!otherSessions.length) return;
+  const eventIds = [...new Set(otherSessions.map(item => String(item.eventId)))];
+  const conflicting = await JudgeAssignment.find({ eventId: { $in: eventIds }, judgeId: { $in: judgeIds }, status: "active" }).select("judgeId eventId").session(session).lean();
+  if (!conflicting.length) return;
+  const assignment = conflicting[0];
+  const conflictSession = otherSessions.find(item => String(item.eventId) === String(assignment.eventId));
+  throw httpError("An assigned judge is already scheduled during this time.", 409, "JUDGE_TIME_CONFLICT", {
+    judgeId: String(assignment.judgeId), startsAt: conflictSession.startsAt, endsAt: conflictSession.endsAt
+  });
+}
+
 async function assertNoParticipantOverlap(event, startsAt, endsAt, session) {
   const entries = await Entry.find({ eventId: event._id, status: "confirmed" }).select("memberIds").session(session).lean();
   const memberIds = [...new Set(entries.flatMap((entry) => entry.memberIds.map(String)))];
@@ -203,7 +220,8 @@ async function findPublishedOwnedEvent(eventId, organizerId, session) {
   const event = await Event.findOne({
     _id: eventId,
     organizerId,
-    publicationStatus: "Published"
+    publicationStatus: "Published",
+    cancelledAt: null
   }).session(session).lean();
 
   if (!event) {
@@ -354,6 +372,7 @@ async function allocateEvent({
     assertWithinFestivalDates(schedule.startsAt, schedule.endsAt, festival);
     assertVenueHours(schedule.startsAt, schedule.endsAt);
     await assertNoParticipantOverlap(event, schedule.startsAt, schedule.endsAt, session);
+    await assertNoJudgeOverlap(event, schedule.startsAt, schedule.endsAt, session);
 
     const currentSession = await Session.findOne({ eventId }).session(session);
     if (operation === "schedule" && currentSession) {
@@ -362,7 +381,7 @@ async function allocateEvent({
     if (operation === "move" && !currentSession) {
       throw httpError("This event does not have a scheduled session to move.", 404, "SESSION_NOT_FOUND");
     }
-    if (currentSession && await Attendance.exists({ eventId }).session(session)) {
+    if (currentSession && (event.attendanceOpenedAt || await Attendance.exists({ eventId }).session(session))) {
       throw httpError("The event session and roster are locked because attendance has opened.", 409, "ATTENDANCE_LOCKED");
     }
     if (currentSession && currentSession.version !== version) {
@@ -496,9 +515,12 @@ export async function updateVenue(venueId, input, expectedVersion) {
 
   try {
     return await withTransaction(async (session) => {
-      const allocations = await Session.find({ venueId }).populate("eventId", "format capacity").session(session);
+      const allocations = await Session.find({ venueId }).populate("eventId", "format capacity attendanceOpenedAt").session(session);
       for (const allocation of allocations) {
         const event = allocation.eventId;
+        if (event && (event.attendanceOpenedAt || await Attendance.exists({ eventId: event._id }).session(session))) {
+          throw httpError("Venue details are locked because attendance has opened for an allocated event.", 409, "ATTENDANCE_LOCKED");
+        }
         const required = event ? requiredVenueSeats(event) : Number.POSITIVE_INFINITY;
         if (venueData.capacity < required) throw httpError("Venue capacity cannot be reduced below an existing allocation requirement.", 409, "VENUE_CAPACITY_IN_USE");
       }
@@ -612,7 +634,12 @@ export async function getProgram() {
 
   const events = await Event.find({
     publicationStatus: "Published"
-  }).select("code title description format capacity organizerId").sort({ publishedAt: 1, _id: 1 }).lean();
+  }).select("code title description format capacity organizerId cancelledAt cancellationReason").sort({ publishedAt: 1, _id: 1 }).lean();
+  const activeEvents = events.filter(event => !event.cancelledAt);
+  const cancellations = events.filter(event => event.cancelledAt).map(event => ({
+    eventId: String(event._id), code: event.code, title: event.title,
+    cancelledAt: event.cancelledAt, reason: event.cancellationReason
+  }));
 
   const sessions = await Session.find({
     startsAt: { $gte: firstDay, $lt: endDate }
@@ -621,7 +648,7 @@ export async function getProgram() {
     select: "name location capacity"
   }).lean();
 
-  const eventById = new Map(events.map((event) => [String(event._id), event]));
+  const eventById = new Map(activeEvents.map((event) => [String(event._id), event]));
   const scheduledEventIds = new Set();
   const days = [0, 1, 2].map((offset) => {
     const date = new Date(firstDay.getTime() + offset * 24 * 60 * 60 * 1000);
@@ -664,7 +691,7 @@ export async function getProgram() {
     });
   }
 
-  const unscheduled = events
+  const unscheduled = activeEvents
     .filter((event) => !scheduledEventIds.has(String(event._id)))
     .map((event) => ({
       id: String(event._id),
@@ -682,6 +709,7 @@ export async function getProgram() {
       timezone: festival.timezone
     },
     days,
-    unscheduled
+    unscheduled,
+    cancellations
   };
 }

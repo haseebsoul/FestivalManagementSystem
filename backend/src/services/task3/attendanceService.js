@@ -43,6 +43,11 @@ export async function openEventAttendance({ eventId, actor, idempotencyKey }) {
       if (clock < event.closingAt) throw httpError("Attendance opens only after registration closes.", 409, "ATTENDANCE_NOT_OPEN");
       const scheduled = await Session.findOne({ eventId }).populate({ path: "venueId", select: "name location capacity" }).session(session);
       if (!scheduled || !scheduled.venueId) throw httpError("A scheduled venue and session are required before attendance can open.", 409, "SESSION_NOT_FOUND");
+      if (!event.attendanceOpenedAt) {
+        event.attendanceOpenedAt = clock;
+        event.attendanceOpenedBy = actor._id;
+        await event.save({ session });
+      }
       const entries = await Entry.find({ eventId, status: "confirmed", active: true }).sort({ confirmedAt: 1, sequence: 1 }).session(session);
       let created = 0;
       const records = [];

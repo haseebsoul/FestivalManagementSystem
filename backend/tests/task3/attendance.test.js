@@ -12,6 +12,7 @@ import Session from "../../src/models/Session.js";
 import Attendance from "../../src/models/Attendance.js";
 import IdempotencyKey from "../../src/models/IdempotencyKey.js";
 import { openEventAttendance, markEntryAttendance, finalizeEntryAttendance } from "../../src/services/task3/attendanceService.js";
+import { updateVenue } from "../../src/services/task3/schedulingService.js";
 
 let repl, seq = 0, owner, admin, members = [];
 const OPENING = new Date("2027-05-08T02:00:00Z");
@@ -68,6 +69,11 @@ describe("Task 3 Phase 4 attendance and qualification", () => {
     assert.equal(record.rosterSnapshot.length, 4);
     await Session.updateOne({ _id: f.session._id }, { $set: { startsAt: new Date("2027-05-08T09:00:00Z") } });
     assert.equal((await Attendance.findById(record._id)).sessionSnapshot.startsAt.toISOString(), f.session.startsAt.toISOString());
+  });
+  it("locks venue details after attendance opens", async () => {
+    const f = await fixture();
+    await open(f);
+    await assert.rejects(updateVenue(f.venue._id, { code: f.venue.code, name: f.venue.name, location: f.venue.location, capacity: f.venue.capacity, facilities: [] }, f.venue.version), error => error.code === "ATTENDANCE_LOCKED");
   });
   it("requires every roster member to be marked before finalization", async () => {
     const f = await fixture();

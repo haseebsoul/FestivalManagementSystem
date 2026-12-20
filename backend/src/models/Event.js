@@ -39,7 +39,12 @@ const eventSchema = new mongoose.Schema(
       immutable: true
     },
     publicationStatus: { type: String, enum: ["Draft", "Published"], default: "Draft", required: true },
-    publishedAt: { type: Date, default: null }
+    publishedAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
+    cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    cancellationReason: { type: String, trim: true, maxlength: 1000, default: null },
+    attendanceOpenedAt: { type: Date, default: null },
+    attendanceOpenedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null }
   },
   { timestamps: true }
 );
@@ -63,5 +68,6 @@ eventSchema.index({ code: 1 }, { unique: true, name: "unique_event_code" });
 eventSchema.index({ organizerId: 1, title: 1 }, { name: "organizer_event_title" });
 eventSchema.index({ organizerId: 1, code: 1 }, { name: "organizer_event_code" });
 eventSchema.index({ publicationStatus: 1, openingAt: 1, closingAt: 1 }, { name: "published_event_schedule" });
+eventSchema.index({ cancelledAt: 1, publicationStatus: 1 }, { name: "event_cancellation_lookup" });
 
 export default mongoose.models.Event || mongoose.model("Event", eventSchema);
