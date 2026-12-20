@@ -10,8 +10,8 @@ const idempotencyKeySchema = new mongoose.Schema({
 }, { timestamps: true });
 
 idempotencyKeySchema.index(
-  { operationType: 1, scope: 1, actorId: 1, clientKey: 1 },
-  { unique: true, name: "unique_scoped_actor_idempotency_key" }
+  { scope: 1, actorId: 1, clientKey: 1 },
+  { unique: true, name: "unique_scope_actor_client_key" }
 );
 idempotencyKeySchema.index({ createdAt: 1 }, { expireAfterSeconds: 86400, name: "idempotency_key_24h_ttl" });
 

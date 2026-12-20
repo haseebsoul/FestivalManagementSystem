@@ -25,20 +25,23 @@ export async function runIdempotent({
   const key = validateClientKey(clientKey);
   const requestHash = hashIdempotencyRequest(request);
   const identity = { operationType, scope, actorId, clientKey: key };
-  const prior = await IdempotencyKey.findOne(identity).session(session).lean();
+  const prior = await IdempotencyKey.findOne({ scope, actorId, clientKey: key }).session(session).lean();
 
   if (prior) {
-    if (prior.requestHash !== requestHash) {
-      throw httpError("This idempotency key was already used for a different request.", 409, "IDEMPOTENCY_KEY_REUSED");
+    if (prior.operationType !== operationType || prior.requestHash !== requestHash) {
+      throw httpError("This idempotency key was already used for a different request or operation.", 409, "IDEMPOTENCY_KEY_REUSED");
     }
     return { ...prior.response, idempotentReplay: true };
   }
 
   const response = await execute();
-  await IdempotencyKey.create([{
-    ...identity,
-    requestHash,
-    response
-  }], { session });
+  try {
+    await IdempotencyKey.create([{ ...identity, requestHash, response }], { session });
+  } catch (error) {
+    if (error?.code === 11000) {
+      throw httpError("This idempotency key was concurrently used for a different request or operation.", 409, "IDEMPOTENCY_KEY_REUSED");
+    }
+    throw error;
+  }
   return { ...response, idempotentReplay: false };
 }

@@ -7,11 +7,9 @@ async function cancelInvoiceAndPayments(entry,clock,reason,session){
  let invoice=await Invoice.findOne({entryId:entry._id}).session(session);
  if(!invoice&&entry.status==="confirmed"){await ensureInvoiceForConfirmedEntry(entry._id,session);invoice=await Invoice.findOne({entryId:entry._id}).session(session);}
  if(!invoice)return null;
- const [verifiedRows,pendingRows,refundRows]=await Promise.all([
-  Payment.aggregate([{$match:{invoiceId:invoice._id,status:"verified"}},{$group:{_id:null,total:{$sum:"$amountPaisa"}}}]).session(session),
-  Payment.aggregate([{$match:{invoiceId:invoice._id,status:"pending"}},{$group:{_id:null,total:{$sum:"$amountPaisa"}}}]).session(session),
-  RefundInstallment.aggregate([{$match:{invoiceId:invoice._id}},{$group:{_id:null,total:{$sum:"$amountPaisa"}}}]).session(session)
- ]);
+ const verifiedRows=await Payment.aggregate([{$match:{invoiceId:invoice._id,status:"verified"}},{$group:{_id:null,total:{$sum:"$amountPaisa"}}}]).session(session);
+ const pendingRows=await Payment.aggregate([{$match:{invoiceId:invoice._id,status:"pending"}},{$group:{_id:null,total:{$sum:"$amountPaisa"}}}]).session(session);
+ const refundRows=await RefundInstallment.aggregate([{$match:{invoiceId:invoice._id}},{$group:{_id:null,total:{$sum:"$amountPaisa"}}}]).session(session);
  const verified=verifiedRows[0]?.total||0,pendingAmount=pendingRows[0]?.total||0,refunded=refundRows[0]?.total||0;
  const doc=await Invoice.findById(invoice._id).session(session);doc.status="void";doc.settledAt=null;doc.refundEntitlementPaisa=verified;doc.refundedPaisa=refunded;doc.withdrawalType="cancellation";doc.withdrawnAt=clock;doc.voidReason=reason;doc.version+=1;await doc.save({session});
  const pending=await Payment.find({invoiceId:invoice._id,status:"pending"}).session(session);

@@ -12,10 +12,8 @@ function compareText(left, right) {
 }
 
 async function getEventOccupancy(eventId, session) {
-  const [legacyCount, confirmedCount] = await Promise.all([
-    Registration.countDocuments({ eventId }).session(session),
-    Entry.countDocuments({ eventId, status: "confirmed" }).session(session)
-  ]);
+  const legacyCount = await Registration.countDocuments({ eventId }).session(session);
+  const confirmedCount = await Entry.countDocuments({ eventId, status: "confirmed" }).session(session);
   return {
     legacyCount,
     confirmedCount,

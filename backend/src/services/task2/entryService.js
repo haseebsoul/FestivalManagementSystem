@@ -153,10 +153,8 @@ export async function submitEventEntry(participantId, eventCode, body = {}, idem
       const captainSnapshot = roster.find((member) => String(member.participantId) === String(captainId));
       if (!captainSnapshot) throw httpError("Entry captain is not part of the roster.", 422);
 
-      const [legacyDuplicate, activeDuplicate] = await Promise.all([
-        Registration.exists({ eventId: event._id, participantId: { $in: memberIds } }).session(session),
-        Entry.exists({ eventId: event._id, memberIds: { $in: memberIds }, active: true }).session(session)
-      ]);
+      const legacyDuplicate = await Registration.exists({ eventId: event._id, participantId: { $in: memberIds } }).session(session);
+      const activeDuplicate = await Entry.exists({ eventId: event._id, memberIds: { $in: memberIds }, active: true }).session(session);
       if (legacyDuplicate || activeDuplicate) {
         throw httpError("A member already has an active entry for this event.", 409);
       }

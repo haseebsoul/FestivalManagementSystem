@@ -8,7 +8,8 @@ export async function getParticipantConfirmedCount(participantId, session = null
     legacyQuery = legacyQuery.session(session);
     task2Query = task2Query.session(session);
   }
-  const [legacyCount, task2Count] = await Promise.all([legacyQuery, task2Query]);
+  const legacyCount = await legacyQuery;
+  const task2Count = await task2Query;
   return {
     legacyCount,
     task2Count,

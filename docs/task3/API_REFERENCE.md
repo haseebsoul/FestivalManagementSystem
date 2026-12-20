@@ -1,0 +1,53 @@
+# Task 3 API Reference
+
+Base URL: `/api`
+
+All JSON responses use the existing API envelope. Mutating endpoints marked **Required** must receive an `Idempotency-Key` header (1–128 non-whitespace characters). Replaying the same key and request returns the stored response; reusing it for another payload or operation in the same actor/scope returns `409 IDEMPOTENCY_KEY_REUSED`.
+
+| Method | Path | Role | Idempotency-Key | Principal request fields | Principal error codes |
+|---|---|---|---|---|---|
+| GET | `/task3/scheduling/program` | Public | None | — | — |
+| GET | `/task3/scheduling/venues` | Admin, organizer | None | — | `FORBIDDEN` |
+| POST | `/task3/scheduling/venues` | Admin | None | `code, name, location, capacity, facilities` | `INVALID_INPUT, DUPLICATE_VENUE_CODE, DUPLICATE_VENUE_NAME` |
+| PATCH | `/task3/scheduling/venues/:venueId` | Admin | None | Venue fields, `expectedVersion` | `INVALID_INPUT, STALE_VERSION, ATTENDANCE_LOCKED, VENUE_CAPACITY_IN_USE, DUPLICATE_VENUE_CODE, DUPLICATE_VENUE_NAME` |
+| DELETE | `/task3/scheduling/venues/:venueId` | Admin | None | `expectedVersion` | `STALE_VERSION, VENUE_HAS_ALLOCATIONS` |
+| POST | `/task3/scheduling/events/:eventId/session` | Owning organizer | Required | `venueId, startsAt, endsAt, expectedVersion: 0, expectedVenueVersion` | `INVALID_INPUT, INVALID_VERSION, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_KEY_REUSED, EVENT_NOT_FOUND_OR_NOT_OWNED, OUTSIDE_FESTIVAL_DATES, INVALID_TIME_INCREMENT, OUTSIDE_VENUE_HOURS, VENUE_CAPACITY_INSUFFICIENT, VENUE_TIME_CONFLICT, PARTICIPANT_TIME_CONFLICT, JUDGE_TIME_CONFLICT, STALE_VERSION, EVENT_ALREADY_SCHEDULED` |
+| PATCH | `/task3/scheduling/events/:eventId/session` | Owning organizer | Required | `venueId, startsAt, endsAt, expectedVersion, expectedVenueVersion` | `INVALID_INPUT, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_KEY_REUSED, EVENT_NOT_FOUND_OR_NOT_OWNED, OUTSIDE_FESTIVAL_DATES, INVALID_TIME_INCREMENT, OUTSIDE_VENUE_HOURS, VENUE_CAPACITY_INSUFFICIENT, VENUE_TIME_CONFLICT, PARTICIPANT_TIME_CONFLICT, JUDGE_TIME_CONFLICT, STALE_VERSION, SESSION_NOT_FOUND, ATTENDANCE_LOCKED` |
+| GET | `/task3/billing/statements/:entryId` | Submitted participant | None | — | `NOT_FOUND, FORBIDDEN` |
+| POST | `/task3/billing/entries/:entryId/payments` | Entrant or recorded team captain | Required | `amountPaisa, reference` | `INVALID_INPUT, NOT_FOUND, FORBIDDEN, CONFLICT, IDEMPOTENCY_KEY_REUSED` |
+| GET | `/task3/billing/admin/payments/pending` | Admin | None | — | `FORBIDDEN` |
+| POST | `/task3/billing/admin/payments/:paymentId/verify` | Admin | Required | `expectedVersion` | `STALE_VERSION, CONFLICT, IDEMPOTENCY_KEY_REUSED` |
+| POST | `/task3/billing/admin/payments/:paymentId/reject` | Admin | Required | `expectedVersion, rejectionReason` | `INVALID_INPUT, STALE_VERSION, IDEMPOTENCY_KEY_REUSED` |
+| POST | `/task3/billing/admin/invoices/backfill` | Admin | None | — | Existing invoice/model errors |
+| POST | `/task3/settlement/refunds/installments` | Admin | Required | `entryId, amountPaisa, transactionId, expectedInvoiceVersion` | `INVALID_INPUT, CONFLICT, STALE_VERSION, IDEMPOTENCY_KEY_REUSED` |
+| GET | `/task3/attendance/entries/:entryId` | Submitted participant, owning organizer, admin | None | — | `NOT_FOUND, FORBIDDEN` |
+| POST | `/task3/attendance/events/:eventId/open` | Owning organizer, admin | Required | — | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, SESSION_NOT_FOUND, ATTENDANCE_NOT_OPEN, IDEMPOTENCY_KEY_REUSED` |
+| PATCH | `/task3/attendance/entries/:entryId/marks` | Owning organizer, admin | Required | `participantId, status, expectedVersion` | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, ATTENDANCE_NOT_OPEN, ATTENDANCE_FINALIZED, STALE_VERSION` |
+| POST | `/task3/attendance/entries/:entryId/finalize` | Owning organizer, admin | Required | `expectedVersion` | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, ATTENDANCE_INCOMPLETE, STALE_VERSION` |
+| POST | `/task3/judges/admin/events/:eventId/assignments` | Admin | Required | `judgeIds` (exactly three distinct judges) | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, JUDGE_ASSIGNMENTS_LOCKED, JUDGE_TIME_CONFLICT, IDEMPOTENCY_KEY_REUSED` |
+| GET | `/task3/judges/my/assignments` | Judge | None | — | `FORBIDDEN` |
+| GET | `/task3/judges/events/:eventId/eligible-entries` | Assigned judge | None | — | `FORBIDDEN, NOT_FOUND` |
+| POST | `/task3/judges/entries/:entryId/evaluations/submit` | Assigned judge | Required | `scores, expectedRevision` | `INVALID_INPUT, FORBIDDEN, INCOMPLETE_EVALUATION, INVALID_SCORE, ATTENDANCE_NOT_FINALIZED, STALE_VERSION, IDEMPOTENCY_KEY_REUSED` |
+| POST | `/task3/cancellations/:eventId` | Admin | Required | `reason` | `INVALID_INPUT, NOT_FOUND, EVENT_ALREADY_CANCELLED, ATTENDANCE_ALREADY_OPEN, IDEMPOTENCY_KEY_REUSED` |
+| GET | `/task3/evaluations/public/:eventCode` | Public | None | — | `NOT_FOUND, RESULTS_NOT_PUBLISHED` |
+| GET | `/task3/evaluations/my` | Judge | None | — | `INVALID_INPUT, FORBIDDEN` |
+| PUT | `/task3/evaluations/entries/:entryId/draft` | Assigned judge | Required | `scores, expectedRevision` | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, INVALID_SCORE, STALE_VERSION, IDEMPOTENCY_KEY_REUSED` |
+| POST | `/task3/evaluations/entries/:entryId/submit` | Assigned judge | Required | `scores, expectedRevision` | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, INCOMPLETE_EVALUATION, INVALID_SCORE, ATTENDANCE_NOT_FINALIZED, STALE_VERSION, IDEMPOTENCY_KEY_REUSED` |
+| GET | `/task3/evaluations/events/:eventId/preview` | Owning organizer | None | — | `NOT_FOUND, FORBIDDEN, JUDGE_ASSIGNMENT_INCOMPLETE, MISSING_EVALUATIONS, NO_QUALIFIED_TEAMS` |
+| POST | `/task3/evaluations/events/:eventId/publish` | Owning organizer | Required | — | `NOT_FOUND, FORBIDDEN, INVALID_EVENT_FORMAT, JUDGE_ASSIGNMENT_INCOMPLETE, MISSING_EVALUATIONS, NO_QUALIFIED_TEAMS, RESULTS_ALREADY_PUBLISHED, IDEMPOTENCY_KEY_REUSED` |
+| POST | `/task3/events/:eventId/entries/:entryId/appeals` | Recorded team captain | Required | `criterion, challengeReason` | `INVALID_INPUT, FORBIDDEN, NOT_FOUND, RESULTS_NOT_PUBLISHED, TEAM_NOT_RANKED, APPEAL_WINDOW_NOT_OPEN, APPEAL_WINDOW_CLOSED, APPEAL_ALREADY_SUBMITTED, IDEMPOTENCY_KEY_REUSED` |
+| GET | `/task3/admin/appeals` | Admin | None | Optional `status, eventId` | `FORBIDDEN, INVALID_INPUT` |
+| POST | `/task3/admin/appeals/:appealId/refresh` | Admin | Required | — | `NOT_FOUND, RESULTS_NOT_PUBLISHED, FORBIDDEN, IDEMPOTENCY_KEY_REUSED` |
+| POST | `/task3/admin/appeals/:appealId/rule` | Admin | Required | `decision, decisionReason, replacementScore` (score required for acceptance) | `INVALID_INPUT, DECISION_REASON_REQUIRED, INVALID_REPLACEMENT_SCORE, SCORE_UNCHANGED, APPEAL_ALREADY_DECIDED, STALE_PUBLICATION_VERSION, TEAM_NOT_RANKED, IDEMPOTENCY_KEY_REUSED` |
+| GET | `/task3/admin/audit` | Admin | None | Optional `eventId, actorId, resourceType, action, page, limit` | `FORBIDDEN, INVALID_INPUT` |
+| GET | `/task3/admin/reports/financial` | Admin | None | — | `FORBIDDEN` |
+| GET | `/task3/admin/reports/status` | Admin | None | — | `FORBIDDEN` |
+
+## Concurrency and version rules
+
+- Venue, session, payment, invoice, attendance and draft mutations use their documented `expectedVersion` / `expectedRevision` values where applicable.
+- A stale write returns `409 STALE_VERSION`; clients must reload and submit against the new version.
+- Payment and refund amounts are integer paisa. Refund installments cannot exceed the remaining refund entitlement.
+- Scheduling intervals are half-open: adjacent sessions may share a boundary, but overlapping intervals cannot share a venue, participant or judge.
+- The program and published-results endpoints are public. Draft and unpublished judge evaluations are never returned by public endpoints.
+- All festival business-time decisions use the P27 festival clock in `Asia/Karachi`.

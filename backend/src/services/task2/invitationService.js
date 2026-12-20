@@ -118,11 +118,9 @@ export async function createInvitation(senderId, teamId, emailValue) {
       await touchParticipantWrites([senderId, recipient._id], session);
       await touchEventWrites(event._id, session);
 
-      const [legacy, activeEntry, otherTeam] = await Promise.all([
-        Registration.exists({ participantId: recipient._id, eventId: event._id }).session(session),
-        Entry.exists({ eventId: event._id, memberIds: recipient._id, active: true }).session(session),
-        Team.exists({ eventId: event._id, memberIds: recipient._id }).session(session)
-      ]);
+      const legacy = await Registration.exists({ participantId: recipient._id, eventId: event._id }).session(session);
+      const activeEntry = await Entry.exists({ eventId: event._id, memberIds: recipient._id, active: true }).session(session);
+      const otherTeam = await Team.exists({ eventId: event._id, memberIds: recipient._id }).session(session);
       if (legacy || activeEntry || otherTeam) {
         throw httpError("This participant already has a place, active entry or team membership for this Competition.", 409);
       }
@@ -327,11 +325,9 @@ export async function acceptInvitation(recipientId, token) {
     await touchParticipantWrites([...team.memberIds, recipientId], session);
     await touchEventWrites(event._id, session);
 
-    const [legacy, activeEntry, otherTeam] = await Promise.all([
-      Registration.exists({ participantId: recipientId, eventId: event._id }).session(session),
-      Entry.exists({ eventId: event._id, memberIds: recipientId, active: true }).session(session),
-      Team.exists({ eventId: event._id, memberIds: recipientId }).session(session)
-    ]);
+    const legacy = await Registration.exists({ participantId: recipientId, eventId: event._id }).session(session);
+    const activeEntry = await Entry.exists({ eventId: event._id, memberIds: recipientId, active: true }).session(session);
+    const otherTeam = await Team.exists({ eventId: event._id, memberIds: recipientId }).session(session);
     if (legacy || activeEntry || otherTeam) {
       throw httpError("You already have a place, active entry or team membership for this Competition.", 409);
     }
