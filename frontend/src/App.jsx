@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import AppErrorBoundary from "./components/ui/AppErrorBoundary";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -26,6 +27,7 @@ const AdminDashboard = lazy(() => import("./pages/admin/dashboard/AdminDashboard
 const AdminFestival = lazy(() => import("./pages/admin/festival/AdminFestival"));
 const AdminUsers = lazy(() => import("./pages/admin/users/AdminUsers"));
 const VenuesPage = lazy(() => import("./pages/admin/venues/VenuesPage"));
+const AdminTask3Page = lazy(() => import("./pages/admin/task3/AdminTask3Page"));
 const ProgramSchedule = lazy(() => import("./pages/organizer/program/ProgramSchedule"));
 const OrganizerResultsPage = lazy(() => import("./pages/organizer/results/OrganizerResultsPage"));
 const PublicResultsPage = lazy(() => import("./pages/public/results/PublicResultsPage"));
@@ -56,6 +58,7 @@ function InvitationAccessRoute() {
 export default function App() {
   return (
     <AuthProvider>
+      <AppErrorBoundary>
       <Suspense fallback={<RouteLoading/>}>
         <div className="p27-app">
           <Toaster position="top-right" closeButton richColors/>
@@ -93,6 +96,11 @@ export default function App() {
               <Route path="/admin/festival" element={<AdminFestival/>}/>
               <Route path="/admin/users" element={<AdminUsers/>}/>
               <Route path="/admin/venues" element={<VenuesPage/>}/>
+             <Route path="/admin/payments" element={<AdminTask3Page/>}/>
+             <Route path="/admin/cancellations" element={<AdminTask3Page/>}/>
+             <Route path="/admin/appeals" element={<AdminTask3Page/>}/>
+             <Route path="/admin/reports" element={<AdminTask3Page/>}/>
+             <Route path="/admin/audit" element={<AdminTask3Page/>}/>
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["judge"]}/>}>
@@ -103,6 +111,7 @@ export default function App() {
           </Routes>
         </div>
       </Suspense>
+      </AppErrorBoundary>
     </AuthProvider>
   );
 }
