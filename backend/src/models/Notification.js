@@ -13,7 +13,7 @@ const notificationSchema = new Schema({
   action: {
     type: String,
     enum: ["invited", "invitation-revoked", "invitation-accepted", "invitation-declined",
-      "invitation-expired", "confirmed", "waiting", "promoted", "withdrawn", "expired", "scheduled", "rescheduled"],
+      "invitation-expired", "confirmed", "waiting", "promoted", "withdrawn", "expired", "scheduled", "rescheduled", "results-published"],
     required: true, immutable: true
   },
   reason: { type: String, trim: true, maxlength: 1000, default: null, immutable: true },

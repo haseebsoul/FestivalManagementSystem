@@ -21,7 +21,8 @@ const NAVIGATION={
     {label:"Dashboard",to:"/organizer/dashboard",icon:"home"},
     {label:"Manage Events",to:"/organizer/events",icon:"calendarDays"},
     {label:"New Event",to:"/organizer/events?new=1",icon:"plus"},
-    {label:"Program schedule",to:"/organizer/program",icon:"calendarDays"}
+    {label:"Program schedule",to:"/organizer/program",icon:"calendarDays"},
+    {label:"Results & publish",to:"/organizer/results",icon:"chart"}
   ],
   admin:[
     {label:"Dashboard",to:"/admin/dashboard",icon:"home"},
@@ -44,6 +45,7 @@ const PAGE_TITLES={
   "/organizer/dashboard":"Dashboard",
   "/organizer/events":"Manage events",
   "/organizer/program":"Program schedule",
+  "/organizer/results":"Results & publish",
   "/admin/dashboard":"Dashboard",
   "/admin/users":"User directory",
   "/admin/festival":"Festival settings",

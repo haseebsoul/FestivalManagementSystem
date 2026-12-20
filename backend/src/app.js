@@ -16,6 +16,7 @@ import task3SettlementRoutes from "./routes/task3/settlementTask3Routes.js";
 import task3AttendanceRoutes from "./routes/task3/attendanceRoutes.js";
 import task3JudgeRoutes from "./routes/task3/judgeRoutes.js";
 import task3CancellationRoutes from "./routes/task3/cancellationRoutes.js";
+import task3EvaluationRoutes from "./routes/task3/evaluationRoutes.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import express from "express";
 import cors from "cors";
@@ -79,6 +80,7 @@ export function createApp() {
   app.use("/api/task3/attendance", task3AttendanceRoutes);
   app.use("/api/task3/judges", task3JudgeRoutes);
   app.use("/api/task3/cancellations", task3CancellationRoutes);
+  app.use("/api/task3/evaluations", task3EvaluationRoutes);
 
   app.use((req, res) => res.status(404).json({
     success: false,
