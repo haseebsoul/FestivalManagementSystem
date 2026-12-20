@@ -9,6 +9,7 @@ import Session, { ScheduleIdempotency } from "../../models/Session.js";
 import { withTransaction } from "../task2/transactionService.js";
 import { createTask2Notice } from "../task2/notificationService.js";
 import { settleOpenEventsAfterScheduleChange } from "./settlementTask3Service.js";
+import Attendance from "../../models/Attendance.js";
 
 function httpError(message, statusCode = 400, code = null, details = null) {
   const error = new Error(message);
@@ -360,6 +361,9 @@ async function allocateEvent({
     }
     if (operation === "move" && !currentSession) {
       throw httpError("This event does not have a scheduled session to move.", 404, "SESSION_NOT_FOUND");
+    }
+    if (currentSession && await Attendance.exists({ eventId }).session(session)) {
+      throw httpError("The event session and roster are locked because attendance has opened.", 409, "ATTENDANCE_LOCKED");
     }
     if (currentSession && currentSession.version !== version) {
       throw httpError(
